@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>부산-트레일러닝 · 부산 청년 러너 수요와 산 트레일 루트 · V0.1 (초안, 검토 전)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.7 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#1f2347;background:#f6f4ef;word-break:keep-all;overflow-wrap:anywhere}
+header{position:sticky;top:0;z-index:5;background:#1f2a5a;color:#fff;padding:10px 16px;box-shadow:0 2px 8px #0002}
+header .in{max-width:1180px;margin:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:15px;flex:1;min-width:200px}
+#q{font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;border:0;width:220px;max-width:100%}
+nav{max-width:1180px;margin:8px auto 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+nav a{flex:none;color:#cfd6ff;text-decoration:none;font-size:13px;padding:3px 10px;border:1px solid #ffffff33;border-radius:99px;white-space:nowrap}
+nav a:hover{background:#ffffff1a;color:#fff}
+main{max-width:1180px;margin:auto;padding:18px 16px 80px}
+h1{font-size:26px;line-height:1.35;margin:10px 0 14px}
+h2{font-size:20px;margin:36px 0 10px;padding:8px 14px;background:#fff;border-left:6px solid #e0683a;border-radius:8px;scroll-margin-top:110px}
+h3{font-size:17px;margin:24px 0 8px;color:#2f3a75;scroll-margin-top:110px}
+p,li{font-size:15px}
+ul{background:#fff;border-radius:10px;padding:10px 14px 10px 32px}
+blockquote{margin:10px 0;padding:10px 14px;background:#fff7e6;border-left:4px solid #f0b43c;border-radius:8px}
+a{color:#2a5bd7}
+code{background:#eceaf6;padding:1px 6px;border-radius:5px;font-size:13px}
+.tw{overflow-x:auto;background:#fff;border-radius:12px;box-shadow:0 1px 4px #0001;margin:10px 0 20px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+th{position:sticky;top:0;background:#2f3a75;color:#fff;text-align:left;padding:8px 10px;font-weight:700;white-space:nowrap}
+td{padding:9px 10px;border-top:1px solid #ece8de;vertical-align:top}
+tr:hover td{background:#fbf8f0}
+td:first-child{font-weight:600}
+.lv{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.lv-h{background:#d9f2e3;color:#18663b}.lv-m{background:#fff0cc;color:#8a5a00}.lv-l{background:#fde0de;color:#9b2c22}
+.chk{display:inline-block;padding:0 7px;border-radius:6px;background:#fde0de;color:#9b2c22;font-size:12px;font-weight:700}
+.hyp{color:#7a4fd0;font-weight:700}
+tr.hide{display:none}
+@media (max-width:700px){
+  h1{font-size:21px} #q{width:100%}
+  table{min-width:0} thead{display:none}
+  tr{display:block;border-top:6px solid #f6f4ef;padding:6px 0}
+  td{display:block;border:0;padding:3px 12px}
+  td::before{content:attr(data-h);display:block;font-size:11px;color:#8a8fae;font-weight:700}
+}
+@media print{header{position:static} nav{display:none}}
+</style></head><body>
+<header><div class="in"><b>부산-트레일러닝 · 부산 청년 러너 수요와 산 트레일 루트 · V0.1 (초안, 검토 전)</b><input id="q" type="search" placeholder="표에서 찾기 (예: 빈집, 공연장)"></div><nav><a href="#s1">0. 한눈에 보기</a><a href="#s2">1. 수요 · 러닝과 트레일러닝</a><a href="#s3">2. 부산 산 트레일 루트 (확인된 것만)</a><a href="#s4">3. 규칙 · 안전</a><a href="#s5">4. 기존 서비스 · 공공 데이터</a><a href="#s6">5. 서비스 안 (가설)</a><a href="#s7">6. 확인 필요</a></nav></header>
+<main>
+<h1>부산-트레일러닝 · 부산 청년 러너 수요와 산 트레일 루트 · V0.1 (초안, 검토 전)</h1>
+<ul>
+<li><b>정리일:</b> 2026-12-23 · jayx (리서처 2명: 러닝 · 트레일러닝 수요 / 부산 산 루트 · 규칙 · 기존 서비스)</li>
+<li><b>아이디어(ayeon):</b> 요즘 러닝씬에서 트레일러닝이 뜨고 있다. 부산에서 러닝하는 청년들의 수요를 알아보고, 부산의 산을 소개하면서 산의 트레일러닝 루트를 알려 주는 서비스.</li>
+<li><b>검토:</b> ayeon 2026-12-23 · 우선 저장(최종 후보 4번으로 올림, 팀 결정 전)</li>
+<li><b>표기:</b> 이번 조사는 <b>대부분 검색 요약 기반</b>이다. 기사 날짜 일부는 URL에서 읽은 대략값. 못 연 것은 <span class="chk">확인 필요</span>, 해석은 "<span class="hyp">가설:</span>". 확인일 모두 2026-12-23.</li>
+<li><b>신뢰도:</b> 상(공공 기관 · 통계 원문) / 중(언론 보도) / 하(추정 · 한 브랜드 · 블로그)</li>
+<li>함께 볼 것: <code>부산문제_종합_261223_V0.1</code> 14장 7절(산 주제 점검 · 금정산 국립공원)</li>
+</ul>
+<h2 id="s1">0. 한눈에 보기</h2>
+<ul>
+<li><b>러닝은 커지고 있다.</b> 가장 많이 하는 운동 중 달리기 비중 4.8%(2024) → 7.7%(2025)(국민생활체육조사). 트레일러닝 대회는 4년 새 5개 → 65개(기사 제목 기준).</li>
+<li><b>부산 도로 러닝은 크다.</b> 부산브릿지마라톤 약 1만2천 명(2026-12-06), 부산시가 직접 운영하는 '달려라부산 러닝크루'.</li>
+<li><b>부산 트레일은 작고 비어 있다.</b> BUSAN 50K 300명, 금정산성 트레일런 50명. 늘 볼 수 있는 부산 산 러닝 코스 안내가 거의 없다 → <b>서비스가 들어갈 빈자리</b>(가설).</li>
+<li><b>조심할 것:</b> 국립공원에서 트레일러닝 <b>단체 행사</b>를 막는 흐름이 있다(북한산 2030년까지 금지 보도). BUSAN 50K는 환경 훼손 우려로 코스가 여러 번 바뀌었다. → 산을 지키는 규칙 · 에티켓 안내가 서비스의 핵심이어야 한다.</li>
+</ul>
+<h2 id="s2">1. 수요 · 러닝과 트레일러닝</h2>
+<div class="tw"><table><thead><tr><th>분류</th><th>타이틀</th><th>요약</th><th>핵심 수치</th><th>수요에 주는 의미</th><th>신뢰도</th><th>출처</th></tr></thead><tbody>
+<tr><td data-h="분류">러닝 붐</td><td data-h="타이틀">국민생활체육조사 2025</td><td data-h="요약">가장 많이 하는 운동에서 달리기 6위, 비중 증가</td><td data-h="핵심 수치">달리기 7.7%(2024년 4.8%), 만 10세 이상 9,000명 조사. 2030 달리기 비중 <span class="chk">확인 필요</span></td><td data-h="수요에 주는 의미">공식 통계에서도 확대</td><td data-h="신뢰도"><span class="lv lv-h">상</span></td><td data-h="출처"><a href="https://www.mt.co.kr/sports/2026/01/19/2026011912100485038" target="_blank" rel="noopener">머니투데이, 2026-01-19</a></td></tr>
+<tr><td data-h="분류">러닝 붐</td><td data-h="타이틀">"러닝 인구 1000만"</td><td data-h="요약">언론 · 업계 추정, 공식값 아님</td><td data-h="핵심 수치">약 1,000만 명</td><td data-h="수요에 주는 의미">홍보 문구로만, 근거 표기 필요</td><td data-h="신뢰도"><span class="lv lv-l">하</span></td><td data-h="출처"><a href="https://v.daum.net/v/20250911210318316" target="_blank" rel="noopener">다음뉴스, 2025-09-11</a></td></tr>
+<tr><td data-h="분류">러닝 붐</td><td data-h="타이틀">운동화 · 러닝화 시장</td><td data-h="요약">국내 운동화 시장 확대, 백화점 러닝화 매출 증가</td><td data-h="핵심 수치">운동화 2조7,761억 원(2021) → 3조4,150억 원(2023, 유로모니터), 백화점 러닝화 매출 +30% 이상</td><td data-h="수요에 주는 의미">러닝 소비층이 이미 있음</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://v.daum.net/v/20260306100102005" target="_blank" rel="noopener">다음뉴스, 2026-03-06</a></td></tr>
+<tr><td data-h="분류">러닝 붐</td><td data-h="타이틀">마라톤 접수 매진</td><td data-h="요약">서울마라톤 하프 20분 만에 매진</td><td data-h="핵심 수치">20분</td><td data-h="수요에 주는 의미">대회 · 달릴 곳에 대한 초과 수요</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://v.daum.net/v/497XKAXSst" target="_blank" rel="noopener">다음뉴스(MBN)</a></td></tr>
+<tr><td data-h="분류">트레일 성장</td><td data-h="타이틀">트레일러닝 대회 급증</td><td data-h="요약">기사 제목 기준, 본문 미확인</td><td data-h="핵심 수치">5개 → 65개(4년, 약 13배)</td><td data-h="수요에 주는 의미">로드에서 산으로 넘어가는 흐름</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://economist.co.kr/article/view/ecn202612070055" target="_blank" rel="noopener">이코노미스트, 2026-12</a></td></tr>
+<tr><td data-h="분류">트레일 성장</td><td data-h="타이틀">트레일러닝화 검색량</td><td data-h="요약">무신사 검색량 증가. <b>기간이 다른 두 수치</b></td><td data-h="핵심 수치">+121%(2025년 4~6월, 전년 같은 기간 대비) · +199%(2026-02)</td><td data-h="수요에 주는 의미">입문 수요를 직접 보여 줌</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://view.asiae.co.kr/article/2025062710375249958" target="_blank" rel="noopener">아시아경제, 2025-06-27</a> · <a href="https://v.daum.net/v/20260423070147411" target="_blank" rel="noopener">비즈워치(다음), 2026-04-23</a></td></tr>
+<tr><td data-h="분류">트레일 성장</td><td data-h="타이틀">2030 구매 비중</td><td data-h="요약">한 브랜드(티톤브로스) 트레일 라인 구매자</td><td data-h="핵심 수치">2030 약 48%</td><td data-h="수요에 주는 의미">2030이 주 소비층이라는 정황. 전체로 일반화 금지</td><td data-h="신뢰도"><span class="lv lv-l">하</span></td><td data-h="출처"><a href="https://www.heraldk.com/article/2026090319162844379" target="_blank" rel="noopener">헤럴드경제, 2026-09-03</a></td></tr>
+<tr><td data-h="분류">트레일 성장</td><td data-h="타이틀">브랜드 대회 경쟁</td><td data-h="요약">노스페이스 · 블랙야크 등이 수천 명 규모 대회</td><td data-h="핵심 수치">인원 <span class="chk">확인 필요</span></td><td data-h="수요에 주는 의미">시장이 큼, 로컬 코스 콘텐츠의 틈</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://sports.khan.co.kr/article/202602250008003" target="_blank" rel="noopener">스포츠경향, 2026-02-25</a></td></tr>
+<tr><td data-h="분류">부산</td><td data-h="타이틀">부산시 '달려라부산 러닝크루'</td><td data-h="요약">다대포 해변공원(토 10~12시) · APEC나루공원(목 19~21시) 무료, 5월 말~11월</td><td data-h="핵심 수치">회차당 약 30명</td><td data-h="수요에 주는 의미">시가 러닝 문화를 직접 키움 → 협력 여지</td><td data-h="신뢰도"><span class="lv lv-h">상</span></td><td data-h="출처"><a href="https://www.busan.go.kr/sports/main/16?action=view&amp;no=391" target="_blank" rel="noopener">부산시 체육</a></td></tr>
+<tr><td data-h="분류">부산</td><td data-h="타이틀">부산 트레일 대회 규모</td><td data-h="요약">BUSAN 50K, 금정산성 트레일런(2025-11-23)</td><td data-h="핵심 수치">300명(정원인지 출전자인지 불명) / 선착순 50명</td><td data-h="수요에 주는 의미">대회는 작고 적음, 상시 코스 안내가 빔</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://itra.run/Races/RaceDetails/BUSAN.50K.50.K/2025/101465" target="_blank" rel="noopener">ITRA</a> · <a href="https://runningwikii.com/entry/busan-geumjeongsanseong-trailrun-2025/" target="_blank" rel="noopener">러닝위키</a></td></tr>
+<tr><td data-h="분류">부산</td><td data-h="타이틀">부산브릿지마라톤</td><td data-h="요약">해상교량 코스, 2026-12-06 첫 대회</td><td data-h="핵심 수치">약 12,000명</td><td data-h="수요에 주는 의미">부산 러너 풀이 크다는 간접 근거</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://supple.kr/news/cmxbpmp88syzwdgw0lgz12gai" target="_blank" rel="noopener">서플 뉴스</a></td></tr>
+<tr><td data-h="분류">갈등</td><td data-h="타이틀">러닝크루 민폐 논란(서울)</td><td data-h="요약">한강 · 남산 · 반포에서 인원 제한 · '런티켓' 캠페인. 부산 공원 제한은 못 찾음</td><td data-h="핵심 수치">남산 5인 이상 무리 달리기 자제 보도</td><td data-h="수요에 주는 의미">소규모 · 코스 분산 안내가 장점</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://v.daum.net/v/20260711081430988" target="_blank" rel="noopener">다음뉴스, 2026-07-11</a></td></tr>
+<tr><td data-h="분류">갈등</td><td data-h="타이틀">BUSAN 50K 환경 논란 · 코스 변경</td><td data-h="요약">환경 훼손 우려로 대회 직전 코스가 여러 번 바뀌어 참가자 피해</td><td data-h="핵심 수치">인원 수치 없음</td><td data-h="수요에 주는 의미">부산 산 이용에 환경 · 정보 신뢰 문제 → 보호 · 에티켓 안내 필요</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://www.news1.kr/amp/local/gyeonggi/6164410" target="_blank" rel="noopener">뉴스1, 2026-05-13</a></td></tr>
+<tr><td data-h="분류">불편</td><td data-h="타이틀">입문 정보</td><td data-h="요약">입문 글은 브랜드 · 매체 위주. 산길은 로드보다 약 1.5배 이상 걸림, 일정 공유 · 비상 물품 권고</td><td data-h="핵심 수치">약 1.5배</td><td data-h="수요에 주는 의미">코스별 시간 · 난이도 · 안전 정보 수요. 부산 코스 정보는 안 보임</td><td data-h="신뢰도"><span class="lv lv-l">하</span></td><td data-h="출처"><a href="https://www.garmin.com/ko-KR/blog/outdoor/lets-run-in-the-mountains/" target="_blank" rel="noopener">Garmin 블로그</a> · <a href="https://www.gqkorea.co.kr/?p=406423" target="_blank" rel="noopener">GQ Korea, 2026-10-26</a></td></tr>
+</tbody></table></div>
+<p><b>수요 요약 (가설)</b></p>
+<ul>
+<li>전국 러닝은 통계로 성장 중이고, 트레일러닝은 대회 수 · 트레일화 검색이 빠르게 늘었다. 2030이 주 소비층일 가능성이 크다.</li>
+<li>부산은 도로 러닝 풀(브릿지마라톤 1.2만 명 · 시 러닝크루)은 큰데, 트레일 대회는 50~300명 규모이고 상시 코스 정보가 얇다.</li>
+<li>크루 갈등 · 대회 환경 논란을 보면, <b>혼자나 소규모로 안전하고 매너 있게</b> 산을 달리게 돕는 안내가 맞다. 직접 검증한 근거는 아직 없다.</li>
+</ul>
+<h2 id="s3">2. 부산 산 트레일 루트 (확인된 것만)</h2>
+<ul>
+<li>산별 일반 루트의 거리 · 오르막 · 접근역은 <b>직접 확인한 페이지가 없다.</b> 빈칸은 지어내지 않았다. 공공 GPX로 계산해야 한다(4장).</li>
+</ul>
+<div class="tw"><table><thead><tr><th>산 · 코스</th><th>구간</th><th>거리</th><th>누적 오르막</th><th>접근(역)</th><th>난이도</th><th>비고</th><th>출처</th></tr></thead><tbody>
+<tr><td data-h="산 · 코스">BUSAN 50K 50K</td><td data-h="구간">신라대 출발, 백양산 · 금정산 능선</td><td data-h="거리">50.65km(2025)</td><td data-h="누적 오르막">+2,659m, 제한 13시간</td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도"><span class="lv lv-h">상</span></td><td data-h="비고">2026(5/9)은 고당봉 · 파리봉을 피해 코스 변경. 누적 오르막 수치가 보도마다 다름</td><td data-h="출처">ITRA 검색 요약 · <a href="https://www.news1.kr/amp/local/gyeonggi/6164410" target="_blank" rel="noopener">뉴스1, 2026-05-13</a></td></tr>
+<tr><td data-h="산 · 코스">BUSAN 50K 22K</td><td data-h="구간">신라대 출발, 백양산 임도길</td><td data-h="거리">23.88km(2025)</td><td data-h="누적 오르막">+817m</td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도"><span class="lv lv-m">중</span></td><td data-h="비고"></td><td data-h="출처">ITRA 검색 요약</td></tr>
+<tr><td data-h="산 · 코스">BUSAN 50K 12K</td><td data-h="구간">신라대 출발(추정)</td><td data-h="거리">12.79km(2026)</td><td data-h="누적 오르막">+638m</td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도">초중급</td><td data-h="비고">입문 코스 후보</td><td data-h="출처">ITRA 검색 요약</td></tr>
+<tr><td data-h="산 · 코스">금정산</td><td data-h="구간">범어사~북문~고당봉, 산성길</td><td data-h="거리"><span class="chk">확인 필요</span></td><td data-h="누적 오르막"><span class="chk">확인 필요</span></td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도"><span class="chk">확인 필요</span></td><td data-h="비고">고당봉 801.5m. 구포역~화명생태공원~산성마을 10km 약 2.5시간 걷기 코스 안내가 있다고 함(러닝 코스 아님)</td><td data-h="출처"><a href="https://twig24.com/news/world/2026/05/04/20260504500085" target="_blank" rel="noopener">트위그24, 2026-05-04</a></td></tr>
+<tr><td data-h="산 · 코스">장산</td><td data-h="구간">해운대해수욕장 · 해운대여고 → 수목원 · 반송공원 등 13개 노선</td><td data-h="거리"><span class="chk">확인 필요</span> (좌표로 계산 가능)</td><td data-h="누적 오르막"><span class="chk">확인 필요</span></td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도">초보 추천</td><td data-h="비고">부산연구원 연구원이 초보자용 10km대 코스로 추천</td><td data-h="출처"><a href="https://www.data.go.kr/data/15176270/fileData.do" target="_blank" rel="noopener">공공데이터포털 15176270</a> · <a href="https://mobile.newsis.com/view/NISX20251002_0003354435" target="_blank" rel="noopener">뉴시스, 2025-10-02</a></td></tr>
+<tr><td data-h="산 · 코스">황령산</td><td data-h="구간">광안 출발 왕복(자전거 경로 기준)</td><td data-h="거리">12.3km</td><td data-h="누적 오르막">±453m(자전거 기준)</td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도"><span class="lv lv-m">중</span></td><td data-h="비고">러닝 수치 아님. 도심 조망</td><td data-h="출처"><a href="https://www.trekbikes.com/kr/ko_KR/greatrides/busan/" target="_blank" rel="noopener">트렉바이크</a> · 뉴시스 2025-10-02</td></tr>
+<tr><td data-h="산 · 코스">승학산</td><td data-h="구간"><span class="chk">확인 필요</span></td><td data-h="거리"><span class="chk">확인 필요</span></td><td data-h="누적 오르막"><span class="chk">확인 필요</span></td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도">초급(추천)</td><td data-h="비고">낙동강 조망, 10km대 추천</td><td data-h="출처">뉴시스 2025-10-02</td></tr>
+<tr><td data-h="산 · 코스">이기대 해안길</td><td data-h="구간">오륙도해맞이공원~동생말</td><td data-h="거리"><span class="chk">확인 필요</span></td><td data-h="누적 오르막">낮을 것(가설)</td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도"><span class="lv lv-l">하</span></td><td data-h="비고">걸어서 약 3시간 보도. 해파랑길 1코스 정식 17.8km</td><td data-h="출처">검색 요약</td></tr>
+<tr><td data-h="산 · 코스">봉래산 · 엄광산 · 구덕산 · 부산 6산 종주</td><td data-h="구간"><span class="chk">확인 필요</span></td><td data-h="거리"><span class="chk">확인 필요</span></td><td data-h="누적 오르막"><span class="chk">확인 필요</span></td><td data-h="접근(역)"><span class="chk">확인 필요</span></td><td data-h="난이도"><span class="chk">확인 필요</span></td><td data-h="비고">못 찾음</td><td data-h="출처">-</td></tr>
+</tbody></table></div>
+<h2 id="s4">3. 규칙 · 안전</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th><th>출처</th></tr></thead><tbody>
+<tr><td data-h="항목">금정산 국립공원</td><td data-h="내용">2025-10 지정 확정, 2026-03-03부터 24번째 국립공원으로 관리</td><td data-h="출처"><a href="https://www.imaeil.com/page/view/2026091908204811177" target="_blank" rel="noopener">매일신문, 2026-09-19</a> (검색 요약)</td></tr>
+<tr><td data-h="항목">금정산 단체 트레일런</td><td data-h="내용">BUSAN 50K 때 국립공원사무소가 "지정 전 기획 행사, 자연공원법에 단체 행사 제한 규정 없음, 보전관리계획 미수립"이라며 승인. 고당봉 · 파리봉 회피, 약 1,500명. 관리계획은 2026년 말 예정 → 앞으로 규정 <span class="chk">확인 필요</span></td><td data-h="출처"><a href="https://twig24.com/news/world/2026/05/04/20260504500085" target="_blank" rel="noopener">트위그24, 2026-05-04</a></td></tr>
+<tr><td data-h="항목">북한산 사례</td><td data-h="내용">산악마라톤 단체에 과태료 60만 원, 2030년까지 전 구역 산악마라톤 · 유사 행사 금지(위반 최대 200만 원) 보도. "24개 국립공원으로 확산" 보도도 있으나 금정산 내용 미확인. 조건부 허용 보도도 있어 엇갈림</td><td data-h="출처"><a href="https://www.koreadaily.com/article/20260518130045195" target="_blank" rel="noopener">코리아데일리, 2026-05-18</a> · <a href="https://www.ohmynews.com/NWS_Web/OhmyFact/at_pg.aspx?CNTN_CD=A0003260373" target="_blank" rel="noopener">오마이뉴스, 2026-08-24</a> (모두 검색 요약)</td></tr>
+<tr><td data-h="항목">금지 배경</td><td data-h="내용">코스 표시용 래커칠(2023), 좁은 길에서 등산객 · 러너 충돌 민원</td><td data-h="출처">위 검색 요약</td></tr>
+<tr><td data-h="항목">탐방로 밖 출입</td><td data-h="내용">자연공원법 시행령에 과태료 기준. 샛길 출입 50만 원 보도 → 원문 확인 필요</td><td data-h="출처"><a href="https://biz.heraldcorp.com/article/10903458" target="_blank" rel="noopener">헤럴드경제</a> (검색 요약)</td></tr>
+<tr><td data-h="항목">야간 · 산불조심기간 입산 통제, 사찰 구간 예절</td><td data-h="내용">금정산 기준 <span class="chk">확인 필요</span></td><td data-h="출처">-</td></tr>
+<tr><td data-h="항목">사고 사례</td><td data-h="내용">트레일러닝 사고 사례 못 찾음. 금정산 사유지 쓰레기 · 무허가 영업 르포는 있음</td><td data-h="출처"><a href="https://v.daum.net/v/20251109095121053" target="_blank" rel="noopener">다음뉴스, 2025-11-09</a></td></tr>
+</tbody></table></div>
+<h2 id="s5">4. 기존 서비스 · 공공 데이터</h2>
+<p><b>기존 서비스</b></p>
+<ul>
+<li>트랭글: 전국 등산로 · 둘레길, 장소 · 시기 · 난이도별 추천, 배지 지도(앱스토어 소개). 물 보급 표시는 언급 없음. <a href="https://apps.apple.com/kr/app/id505902704" target="_blank" rel="noopener">앱스토어</a></li>
+<li>트레일러너들 앱: 대회 일정 · 크루 정보 중심(검색 노출만 확인)</li>
+<li>램블러 · 스트라바 · 카카오맵 등산로 · 국립공원 산행정보 · 갈맷길: 트레일러닝 전용 기능 <span class="chk">확인 필요</span></li>
+<li><b>빈틈(가설):</b> "부산 러너용"으로 지하철 접근 · 노면 · 물 보급 · <b>지금 달려도 되는 구간(국립공원 규정 · 통제)</b> 을 한 화면에 보여 주는 곳은 못 찾음. 규정이 바뀌는 중이라 이 안내에 수요가 있을 것.</li>
+</ul>
+<p><b>공공 데이터</b></p>
+<ul>
+<li><a href="https://www.data.go.kr/data/15098177/fileData.do" target="_blank" rel="noopener">산림청 100대 명산 GPX</a>: 갈림길 · 노면 · 종주코스 · 시작 · 종료 좌표 · 전체 거리, 이용허락 제한 없음(수정 2025-09-03). 금정산 포함 여부 <span class="chk">확인 필요</span></li>
+<li>전국등산로표준데이터(산림청): SHP, 국립공원 관리 산 제외(→ 금정산은 빠질 수 있음). URL <span class="chk">확인 필요</span></li>
+<li><a href="https://www.data.go.kr/data/15176270/fileData.do" target="_blank" rel="noopener">해운대구 장산구립공원 추천등산코스</a>: 13개 노선, 좌표 포함(수정 2026-10-26), 거리 칸 없음 → 좌표로 계산</li>
+<li>갈맷길: 공공데이터는 완주 인증 통계뿐, GPX 공개 여부 <span class="chk">확인 필요</span>. 2025-06 전면 개편 보도</li>
+<li>국립공원 탐방로 데이터: <span class="chk">확인 필요</span></li>
+</ul>
+<h2 id="s6">5. 서비스 안 (가설)</h2>
+<p><b>「부산 트레일 첫걸음」</b> — 부산의 산을 소개하면서, 내 체력에 맞는 산길 러닝 코스와 지켜야 할 규칙을 콘텐츠로 만들어 주는 AI</p>
+<div class="tw"><table><thead><tr><th>질문</th><th>답</th></tr></thead><tbody>
+<tr><td data-h="질문">① 지역 문제</td><td data-h="답">부산은 러너가 많은데(브릿지마라톤 1.2만 명) 산 러닝 정보는 얇다. 금정산이 국립공원이 되며 규정이 바뀌는 중이고, 단체 대회는 환경 논란을 겪었다 → 정보 공백 + 산 보호</td></tr>
+<tr><td data-h="질문">② 대상 사용자</td><td data-h="답">도로 러닝을 하다 산으로 넘어오려는 부산 20~30대 입문 러너 (혼자 · 소규모)</td></tr>
+<tr><td data-h="질문">③ 데이터 · 자료</td><td data-h="답">△ 산림청 GPX · 장산 노선 좌표 + 팀이 직접 확인한 규정 · 접근역 표</td></tr>
+<tr><td data-h="질문">④ AI가 맡는 일</td><td data-h="답">체력 · 시간 · 출발역 대화 → 코스 추천과 이유 → <b>코스 소개 카드 · 숏폼 대본</b>(산 이야기 · 조망 포인트 · 난이도) → <b>그날의 규칙 · 에티켓 카드</b>(국립공원 구간, 사찰 구간, 단체 자제) → 혼자 달리기 일정 공유 메시지 → 완주 뒤 <b>인증 카드</b></td></tr>
+<tr><td data-h="질문">⑤ 10일 · 써 보게</td><td data-h="답">○ 팀원 · 교육생 러너, 부산시 러닝크루 · 부산 러닝크루 인스타로 5~8명. 겨울이라 짧은 코스(장산 · 황령산)로</td></tr>
+<tr><td data-h="질문">콘텐츠 트랙</td><td data-h="답">○ 결과물이 코스 카드 · 숏폼 · 인증 카드</td></tr>
+<tr><td data-h="질문">걱정</td><td data-h="답">국립공원 단체 달리기 금지 흐름 → <b>혼자 · 소규모, 규칙을 먼저 알려 주는</b> 서비스로. 코스 수치는 공공 GPX로 계산해 검수 · 출처 표시. 안전 사고 책임 → "참고용 · 기상 확인" 표시</td></tr>
+</tbody></table></div>
+<h2 id="s7">6. 확인 필요</h2>
+<div class="tw"><table><thead><tr><th>무엇</th><th>왜</th><th>어떻게 확인하나</th></tr></thead><tbody>
+<tr><td data-h="무엇">산별 거리 · 누적 오르막 · 접근역</td><td data-h="왜">직접 확인한 페이지 없음</td><td data-h="어떻게 확인하나">산림청 GPX · 장산 좌표로 계산, 직접 답사</td></tr>
+<tr><td data-h="무엇">금정산 국립공원 탐방 규정(야간 · 산불 통제 · 과태료 · 단체 달리기 · 사찰 예절)</td><td data-h="왜">관리계획이 2026년 말 예정</td><td data-h="어떻게 확인하나">금정산국립공원사무소 공지, 전화</td></tr>
+<tr><td data-h="무엇">북한산 금지가 금정산으로 확산되는지</td><td data-h="왜">보도가 엇갈림</td><td data-h="어떻게 확인하나">국립공원공단</td></tr>
+<tr><td data-h="무엇">부산 러닝 인구 · 크루 수 · 2030 러너 수, 부산바다마라톤 규모</td><td data-h="왜">못 찾음</td><td data-h="어떻게 확인하나">부산시 체육과, 크루 인스타</td></tr>
+<tr><td data-h="무엇">트레일러닝 참가자 수 · 2030 비중 공식 통계</td><td data-h="왜">업계 · 한 브랜드 수치뿐</td><td data-h="어떻게 확인하나">대한산악연맹 · ITRA</td></tr>
+<tr><td data-h="무엇">"5개 → 65개" 본문과 기준 연도, BUSAN 50K 300명이 정원인지</td><td data-h="왜">제목 · 요약만 봄</td><td data-h="어떻게 확인하나">이코노미스트 원문, ITRA 페이지</td></tr>
+<tr><td data-h="무엇">램블러 · 스트라바 · 국립공원 앱 기능, 갈맷길 GPX</td><td data-h="왜">확인 못 함</td><td data-h="어떻게 확인하나">앱 직접 설치, 두루누비(durunubi.kr)</td></tr>
+<tr><td data-h="무엇">혼자 산 달리기 불안을 다룬 조사</td><td data-h="왜">못 찾음</td><td data-h="어떻게 확인하나">러너 인터뷰 5명</td></tr>
+</tbody></table></div>
+</main>
+<script>
+const q=document.getElementById('q');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('hide',!!v&&!r.textContent.toLowerCase().includes(v)))});
+</script>
+</body></html>
