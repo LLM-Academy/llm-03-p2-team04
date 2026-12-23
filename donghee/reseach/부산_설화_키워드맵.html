@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>부산 산 설화 키워드맵</title>
+<meta name="claude:search" content="부산의 산에 전해지는 이야기를 공통 키워드로 이은 관계도. 가운데 키워드를 누르면 양쪽 산 이야기가 선으로 이어지고, 이야기를 누르면 요약과 출처가 나온다. 청록 머리띠와 흰 바탕의 마인드맵, 연결 지도.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Gothic+A1:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a17);--ink:light-dark(#14211d,#edf3ef);--sub:light-dark(#53625c,#a7b8b0);--line:light-dark(#d3ddd7,#2f423b);--soft:light-dark(#eaf2ed,#1a2a25);--deep:light-dark(#0f5a4b,#0b3d33);--sel:light-dark(#c8321c,#ff7a5e);--onsel:light-dark(#fff,#1a0b07);
+--설화:light-dark(#c8321c,#ff7a5e);--지명:light-dark(#96660a,#e5b04a);--역사:light-dark(#23579b,#82b3f2);--민속:light-dark(#8a2f6d,#e58fc8);--절:light-dark(#1b7a55,#5fcf9d);--도시괴담:light-dark(#4d5560,#b4bdc9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Gothic A1','Pretendard','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--deep);color:#fff;position:relative;overflow:hidden}
+header .in{position:relative;padding-block:36px 74px}
+header svg{position:absolute;inset:auto 0 0;width:100%;height:110px}
+h1{font:400 clamp(34px,5vw,52px)/1.05 'Song Myung','Batang',serif;margin:0 0 14px}
+header p{margin:0;max-width:44em}header small{display:block;margin-top:8px;font-size:14px;opacity:.85}
+h2{font:400 28px/1.2 'Song Myung','Batang',serif;margin:0 0 14px}
+button{font:inherit;color:inherit;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:20px 14px}
+.bar button{min-height:44px;padding:6px 14px;display:flex;gap:8px;align-items:center;font-size:15px}
+.bar button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+i.d{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+.hint{font-size:14px;color:var(--sub);margin:0 0 18px}
+#map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);column-gap:clamp(50px,9vw,130px);padding-bottom:24px}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#wires path{fill:none;stroke:var(--line);stroke-width:1.3}
+#wires path.on{stroke:var(--sel);stroke-width:2.6}#wires path.q{stroke-dasharray:5 5}
+.col{display:grid;gap:12px;align-content:space-between;position:relative}
+.kw{display:flex;flex-direction:column;justify-content:space-around;gap:10px;position:relative}
+.kw button{border:0;background:var(--deep);color:#fff;border-radius:22px;padding:8px 10px;min-height:44px;font-weight:800;line-height:1.25}
+.kw small{font-weight:400;font-size:13px;opacity:.85;margin-left:4px}
+.kw button.on{background:var(--sel);color:var(--onsel)}
+.mt h3{font-size:14px;line-height:1.3;margin:0 0 4px;color:var(--sub);font-weight:600}
+.mt button{display:flex;width:100%;gap:9px;align-items:center;text-align:left;min-height:44px;padding:6px 12px;margin-bottom:5px;line-height:1.3;font-weight:600}
+.mt button.q{border-style:dashed}.mt button em{margin-left:auto;font:400 13px/1.2 inherit;font-style:normal;font-weight:400;color:var(--sub);flex:none}
+.mt button.on{border:2px solid var(--sel);background:var(--soft)}
+.dim{opacity:.55}[hidden]{display:none!important}
+#panel{position:sticky;bottom:0;z-index:2;background:var(--soft);border-top:3px solid var(--sel);padding:16px 56px 16px 20px;max-height:46vh;overflow:auto;border-radius:10px 10px 0 0;box-shadow:0 -6px 20px #0002}
+#panel h2{margin-bottom:6px;font-size:25px}#panel p{margin:0 0 8px;max-width:62em}
+#panel dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:3px 10px;margin:0;font-size:15px}dt{color:var(--sub)}dd{margin:0}
+#x{position:absolute;right:8px;top:8px;width:44px;height:44px;font-size:20px;border:0;background:none}
+.go{display:flex;flex-wrap:wrap;gap:6px}.go button{padding:6px 12px;min-height:44px;font-size:15px}
+a{color:light-dark(#0b5f8f,#83c5ee)}
+section.more{padding-block:44px}section.alt{background:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;color:var(--sub);font-weight:600}td,th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px}ul{margin:0;padding-left:1.2em}li{margin-bottom:8px}
+@media(max-width:680px){#map{grid-template-columns:88px minmax(0,1fr);column-gap:42px}.kw{grid-column:1;grid-row:1/3}.col{grid-column:2;margin-bottom:12px}.kw button{font-size:14px;padding:6px}.kw small{display:block;margin:0}.mt button em{display:none}#panel{padding-left:16px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:grid;grid-template-columns:6em minmax(0,1fr)}.stack td::before{content:attr(data-l);color:var(--sub)}}
+</style></head><body>
+<header><svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80Q130 4 290 66Q430 20 560 64Q740 0 900 68Q1040 24 1200 72V110H0Z" fill="#fff" opacity=".13"/><path d="M0 100Q190 40 400 92Q600 44 800 94Q1000 50 1200 98V110H0Z" fill="#fff" opacity=".16"/></svg>
+<div class="in"><h1>부산 산 설화 키워드맵</h1><p>서로 떨어진 산들이 <b>하늘, 할매, 말, 물</b> 같은 말로 이어집니다. 키워드나 이야기를 눌러 보세요.</p><small>2026-12-23 기준 초안. 팀 검수 전이며, 키워드 묶음은 조사 결과가 아니라 이야기를 비교해 나눈 해석입니다.</small></div></header>
+<main><div class="in"><div class="bar" id="bar" role="group" aria-label="이야기 종류 고르기"></div>
+<p class="hint">점선은 출처를 더 확인해야 하는 이야기입니다. 여기 나온다고 코스로 추천한다는 뜻은 아닙니다.</p>
+<div id="map"><svg id="wires" aria-hidden="true"></svg><div class="col" id="L"></div><div class="kw" id="K"></div><div class="col" id="R"></div></div>
+<div id="panel" aria-live="polite"></div></div>
+<section class="more alt"><div class="in"><h2>캐릭터와 칭호를 고민할 재료</h2><p>출처를 읽은 이야기에서 나온 인물과 동물을 앞에 두었습니다. 칭호는 ayeon 초안이며 정해진 것이 아닙니다.</p><table class="stack"><thead><tr><th>인물·동물</th><th>산과 이야기</th><th>ayeon 칭호안</th><th>확인 상태</th></tr></thead><tbody id="cast"></tbody></table></div></section>
+<section class="more"><div class="in two"><div><h2>쓸 때 조심할 점</h2><ul><li><b>금정산은 이야기만 소개합니다.</b> 통제 구간과 관리계획을 확인할 때까지 코스 추천에서 뺍니다.</li><li><b>마고당, 천제단, 고씨 할매 사당</b>은 지금도 제사를 지낸다고 보도된 곳입니다. 가볍게 다루지 않습니다.</li><li><b>장산범은 도시괴담입니다.</b> 옛 설화와 섞지 않습니다.</li><li><b>캐릭터는 창작이라고 밝히고,</b> 이야기는 "~라고 전해져요"로 씁니다.</li><li>코스가 이야기 장소를 지나는지는 아직 모릅니다. 좌표 대조와 답사가 필요합니다.</li></ul></div>
+<div><h2>이야기를 못 찾은 산</h2><p>시약산, 장군산, 구봉산, 수정산, 금련산, 윤산, 달음산, 일광산, 아홉산. 팀 산 목록 24곳에서 이야기가 확인되지 않은 곳입니다. 찾으면 표에 더합니다.</p><p>해동용궁사는 산이 아니라 해안 절벽에 있는 절이라 뺐습니다.</p></div></div></section>
+<section class="more alt"><div class="in"><h2>전체 이야기와 출처</h2><table class="stack"><thead><tr><th>산</th><th>이야기</th><th>요약</th><th>상태</th><th>출처</th></tr></thead><tbody id="all"></tbody></table><p class="hint" style="margin-top:16px">"원문 확인"은 백과·신문의 해당 글을, "2차 자료"는 관광 안내나 짧은 언급을 AI 도구로 읽었다는 뜻입니다(연대봉은 팀 산 목록에서 옮김). 사람이 원문과 다시 맞춰 봐야 합니다. 확인일은 모두 2026-12-23입니다.</p></div></section></main>
+<script>
+{
+const S=[{"m": "장산", "n": "고씨 할매", "t": "설화", "k": ["하늘", "할매", "신선·선녀", "지킴이", "제사·기도"], "c": "고씨 할매, 무지개를 타고 온 선인", "p": "장자벌, 장산바위, 사당", "s": "고씨 처녀가 무지개를 타고 온 선인과 혼인해 아들 열, 딸 열을 두었다고 한다. 선인이 하늘로 돌아간 뒤 할매는 대족장이 되었고, 장산바위에서 남편을 기다리다 숨져 부족의 수호신으로 모셔졌다고 전해진다.", "v": "원문 확인", "w": "마고할미와 같은 인물로 쓰지 않는다. 지금도 제사를 지낸다는 기사가 있다.", "o": "https://m.seoul.co.kr/news/2010/01/11/20100111026006", "y": "고씨 할매의 손주"},
+{"m": "장산", "n": "마고당", "t": "민속", "k": ["할매", "신선·선녀", "물", "제사·기도"], "c": "마고할미", "p": "마고당", "s": "마고할미를 모신 제당. 안내문에는 1714년 이래 기우제를 지내며 세웠다고 적혀 있다고 한다. 1924년에 다시 짓고 1993년에 지금 자리로 옮겼다.", "v": "원문 확인", "w": "지금도 제사를 지내는 곳이다. 제사 시기는 자료마다 다르다.", "o": "http://www.kookje.co.kr/news2011/asp/newsbody.asp?code=0300&key=20141202.22010202126", "y": ""},
+{"m": "장산", "n": "천제단", "t": "민속", "k": ["제사·기도"], "c": "하늘신, 땅신, 산신", "p": "천제단", "s": "하늘·땅·산의 신에게 제사를 올리던 곳으로 소개된다. 세 신을 상징하는 돌 3기가 서 있다.", "v": "원문 확인", "w": "2300년 전에 쌓았다는 말은 안내판 설명이다. 사실로 단정하지 않는다.", "o": "http://www.kookje.co.kr/news2011/asp/newsbody.asp?code=0300&key=20141202.22010202126", "y": ""},
+{"m": "장산", "n": "장산국", "t": "역사", "k": ["옛 나라·성·봉수", "이름 유래"], "c": "장산국 사람들", "p": "장산 억새밭 일대", "s": "신라에 정복되기 전 장산국이라는 작은 나라가 있었다고 전해진다. 1740년 동래부지에도 \"전하기로는 장산국 터\"라는 기록이 있다.", "v": "원문 확인", "w": "전승으로 소개한다.", "o": "https://encykorea.aks.ac.kr/Article/E0067026 | http://www.kookje.co.kr/news2011/asp/newsbody.asp?code=0300&key=20141202.22010202126", "y": "장산국 길손"},
+{"m": "장산", "n": "장산범", "t": "도시괴담", "k": ["동물"], "c": "장산범", "p": "정해진 곳 없음", "s": "2010년대 인터넷에서 퍼진 괴담으로 보인다. 장산의 옛 설화가 아니다.", "v": "확인 필요", "w": "\"요즘 도시괴담\"이라고 밝힌다. 처음 퍼진 곳은 모른다.", "o": "ayeon 조사 9장(출처 링크 없음)", "y": "장산범 따돌린 자"},
+{"m": "운봉산", "n": "선녀와 구름", "t": "설화", "k": ["하늘", "신선·선녀", "물", "이름 유래"], "c": "옥황상제의 일곱 딸", "p": "운봉사 터(옛 연못 자리로 전해짐)", "s": "옥황상제의 일곱 딸이 연못에 목욕하러 내려올 때마다 구름이 봉우리를 가려 운봉이라 불렀다고 한다.", "v": "원문 확인", "w": "운봉이라는 이름의 유래가 개좌산 이야기에도 나온다.", "o": "https://busan.grandculture.net/Contents/Contents?contents_id=GC04209212", "y": ""},
+{"m": "개좌산", "n": "무지개산의 연못", "t": "설화", "k": ["하늘", "신선·선녀", "물", "동물", "이름 유래"], "c": "일곱 선녀, 용", "p": "옛 연못 자리(지금은 개운사)", "s": "선녀들이 용이 만든 무지개를 타고 연못에 내려와 놀았다고 한다. 마을이나 나라에 경사가 있으면 연못에 무지개가 떴다고도 전해진다.", "v": "원문 확인", "w": "운봉산 이야기와 많이 겹친다. 팀이 둘을 묶을지 정한다.", "o": "https://busan.grandculture.net/Contents/Contents?contents_id=GC04205657", "y": ""},
+{"m": "금정산", "n": "금샘의 금빛 물고기", "t": "설화", "k": ["하늘", "물", "동물", "이름 유래"], "c": "금빛 물고기", "p": "금샘", "s": "금빛 물고기가 오색구름을 타고 내려와 바위 위 황금빛 우물에서 놀았다고 전해진다. 산 이름 금정(金井)이 여기서 나왔다고 한다.", "v": "원문 확인", "w": "코스 추천에서는 뺀다. 이야기만 소개한다.", "o": "https://encykorea.aks.ac.kr/Article/E0007963", "y": "금샘을 본 이"},
+{"m": "금정산", "n": "범어사", "t": "절", "k": ["절", "동물", "이름 유래"], "c": "의상, 하늘 물고기", "p": "범어사", "s": "678년 의상이 세운 절. 금샘 전설에서 절 이름이 나왔다고 전해진다.", "v": "원문 확인", "w": "경내에서는 걷는다. 코스 추천에서는 뺀다.", "o": "https://encykorea.aks.ac.kr/Article/E0007963 | https://www.ktriptips.com/kor/tourspot/126148", "y": "범어의 벗"},
+{"m": "금정산", "n": "고모당", "t": "민속", "k": ["할매", "지킴이", "제사·기도"], "c": "고모할매", "p": "고모당(고당봉 가는 길목)", "s": "고당봉 가는 길에 고모당이 있다고 한다. 산신 이야기의 내용은 찾지 못했다.", "v": "확인 필요", "w": "줄거리를 지어내지 않는다.", "o": "ayeon 조사 7-1(산행기 기준, 링크 없음)", "y": ""},
+{"m": "금정산", "n": "금정산성", "t": "역사", "k": ["옛 나라·성·봉수"], "c": "", "p": "산성 능선", "s": "1703년에 쌓은 산성.", "v": "원문 확인", "w": "설화가 아니라 역사다. 코스 추천에서는 뺀다.", "o": "https://encykorea.aks.ac.kr/Article/E0007963", "y": ""},
+{"m": "철마산", "n": "용마와 쇠말", "t": "설화", "k": ["말", "물", "이름 유래"], "c": "용마, 동해용왕", "p": "미역바위 용굴", "s": "큰 홍수로 땅이 물에 잠기자 용왕의 명을 받은 용마가 나와 물을 다스렸다고 한다. 돌아가지 못한 용마는 햇볕에 굳어 작은 쇠말이 되었다고 전해진다.", "v": "2차 자료", "w": "축제 기사 끝에 짧게 나온 내용이다. 다른 자료로 한 번 더 확인한다.", "o": "https://weekly.khan.co.kr/article/13091", "y": ""},
+{"m": "승학산", "n": "무학대사와 학", "t": "지명", "k": ["동물", "이름 유래"], "c": "무학대사, 학", "p": "정상 비석", "s": "무학대사가 산 모습이 학이 나는 듯하다고 해서 승학산이라 불렀다는 이야기.", "v": "확인 필요", "w": "팀 문서의 출처 링크를 열어 보니 승학산 내용이 없었다. 새 출처가 필요하다.", "o": "맞는 출처를 찾아야 함", "y": ""},
+{"m": "연대봉(가덕도)", "n": "봉수대", "t": "역사", "k": ["옛 나라·성·봉수"], "c": "", "p": "정상 부근", "s": "가덕도 최고봉에 봉수대가 있다.", "v": "2차 자료", "w": "이번에 출처를 다시 열지 않고 팀의 산 목록에서 옮겼다.", "o": "https://twig24.com/news/lifestyle/trip/2021/03/04/20210304018001", "y": ""},
+{"m": "배산", "n": "배산성지", "t": "역사", "k": ["옛 나라·성·봉수"], "c": "", "p": "배산성지", "s": "신라 때 산성으로 추정되는 터가 있다고 한다.", "v": "확인 필요", "w": "검색 요약만 봤다.", "o": "https://thewiki.kr/w/배산(부산)", "y": ""},
+{"m": "봉래산(영도)", "n": "영도할매", "t": "설화", "k": ["할매", "지킴이"], "c": "영도할매", "p": "정상 부근 할매바위", "s": "할매바위가 영도할매의 몸이며, 할매가 주민들을 평안하게 지켜 준다고 전해진다.", "v": "2차 자료", "w": "관광 안내의 짧은 설명뿐이다. 자세한 줄거리는 확인이 필요하다.", "o": "https://www.ktriptips.com/kor/tourspot/252563", "y": "영도할매의 손님"},
+{"m": "봉래산(영도)", "n": "절영도의 명마", "t": "지명", "k": ["말", "이름 유래"], "c": "그림자도 안 보이는 명마", "p": "영도 전체", "s": "이곳에서 기른 말이 너무 빨라 그림자조차 보이지 않아 절영도(絶影島)라 불렀다고 한다. 지금 이름 영도의 바탕이다.", "v": "원문 확인", "w": "산이 아니라 섬 이름의 이야기다. 속도 경쟁으로 풀지 않는다.", "o": "https://encykorea.aks.ac.kr/Article/E0037296", "y": "절영도 목동"},
+{"m": "봉래산(영도)", "n": "아씨당", "t": "설화", "k": ["말", "신선·선녀", "제사·기도"], "c": "선녀(최영 장군의 첩), 병든 군마", "p": "아씨당", "s": "영도로 유배된 선녀 때문에 군마가 병들어 죽었다고 한다. 아씨당을 짓고 봄가을로 제사를 지내자 말이 더는 죽지 않았다고 전해진다.", "v": "원문 확인", "w": "최영은 실제 인물이다. 역사로 쓰지 않는다.", "o": "https://encykorea.aks.ac.kr/Article/E0067012", "y": ""},
+{"m": "봉래산(영도)", "n": "신선동의 여신선", "t": "지명", "k": ["신선·선녀", "제사·기도", "이름 유래"], "c": "여신선", "p": "신선동 당집", "s": "당집의 주인이 여신선이어서 신선동이라는 이름이 붙었다고 한다.", "v": "원문 확인", "w": "산이 아니라 동네 이름의 유래다.", "o": "https://encykorea.aks.ac.kr/Article/E0067012", "y": ""},
+{"m": "봉래산(영도)", "n": "봉황 산세", "t": "지명", "k": ["동물", "이름 유래"], "c": "봉황", "p": "봉래산", "s": "봉황이 날아드는 듯한 산세에서 봉래산이라는 이름이 붙었다고 한다.", "v": "2차 자료", "w": "관광 안내 사이트의 설명이다.", "o": "https://www.ktriptips.com/kor/tourspot/252563", "y": ""},
+{"m": "황령산", "n": "거칠산국과 산 이름", "t": "지명", "k": ["옛 나라·성·봉수", "이름 유래"], "c": "", "p": "황령산 일대", "s": "옛 거칠산국에서 온 이름으로 보이며, \"거친 뫼\"를 한자로 옮긴 것으로 해석된다.", "v": "원문 확인", "w": "추정이다. 국제신문은 거칠산국을 장산국의 다른 이름으로 본다.", "o": "https://encykorea.aks.ac.kr/Article/E0065124 | http://www.kookje.co.kr/news2011/asp/newsbody.asp?code=0300&key=20141202.22010202126", "y": ""},
+{"m": "황령산", "n": "봉수대", "t": "역사", "k": ["옛 나라·성·봉수"], "c": "", "p": "정상 봉수대", "s": "조선의 군사 통신에 쓰던 봉수대가 있었고, 1976년에 복원되었다.", "v": "원문 확인", "w": "팀 문서의 \"1425년\"은 이 출처에서 보이지 않아 뺐다.", "o": "https://encykorea.aks.ac.kr/Article/E0065124", "y": ""},
+{"m": "황령산", "n": "마하사", "t": "절", "k": ["절"], "c": "아도 화상", "p": "마하사", "s": "아도 화상이 세웠다고 대웅전 상량문에 적혀 있다고 한다.", "v": "2차 자료", "w": "개발 갈등에서 한쪽 편을 들지 않는다.", "o": "https://www.ktriptips.com/kor/tourspot/304695", "y": ""},
+{"m": "백양산", "n": "백양사와 산 이름", "t": "지명", "k": ["절", "이름 유래"], "c": "", "p": "지금은 없는 백양사", "s": "1740년 동래부지에 이미 사라진 절로 나오는 백양사에서 산 이름이 온 것으로 보인다.", "v": "2차 자료", "w": "추정이다. 백양산은 국립공원에 포함된다는 보도가 있어 구간 확인이 필요하다.", "o": "https://www.ktriptips.com/kor/tourspot/2614723", "y": ""},
+{"m": "백양산", "n": "운수사", "t": "절", "k": ["절"], "c": "", "p": "운수사", "s": "가야 때 지은 것으로 추정되는 절. 원래 이름은 신수암이었다고 한다.", "v": "2차 자료", "w": "창건 시기는 추정이다.", "o": "https://www.ktriptips.com/kor/tourspot/346661", "y": ""},
+{"m": "백양산", "n": "선암사", "t": "절", "k": ["절"], "c": "원효", "p": "선암사", "s": "675년에 원효가 세웠다는 전승이 있다고 한다.", "v": "확인 필요", "w": "절은 백양산에 있지만 창건 이야기는 팀 문서의 출처 링크에 없었다.", "o": "맞는 출처를 찾아야 함", "y": ""},
+{"m": "천마산(서구)", "n": "목마른 말", "t": "지명", "k": ["말", "물", "이름 유래"], "c": "목마른 말", "p": "천마산", "s": "목마른 말이 물을 마시는 모양의 땅이라는 풍수설과, 이곳에 말 목장이 있어서라는 설이 함께 전한다.", "v": "원문 확인", "w": "두 가지 설을 함께 적는다.", "o": "https://encykorea.aks.ac.kr/Article/E0067000", "y": ""},
+{"m": "구덕산", "n": "구덕산·사병산", "t": "지명", "k": ["이름 유래"], "c": "", "p": "구덕산", "s": "구덕산(舊德山) 또는 사병산(四屛山)이라고도 부른다.", "v": "원문 확인", "w": "다른 이름만 확인했다. 설화는 찾지 못했다.", "o": "https://encykorea.aks.ac.kr/Article/E0005690", "y": ""},
+{"m": "엄광산", "n": "고원견산", "t": "지명", "k": ["이름 유래"], "c": "", "p": "엄광산", "s": "옛 이름은 고원견산(高遠見山)이다.", "v": "원문 확인", "w": "옛 이름만 확인했다. 설화는 찾지 못했다.", "o": "https://encykorea.aks.ac.kr/Article/E0067000", "y": ""},
+{"m": "아미산(서구)", "n": "아미골", "t": "지명", "k": ["이름 유래"], "c": "", "p": "아미동", "s": "이곳에 있던 마을 이름 아미골에서 산 이름이 나왔다. 아미골의 정확한 유래는 알려지지 않았다.", "v": "원문 확인", "w": "설화는 찾지 못했다.", "o": "https://encykorea.aks.ac.kr/Article/E0067000", "y": ""},
+{"m": "산 공통", "n": "산신과 호랑이", "t": "민속", "k": ["지킴이", "동물", "제사·기도"], "c": "산신, 호랑이", "p": "정해진 곳 없음", "s": "산신을 그린 그림에는 곁에 호랑이가 자주 나온다고 한다.", "v": "확인 필요", "w": "부산의 특정 산 이야기가 아니다. 출처를 찾아야 한다.", "o": "ayeon 조사 9장(출처 링크 없음)", "y": ""},
+{"m": "산 공통", "n": "창귀", "t": "설화", "k": ["동물"], "c": "창귀, 호랑이", "p": "정해진 곳 없음", "s": "호랑이에게 죽은 사람의 혼이 호랑이의 종이 된다는 옛이야기.", "v": "확인 필요", "w": "부산의 특정 산 이야기가 아니다. 백과 항목을 찾지 못했다.", "o": "ayeon 조사 9장(출처 링크 없음)", "y": ""}];
+const KW={'하늘':'하늘에서 누군가 내려오는 이야기','할매':'산에 모셔진 할매들','신선·선녀':'신선, 선녀와 그에 얽힌 곳','말':'명마, 용마, 군마와 목장','동물':'말을 뺀 물고기, 학, 용, 봉황, 호랑이','물':'샘, 연못, 비, 홍수','지킴이':'사람들을 지켜 준다고 전해지는 존재','제사·기도':'제사를 지냈거나 지금도 지내는 곳','절':'산에 있거나 있었던 절','옛 나라·성·봉수':'설화가 아닌 역사와 전승','이름 유래':'산과 동네 이름에 담긴 이야기'};
+const LEFT=['장산','운봉산','개좌산','금정산','철마산','승학산','연대봉(가덕도)','배산'];
+const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const kinds=[...new Set(S.map(s=>s.t))],off=new Set(),need=s=>s.v==='확인 필요';
+let sel={k:'할매'};
+const link=o=>o.split(' | ').map(u=>/^https?:/.test(u)?`<a href="${e(u)}" target="_blank" rel="noopener">${({'encykorea.aks.ac.kr':'한국민족문화대백과','busan.grandculture.net':'부산역사문화대전','www.ktriptips.com':'관광 안내(ktriptips)','m.seoul.co.kr':'서울신문, 2010','www.kookje.co.kr':'국제신문, 2014','weekly.khan.co.kr':'주간경향, 2006','thewiki.kr':'더위키'})[new URL(u).hostname]||e(new URL(u).hostname)}</a>`:e(u)).join(', ');
+$('bar').innerHTML=kinds.map(t=>`<button id="t-${t}" data-t="${t}" aria-pressed="true"><i class="d" style="--c:var(--${t})"></i>${t} ${S.filter(s=>s.t===t).length}</button>`).join('');
+const mts=[...new Set(S.map(s=>s.m))];
+const col=ms=>ms.map(m=>`<div class="mt"><h3>${e(m)}</h3>${S.map((s,i)=>s.m!==m?'':`<button data-s="${i}" class="${need(s)?'q':''}"><i class="d" style="--c:var(--${s.t})"></i>${e(s.n)}<em>${need(s)?'확인 필요':s.t}</em></button>`).join('')}</div>`).join('');
+$('L').innerHTML=col(LEFT);$('R').innerHTML=col(mts.filter(m=>!LEFT.includes(m)));
+$('K').innerHTML=Object.keys(KW).map(k=>`<button data-k="${k}">${k}<small></small></button>`).join('');
+const vis=s=>!off.has(s.t);
+const hit=(s,i)=>sel.k?s.k.includes(sel.k):sel.s===i;
+function wires(){
+ const box=$('map').getBoundingClientRect(),out=[];
+ S.forEach((s,i)=>{if(!vis(s))return;const b=document.querySelector(`[data-s="${i}"]`).getBoundingClientRect();
+  s.k.forEach(k=>{const a=document.querySelector(`[data-k="${k}"]`).getBoundingClientRect(),r=b.left>a.left;
+   const x1=(r?a.right:a.left)-box.left,x2=(r?b.left:b.right)-box.left,y1=a.top+a.height/2-box.top,y2=b.top+b.height/2-box.top,h=(x1+x2)/2;
+   const on=sel.k?sel.k===k:sel.s===i;out.push([on,`<path class="${on?'on ':''}${need(s)?'q':''}" d="M${x1} ${y1}C${h} ${y1} ${h} ${y2} ${x2} ${y2}"/>`]);});});
+ $('wires').innerHTML=out.sort((a,b)=>a[0]-b[0]).map(o=>o[1]).join('');
+}
+function draw(){
+ const any=sel.k||sel.s!=null;
+ S.forEach((s,i)=>{const b=document.querySelector(`[data-s="${i}"]`);b.hidden=!vis(s);b.classList.toggle('on',!!any&&hit(s,i));b.classList.toggle('dim',!!any&&!hit(s,i));});
+ document.querySelectorAll('.mt').forEach(m=>m.hidden=!m.querySelector('button:not([hidden])'));
+ document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,on=sel.k?sel.k===k:sel.s!=null&&S[sel.s].k.includes(k);b.classList.toggle('on',on);b.classList.toggle('dim',!!any&&!on);b.querySelector('small').textContent=S.filter(s=>vis(s)&&s.k.includes(k)).length;});
+ const p=$('panel');p.hidden=!any;
+ if(sel.k){const l=S.map((s,i)=>[s,i]).filter(([s])=>vis(s)&&s.k.includes(sel.k));
+  p.innerHTML=`<h2>${sel.k}</h2><p>${KW[sel.k]}. 산 ${new Set(l.map(([s])=>s.m).filter(m=>m!=='산 공통')).size}곳, 이야기 ${l.length}개.</p><div class="go">${l.map(([s,i])=>`<button data-go="${i}">${e(s.m)} · ${e(s.n)}</button>`).join('')}</div><button id="x" aria-label="닫기">✕</button>`;}
+ else if(any){const s=S[sel.s];
+  p.innerHTML=`<h2>${e(s.m)} · ${e(s.n)}</h2><p>${e(s.s)}</p><dl><dt>종류·상태</dt><dd>${s.t}, ${s.v}</dd>${s.c?`<dt>등장</dt><dd>${e(s.c)}</dd>`:''}<dt>장소</dt><dd>${e(s.p)}</dd><dt>조심할 점</dt><dd>${e(s.w)}</dd>${s.y?`<dt>ayeon 칭호안</dt><dd>${e(s.y)}</dd>`:''}<dt>출처</dt><dd>${link(s.o)}</dd></dl><button id="x" aria-label="닫기">✕</button>`;}
+ p.scrollTop=0;wires();
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.t){off.has(d.t)?off.delete(d.t):off.add(d.t);b.setAttribute('aria-pressed',!off.has(d.t));if(sel.s!=null&&!vis(S[sel.s]))sel={};}
+ else if(d.k)sel=sel.k===d.k?{}:{k:d.k};
+ else if(d.s!=null)sel=sel.s===+d.s?{}:{s:+d.s};
+ else if(d.go!=null)sel={s:+d.go};
+ else if(b.id==='x')sel={};
+ draw();});
+const td=(l,h)=>`<td data-l="${l}"><span>${h}</span></td>`,rank=['원문 확인','2차 자료','확인 필요'];
+$('cast').innerHTML=S.filter(s=>s.c).sort((a,b)=>rank.indexOf(a.v)-rank.indexOf(b.v)).map(s=>`<tr>${td('인물·동물',`<b>${e(s.c)}</b>`)}${td('이야기',e(s.m+' · '+s.n))}${td('칭호안',e(s.y)||'없음')}${td('상태',s.v)}</tr>`).join('');
+$('all').innerHTML=S.map(s=>`<tr>${td('산',e(s.m))}${td('이야기',`<b>${e(s.n)}</b>`)}${td('요약',e(s.s))}${td('상태',s.v)}${td('출처',link(s.o))}</tr>`).join('');
+draw();const ro=new ResizeObserver(wires);ro.observe($('map'));document.fonts?.ready.then(wires);
+}
+</script></body></html>
