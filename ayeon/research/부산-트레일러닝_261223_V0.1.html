@@ -2,45 +2,71 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>부산-트레일러닝 · 부산 청년 러너 수요와 산 트레일 루트 · V0.1 (초안, 검토 전)</title>
 <style>
+:root{--ink:#1d2433;--sub:#5b6476;--line:#e6e8ec;--bg:#f7f7f5;--card:#fff;--acc:#2f6b4f;--acc2:#e9f2ec}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.7 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#1f2347;background:#f6f4ef;word-break:keep-all;overflow-wrap:anywhere}
-header{position:sticky;top:0;z-index:5;background:#1f2a5a;color:#fff;padding:10px 16px;box-shadow:0 2px 8px #0002}
-header .in{max-width:1180px;margin:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header b{font-size:15px;flex:1;min-width:200px}
-#q{font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;border:0;width:220px;max-width:100%}
-nav{max-width:1180px;margin:8px auto 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-nav a{flex:none;color:#cfd6ff;text-decoration:none;font-size:13px;padding:3px 10px;border:1px solid #ffffff33;border-radius:99px;white-space:nowrap}
-nav a:hover{background:#ffffff1a;color:#fff}
-main{max-width:1180px;margin:auto;padding:18px 16px 80px}
-h1{font-size:26px;line-height:1.35;margin:10px 0 14px}
-h2{font-size:20px;margin:36px 0 10px;padding:8px 14px;background:#fff;border-left:6px solid #e0683a;border-radius:8px;scroll-margin-top:110px}
-h3{font-size:17px;margin:24px 0 8px;color:#2f3a75;scroll-margin-top:110px}
-p,li{font-size:15px}
-ul{background:#fff;border-radius:10px;padding:10px 14px 10px 32px}
-blockquote{margin:10px 0;padding:10px 14px;background:#fff7e6;border-left:4px solid #f0b43c;border-radius:8px}
-a{color:#2a5bd7}
-code{background:#eceaf6;padding:1px 6px;border-radius:5px;font-size:13px}
-.tw{overflow-x:auto;background:#fff;border-radius:12px;box-shadow:0 1px 4px #0001;margin:10px 0 20px}
-table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
-th{position:sticky;top:0;background:#2f3a75;color:#fff;text-align:left;padding:8px 10px;font-weight:700;white-space:nowrap}
-td{padding:9px 10px;border-top:1px solid #ece8de;vertical-align:top}
-tr:hover td{background:#fbf8f0}
-td:first-child{font-weight:600}
-.lv{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
-.lv-h{background:#d9f2e3;color:#18663b}.lv-m{background:#fff0cc;color:#8a5a00}.lv-l{background:#fde0de;color:#9b2c22}
-.chk{display:inline-block;padding:0 7px;border-radius:6px;background:#fde0de;color:#9b2c22;font-size:12px;font-weight:700}
-.hyp{color:#7a4fd0;font-weight:700}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.75 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;overflow-wrap:anywhere}
+.top{position:sticky;top:0;z-index:5;background:#ffffffee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1240px;margin:auto;padding:10px 20px;display:flex;gap:12px;align-items:center}
+.top b{flex:1;font-size:14px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#q{font:inherit;font-size:13px;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);width:240px;outline:none}
+#q:focus{border-color:var(--acc);background:#fff}
+.wrap{max-width:1240px;margin:auto;padding:0 20px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:36px}
+nav{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;padding:28px 0}
+nav .lb{font-size:11px;letter-spacing:.08em;color:#9aa1ad;font-weight:700;margin:0 0 8px 12px}
+nav a{display:block;color:var(--sub);text-decoration:none;font-size:13px;line-height:1.45;padding:6px 12px;border-left:2px solid transparent;border-radius:0 6px 6px 0}
+nav a:hover{color:var(--ink);background:#eef0ee}
+nav a.on{color:var(--acc);border-left-color:var(--acc);background:var(--acc2);font-weight:700}
+main{padding:28px 0 100px;min-width:0}
+h1{font-size:28px;line-height:1.35;margin:4px 0 18px;letter-spacing:-.01em}
+h1+ul{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px 16px 38px;color:var(--sub)}
+h1+ul li{font-size:14px;margin:2px 0}
+h2{font-size:20px;margin:52px 0 14px;padding-top:6px;scroll-margin-top:80px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:6px;height:22px;border-radius:3px;background:var(--acc)}
+h3{font-size:16px;margin:28px 0 10px;color:var(--acc);scroll-margin-top:80px}
+p{margin:10px 0}
+ul{padding-left:22px;margin:10px 0}
+li{margin:4px 0}
+li::marker{color:var(--acc)}
+blockquote{margin:12px 0;padding:12px 16px;background:#fff8e8;border:1px solid #f3e2b3;border-radius:10px}
+a{color:#2557c4;text-decoration:none;border-bottom:1px solid #2557c433}
+a:hover{border-bottom-color:#2557c4}
+code{background:#eef0f3;padding:1px 6px;border-radius:5px;font-size:12.5px;font-family:Consolas,monospace}
+b{font-weight:700}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:14px 0 24px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13.5px;line-height:1.6}
+th{background:#f3f5f3;color:var(--sub);text-align:left;padding:10px 14px;font-weight:700;font-size:12.5px;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;border-top:1px solid #f0f1f3;vertical-align:top;min-width:5.5em}
+td:first-child{min-width:6.5em}
+tbody tr:first-child td{border-top:0}
+tbody tr:hover td{background:#fafbf9}
+td:first-child{font-weight:700;color:var(--ink)}
+.lv{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.lv-h{background:#dff1e6;color:#1d6a40}.lv-m{background:#fff1d1;color:#8a5a00}.lv-l{background:#fde4e1;color:#a2342a}
+.chk{display:inline-block;padding:0 7px;border-radius:6px;background:#fde4e1;color:#a2342a;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tag{display:inline-block;padding:0 7px;border-radius:6px;background:var(--acc2);color:var(--acc);font-size:11.5px;font-weight:700;white-space:nowrap}
+.hyp{color:#6b4fc4;font-weight:700}
 tr.hide{display:none}
-@media (max-width:700px){
-  h1{font-size:21px} #q{width:100%}
-  table{min-width:0} thead{display:none}
-  tr{display:block;border-top:6px solid #f6f4ef;padding:6px 0}
-  td{display:block;border:0;padding:3px 12px}
-  td::before{content:attr(data-h);display:block;font-size:11px;color:#8a8fae;font-weight:700}
+@media (max-width:900px){
+  .wrap{display:block;padding:0 14px}
+  nav{position:sticky;top:53px;z-index:4;display:flex;gap:6px;overflow-x:auto;max-height:none;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -14px;padding-left:14px}
+  nav .lb{display:none}
+  nav a{flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:4px 12px;background:#fff}
+  nav a.on{border-color:var(--acc)}
+  .top .in{padding:10px 14px}
 }
-@media print{header{position:static} nav{display:none}}
+@media (max-width:700px){
+  h1{font-size:22px} #q{width:130px}
+  .tw{background:none;border:0}
+  table{min-width:0} thead{display:none}
+  tr{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 0}
+  td{display:block;border:0!important;padding:4px 14px}
+  td::before{content:attr(data-h);display:block;font-size:11px;color:#9aa1ad;font-weight:700}
+}
+@media print{.top,nav{display:none} .wrap{display:block} body{background:#fff}}
 </style></head><body>
-<header><div class="in"><b>부산-트레일러닝 · 부산 청년 러너 수요와 산 트레일 루트 · V0.1 (초안, 검토 전)</b><input id="q" type="search" placeholder="표에서 찾기 (예: 빈집, 공연장)"></div><nav><a href="#s1">0. 한눈에 보기</a><a href="#s2">1. 수요 · 러닝과 트레일러닝</a><a href="#s3">2. 부산 산 트레일 루트 (확인된 것만)</a><a href="#s4">3. 규칙 · 안전</a><a href="#s5">4. 기존 서비스 · 공공 데이터</a><a href="#s6">5. 서비스 안 (가설)</a><a href="#s7">6. 확인 필요</a><a href="#s8">7. 산신 · 설화 · 절 · 커뮤니티 잇기 (2026-12-23)</a></nav></header>
+<div class="top"><div class="in"><b>부산-트레일러닝 · 부산 청년 러너 수요와 산 트레일 루트 · V0.1 (초안, 검토 전)</b><input id="q" type="search" placeholder="표에서 찾기"></div></div>
+<div class="wrap"><nav><div class="lb">목차</div><a href="#s1">0. 한눈에 보기</a><a href="#s2">1. 수요 · 러닝과 트레일러닝</a><a href="#s3">2. 부산 산 트레일 루트 (확인된 것만)</a><a href="#s4">3. 규칙 · 안전</a><a href="#s5">4. 기존 서비스 · 공공 데이터</a><a href="#s6">5. 서비스 안 (가설)</a><a href="#s7">6. 확인 필요</a><a href="#s8">7. 산신 · 설화 · 절 · 커뮤니티 잇기 (2026-12-23)</a><a href="#s9">8. 국립공원 규정과 부산 산의 공원 지위 (2026-12-23)</a><a href="#s10">9. 쫓기는 러닝 · 장산범 · 창귀 (아이디어, 가설)</a><a href="#s11">10. 설화가 있는 산 고르기 (추천 3곳)</a><a href="#s12">11. 트레일러닝 기초 (팀 공유용)</a></nav>
 <main>
 <h1>부산-트레일러닝 · 부산 청년 러너 수요와 산 트레일 루트 · V0.1 (초안, 검토 전)</h1>
 <ul>
@@ -203,9 +229,115 @@ tr.hide{display:none}
 <li>부산 산악회 · 등산 카페 · 밴드 이름 · 규모, 산행 통제 정보 공유 방식</li>
 <li>산신 캐릭터 · 설화 사용 시 저작권(논문 · 백과 문장은 요약만, 원문 복사 금지)</li>
 </ul>
-</main>
+<h2 id="s9">8. 국립공원 규정과 부산 산의 공원 지위 (2026-12-23)</h2>
+<ul>
+<li><b>주의(팀 공유):</b> 랭킹 · 타임어택은 피한다. 2027-01-01부터 10년간 국립공원에서 기록이나 순위를 겨루는 단체 행사의 주최와 참가가 제한되고, 과태료는 최대 200만 원. 금정산도 국립공원.</li>
+<li>리서처 확인: 공단 공고 원문은 못 열었고 보도로 확인. 확인일 2026-12-23.</li>
+</ul>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th><th>신뢰도</th><th>출처</th></tr></thead><tbody>
+<tr><td data-h="항목">공고</td><td data-h="내용">국립공원공단 「국립공원 내 제한행위」 공고(2026-12-09)</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처"><a href="https://www.khan.co.kr/en/article/202612141636037" target="_blank" rel="noopener">경향신문 영문판, 2026-12-14</a></td></tr>
+<tr><td data-h="항목">기간 · 대상</td><td data-h="내용">2027-01-01~2036-12-31, 전 국립공원. "경쟁성 단체 행사" = 정해진 코스에서 기록 · 순위 · 완주 시간을 재거나 겨루는 행사(산악마라톤 · 트레일 레이스)</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처">같은 기사</td></tr>
+<tr><td data-h="항목">누가</td><td data-h="내용">주최뿐 아니라 <b>개인의 참가</b>도 제한. 과태료 최대 200만 원</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처">같은 기사</td></tr>
+<tr><td data-h="항목">예외</td><td data-h="내용">한라산(도 관리)은 대상 밖. 포장도로 · 저지대 탐방로 코스로 안전이 확보되면 예외 승인 가능</td><td data-h="신뢰도"><span class="lv lv-m">중</span></td><td data-h="출처">같은 기사</td></tr>
+<tr><td data-h="항목">선례</td><td data-h="내용">북한산 2026~2030 산악마라톤 등 금지, 과태료 최대 200만 원. 연맹에 60만 원 부과 보도</td><td data-h="신뢰도">중 · 하</td><td data-h="출처"><a href="https://www.koreadaily.com/article/20260518130045195" target="_blank" rel="noopener">코리아데일리, 2026-05-18</a> (검색 요약)</td></tr>
+<tr><td data-h="항목">혼자 달리기 · 기록 앱</td><td data-h="내용">기사에 언급 없음</td><td data-h="신뢰도">-</td><td data-h="출처"><span class="chk">확인 필요</span></td></tr>
+</tbody></table></div>
+<div class="tw"><table><thead><tr><th>산</th><th>공원 지위</th><th>국립공원 규정</th><th>비고 · 출처</th></tr></thead><tbody>
+<tr><td data-h="산">금정산</td><td data-h="공원 지위">금정산국립공원(고시 66.859㎢, 언론 표기 66.869㎢)</td><td data-h="국립공원 규정">적용(2027~)</td><td data-h="비고 · 출처">환경부 고시 제2025-24호(2025-11-28) · <a href="https://www.khan.co.kr/article/202510311659001/" target="_blank" rel="noopener">경향신문, 2025-10-31</a></td></tr>
+<tr><td data-h="산">백양산</td><td data-h="공원 지위"><b>금정산국립공원에 포함</b></td><td data-h="국립공원 규정">포함 구간 적용</td><td data-h="비고 · 출처">경향신문 2025-10-31. 경계는 지형도면 <span class="chk">확인 필요</span></td></tr>
+<tr><td data-h="산">장산</td><td data-h="공원 지위">장산구립공원(공공데이터 이름 기준)</td><td data-h="국립공원 규정">해당 없음</td><td data-h="비고 · 출처"><a href="https://www.data.go.kr/data/15176270/fileData.do" target="_blank" rel="noopener">공공데이터 15176270</a></td></tr>
+<tr><td data-h="산">황령산</td><td data-h="공원 지위">황령산유원지(부산시 분류, 검색 요약)</td><td data-h="국립공원 규정">해당 없음(추정)</td><td data-h="비고 · 출처"><span class="chk">확인 필요</span></td></tr>
+<tr><td data-h="산">태종대</td><td data-h="공원 지위">태종대유원지 · 명승</td><td data-h="국립공원 규정">해당 없음</td><td data-h="비고 · 출처">검색 요약</td></tr>
+<tr><td data-h="산">이기대 · 승학산 · 구덕산 · 엄광산 · 봉래산 · 천마산 · 아미산</td><td data-h="공원 지위"><span class="chk">확인 필요</span></td><td data-h="국립공원 규정">국립공원 아님</td><td data-h="비고 · 출처">부산시 「도시공원 현황」 첨부파일로 확인</td></tr>
+</tbody></table></div>
+<ul>
+<li>금정산국립공원 소재지: 부산진 · 동래 · 북 · 금정 · 연제 · 사상구 + 양산(78% 부산, 22% 양산). 구별 면적 <span class="chk">확인 필요</span></li>
+<li><b>서비스에 주는 의미(가설):</b> 랭킹 · 타임어택 · 단체 레이스는 처음부터 뺀다. 금정산 · 백양산은 "이야기 듣는 모드"만. 국립공원 밖 산을 러닝 중심으로. "규정을 지키도록 설계한 서비스"를 기획안에 내세운다.</li>
+</ul>
+<h2 id="s10">9. 쫓기는 러닝 · 장산범 · 창귀 (아이디어, 가설)</h2>
+<ul>
+<li><b>아이디어(ayeon):</b> 장산범 피하기, 창귀 피하기처럼 지도에서 이용자의 위치 뒤에 무언가가 따라온다.</li>
+<li>비슷한 해외 앱: 좀비에게 쫓기며 달리는 「Zombies, Run!」 → 쫓기는 재미는 이미 통한다. 우리는 부산 설화로 차별.</li>
+</ul>
+<p><b>잘 맞는 점</b></p>
+<ul>
+<li>장산은 국립공원이 아니라(구립공원) 기록 경쟁 제한과 부딪힐 일이 적다 → 첫 시범 산.</li>
+<li>산신 그림(산신도)에 산신 곁 호랑이가 자주 그려짐 → "범이 쫓고, 산신이 지켜 준다".</li>
+<li>"창귀는 절 안으로 못 들어온다" → 절 경내 걷기 구간이 그대로 안전 구역.</li>
+</ul>
+<div class="tw"><table><thead><tr><th>걱정</th><th>설계</th></tr></thead><tbody>
+<tr><td data-h="걱정">화면 보며 뛰다 넘어짐</td><td data-h="설계">소리로만 알림(발소리 · 숨소리 · 산신 경고), 화면은 안 봐도 됨</td></tr>
+<tr><td data-h="걱정">무서워서 무리</td><td data-h="설계">쫓는 속도는 내가 정한 편한 속도보다 느리게. 내리막 · 계단에선 멈춤</td></tr>
+<tr><td data-h="걱정">국립공원 규정</td><td data-h="설계">랭킹 · 타임어택 · 기록 비교 없음. 금정산 · 백양산은 쫓기기 끔</td></tr>
+<tr><td data-h="걱정">밤</td><td data-h="설계">해 진 뒤에는 쫓기기 꺼짐</td></tr>
+<tr><td data-h="걱정">산속 GPS 흔들림</td><td data-h="설계">위치 대신 걸은 시간 · 거리로 거리감</td></tr>
+<tr><td data-h="걱정">장산범은 옛 설화 아님</td><td data-h="설계">2010년대 인터넷 괴담으로 보임, 출처 <span class="chk">확인 필요</span>. "요즘 괴담"이라 밝힘. 같은 이름 영화(2017) 모습은 흉내 내지 않음</td></tr>
+<tr><td data-h="걱정">창귀 출처</td><td data-h="설계">대백과 항목 못 찾음. 신문 수준: 호랑이에게 죽은 사람의 혼이 호랑이의 종이 되어 먹잇감을 데려와야 풀려난다 <span class="chk">확인 필요</span></td></tr>
+</tbody></table></div>
+<p><b>한 번 달리기 흐름(예시)</b></p>
+<ul>
+<li>출발역에서 산신: "오늘 장산에 범이 내려왔다. 수목원까지 가면 안전하다."</li>
+<li>달리는 동안 뒤에서 발소리가 가까워지거나 멀어짐(내 편한 속도 기준).</li>
+<li>설화 지점에 닿으면 이야기 한 토막, 범이 멀어짐.</li>
+<li>절 · 쉼터 = 안전 구역, 걷고 숨 고르기.</li>
+<li>끝나면 "범을 따돌린 날" 이야기 인증 카드(기록 아님).</li>
+</ul>
+<ul>
+<li><b>대안(가설):</b> 출처가 약한 장산범 대신, 할매 산신이 "해 지기 전에 내려가라"고 재촉 → 무섭지 않으면서 서두를 이유.</li>
+<li>10일 가능성(가설): 웹 지도 + 위치 + 미리 녹음한 소리로 장산 코스 1개 시범. AI는 산신 안내 말 · 인증 카드 문구.</li>
+</ul>
+<h2 id="s11">10. 설화가 있는 산 고르기 (추천 3곳)</h2>
+<ul>
+<li><b>기준(ayeon):</b> 설화가 있는 부산 산으로. 10일 안에는 1곳을 끝까지, 2곳은 가볍게.</li>
+<li>리서처 확인: 디지털부산문화대전 · 한국구비문학대계는 이번에 열리지 않음 → 다시 확인 필요. 확인일 2026-12-23.</li>
+</ul>
+<div class="tw"><table><thead><tr><th>산</th><th>설화</th><th>설화 지점</th><th>출처 · 신뢰도</th><th>국립공원</th><th>쫓기기</th><th>만드는 정도</th></tr></thead><tbody>
+<tr><td data-h="산"><b>장산</b> (주력)</td><td data-h="설화">고씨 처녀가 무지개 타고 내려온 선인과 혼인해 자식 스물을 두고, 선인이 떠난 뒤 장산바위에서 기도하다 숨져 사당에 모셔짐(고수레 어원설). 삼한시대 장산국 전승</td><td data-h="설화 지점">고씨 할매 사당(정월 보름 제사), 장산바위, 장자벌, 선바위, 양운폭포 · 가마소</td><td data-h="출처 · 신뢰도"><a href="https://m.seoul.co.kr/news/2010/01/11/20100111026006" target="_blank" rel="noopener">서울신문, 2010</a> · <a href="https://s-space.snu.ac.kr/handle/10371/168173" target="_blank" rel="noopener">권도경 논문, 2019</a> · 중</td><td data-h="국립공원">아님(구립공원)</td><td data-h="쫓기기">씀</td><td data-h="만드는 정도">쫓기기 · 설화 지점 · 소리 · 인증 카드 전부</td></tr>
+<tr><td data-h="산"><b>금정산</b></td><td data-h="설화">금빛 물고기가 오색구름 타고 내려와 금샘에서 놀았다 → '금정' · '범어사' 이름 유래(『신증동국여지승람』)</td><td data-h="설화 지점">금샘, 고당봉, 범어사</td><td data-h="출처 · 신뢰도"><a href="https://encykorea.aks.ac.kr/Article/E0007963" target="_blank" rel="noopener">한국민족문화대백과</a> · 상</td><td data-h="국립공원"><b>맞음</b></td><td data-h="쫓기기">안 씀</td><td data-h="만드는 정도">이야기 듣는 모드 + 규칙 카드</td></tr>
+<tr><td data-h="산"><b>봉래산(영도)</b></td><td data-h="설화">영도할매가 주민을 지켜 준다, 정상 할매바위가 그 몸. 명마가 너무 빨라 그림자도 안 보였다는 '절영도' 지명 유래, 아씨당 이야기</td><td data-h="설화 지점">할매바위, 아씨당</td><td data-h="출처 · 신뢰도">영도할매: <a href="https://www.ktriptips.com/kor/tourspot/252563" target="_blank" rel="noopener">ktriptips</a> · 중 / 절영도: <a href="https://encykorea.aks.ac.kr/Article/E0037296" target="_blank" rel="noopener">대백과</a> · 상 / 아씨당: <a href="https://encykorea.aks.ac.kr/Article/E0067012" target="_blank" rel="noopener">대백과 영도구</a> · 상</td><td data-h="국립공원">아님(<span class="chk">확인 필요</span>)</td><td data-h="쫓기기">쓸 수 있음</td><td data-h="만드는 정도">코스 1개 + 설화 카드</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>묶는 이야기(가설):</b> 장산 고씨 할매 · 영도할매 · 금정산 고모당 → "부산의 산을 지키는 할매 산신들". 고모당 이야기는 <span class="chk">확인 필요</span>.</li>
+<li><b>빠진 산:</b> 황령산(봉수대 · '거칠산'은 역사 · 지명이지 설화 아님). 설화 못 찾음: 백양산, 승학산('신선암의 전설' 목차만), 구덕산, 엄광산, 금련산, 배산, 천마산, 아미산, 윤산, 아홉산, 장군산. 마고할미는 어느 부산 산에서도 확인 못 함.</li>
+<li>나중에 늘린다면 5~6곳(가설).</li>
+</ul>
+<h2 id="s12">11. 트레일러닝 기초 (팀 공유용)</h2>
+<ul>
+<li>일반 상식 위주 설명. 숫자는 이 파일 1~2장 자료.</li>
+</ul>
+<p><b>트레일러닝이란:</b> 포장도로가 아닌 산길 · 숲길 · 능선을 달리는 운동. 오르막은 걷고 평지 · 내리막은 달리는 게 보통.</p>
+<div class="tw"><table><thead><tr><th></th><th>등산</th><th>트레일러닝</th><th>로드러닝</th></tr></thead><tbody>
+<tr><td data-h="">길</td><td data-h="등산">산길</td><td data-h="트레일러닝">산길</td><td data-h="로드러닝">포장도로</td></tr>
+<tr><td data-h="">속도</td><td data-h="등산">걷기</td><td data-h="트레일러닝">걷기 + 달리기</td><td data-h="로드러닝">계속 달리기</td></tr>
+<tr><td data-h="">짐</td><td data-h="등산">배낭 · 등산화</td><td data-h="트레일러닝">작은 조끼 가방 · 트레일화</td><td data-h="로드러닝">거의 없음</td></tr>
+<tr><td data-h="">중요한 것</td><td data-h="등산">정상까지</td><td data-h="트레일러닝">오르내림을 리듬 있게</td><td data-h="로드러닝">속도 · 기록</td></tr>
+</tbody></table></div>
+<p><b>왜 뜨나:</b> 로드러닝 붐 다음 단계(달리기 비중 4.8% → 7.7%), 대회 5개 → 65개(보도), 트레일화 검색 +121%(2025년 4~6월). <span class="hyp">가설:</span> 기록보다 경치 · 성취감 · 사진거리가 있어 2030에 맞음.</p>
+<div class="tw"><table><thead><tr><th>단계</th><th>거리</th><th>예</th></tr></thead><tbody>
+<tr><td data-h="단계">입문</td><td data-h="거리">5~12km</td><td data-h="예">동네 산 한 바퀴, BUSAN 50K 12K(12.79km)</td></tr>
+<tr><td data-h="단계">중급</td><td data-h="거리">20~30km</td><td data-h="예">능선 잇기, BUSAN 50K 22K(23.88km)</td></tr>
+<tr><td data-h="단계">장거리</td><td data-h="거리">50km 이상</td><td data-h="예">BUSAN 50K 50K(50.65km, 제한 13시간)</td></tr>
+<tr><td data-h="단계">울트라</td><td data-h="거리">100km~100마일</td><td data-h="예">해외 큰 대회</td></tr>
+</tbody></table></div>
+<ul>
+<li>거리보다 <b>누적 오르막(m)</b> 이 중요. 산길은 같은 거리 로드보다 약 1.5배 이상 걸림.</li>
+</ul>
+<p><b>장비:</b> 트레일화(가장 중요) · 러닝 조끼 가방 · 물과 간식(물 보급 없는 곳 많음) · 바람막이 · 휴대폰 · 보조배터리 · 선택: 트레킹 폴, 헤드랜턴</p>
+<p><b>예절:</b> 좁은 길에선 등산객 먼저, 뒤에서 미리 말로 알림 · 정해진 탐방로만(샛길 과태료) · 큰 무리 금지 · 쓰레기 되가져가기 · 절 경내는 걷기 · 국립공원은 2027년부터 기록 · 순위 단체 행사 제한</p>
+<p><b>안전:</b> 코스와 돌아올 시간을 누군가에게 알림 · 해 지기 전 하산(겨울엔 빨리 짐) · 내리막에서 발목 · 넘어짐 주의 · 익숙한 산 짧은 코스부터</p>
+<div class="tw"><table><thead><tr><th>입문자가 막히는 곳</th><th>서비스가 채우는 것(가설)</th></tr></thead><tbody>
+<tr><td data-h="입문자가 막히는 곳">어디로 가야 하나</td><td data-h="서비스가 채우는 것(가설)">코스 추천</td></tr>
+<tr><td data-h="입문자가 막히는 곳">얼마나 힘든가</td><td data-h="서비스가 채우는 것(가설)">거리 · 오르막 · 소요 시간</td></tr>
+<tr><td data-h="입문자가 막히는 곳">뭘 지켜야 하나</td><td data-h="서비스가 채우는 것(가설)">예절 · 국립공원 규칙 카드</td></tr>
+<tr><td data-h="입문자가 막히는 곳">혼자 가도 되나</td><td data-h="서비스가 채우는 것(가설)">일정 공유 메시지, 해 지기 전 알림</td></tr>
+</tbody></table></div>
+<p>설화 · 산신은 여기에 <b>달릴 이유와 재미</b>를 더한다.</p>
+</main></div>
 <script>
 const q=document.getElementById('q');
 q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('hide',!!v&&!r.textContent.toLowerCase().includes(v)))});
+const links=[...document.querySelectorAll('nav a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));const on=document.querySelector('nav a.on');if(on&&innerWidth<=900)on.scrollIntoView({inline:'center',block:'nearest'})}})},{rootMargin:'-80px 0px -70% 0px'});
+document.querySelectorAll('h2[id]').forEach(h=>io.observe(h));
 </script>
 </body></html>
