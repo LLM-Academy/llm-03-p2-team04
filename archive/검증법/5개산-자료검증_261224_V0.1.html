@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5개 산 · 공개 자료로 코스를 검증할 수 있나 · V0.1</title>
+<style>
+:root{--ink:#1d2433;--sub:#5b6476;--line:#e6e8ec;--bg:#f7f7f5;--card:#fff;--acc:#2f6b4f;--acc2:#e9f2ec}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.75 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;overflow-wrap:anywhere}
+.top{position:sticky;top:0;z-index:5;background:#ffffffee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1240px;margin:auto;padding:10px 20px;display:flex;gap:12px;align-items:center}
+.top b{flex:1;font-size:14px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#q{font:inherit;font-size:13px;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);width:240px;outline:none}
+#q:focus{border-color:var(--acc);background:#fff}
+.wrap{max-width:1240px;margin:auto;padding:0 20px;display:grid;grid-template-columns:var(--tw,220px) minmax(0,1fr);gap:36px}
+.wrap.fold{grid-template-columns:34px minmax(0,1fr);gap:20px}
+.wrap.fold nav a,.wrap.fold nav .rz,.wrap.fold nav .lb span{display:none}
+nav .lb{display:flex;align-items:center;justify-content:space-between;gap:6px}
+nav .tg{border:1px solid var(--line);background:#fff;border-radius:6px;font-size:12px;padding:2px 7px;cursor:pointer;color:var(--sub)}
+nav .rz{position:absolute;top:0;right:-10px;width:10px;height:100%;cursor:col-resize}
+nav .rz:hover{background:var(--acc2)}
+nav{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;padding:28px 0}
+nav .lb{font-size:11px;letter-spacing:.08em;color:#9aa1ad;font-weight:700;margin:0 0 8px 12px}
+nav a{display:block;color:var(--sub);text-decoration:none;font-size:13px;line-height:1.45;padding:6px 12px;border-left:2px solid transparent;border-radius:0 6px 6px 0}
+nav a:hover{color:var(--ink);background:#eef0ee}
+nav a.on{color:var(--acc);border-left-color:var(--acc);background:var(--acc2);font-weight:700}
+main{padding:28px 0 100px;min-width:0}
+h1{font-size:28px;line-height:1.35;margin:4px 0 18px;letter-spacing:-.01em}
+h1+ul{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px 16px 38px;color:var(--sub)}
+h1+ul li{font-size:14px;margin:2px 0}
+h2{font-size:20px;margin:52px 0 14px;padding-top:6px;scroll-margin-top:80px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:6px;height:22px;border-radius:3px;background:var(--acc)}
+h3{font-size:16px;margin:28px 0 10px;color:var(--acc);scroll-margin-top:80px}
+p{margin:10px 0}
+ul{padding-left:22px;margin:10px 0}
+li{margin:4px 0}
+li::marker{color:var(--acc)}
+blockquote{margin:12px 0;padding:12px 16px;background:#fff8e8;border:1px solid #f3e2b3;border-radius:10px}
+a{color:#2557c4;text-decoration:none;border-bottom:1px solid #2557c433}
+a:hover{border-bottom-color:#2557c4}
+code{background:#eef0f3;padding:1px 6px;border-radius:5px;font-size:12.5px;font-family:Consolas,monospace}
+b{font-weight:700}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:14px 0 24px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13.5px;line-height:1.6}
+th{background:#f3f5f3;color:var(--sub);text-align:left;padding:10px 14px;font-weight:700;font-size:12.5px;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;border-top:1px solid #f0f1f3;vertical-align:top;min-width:5.5em}
+td:first-child{min-width:6.5em}
+tbody tr:first-child td{border-top:0}
+tbody tr:hover td{background:#fafbf9}
+td:first-child{font-weight:700;color:var(--ink)}
+.lv{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.lv-h{background:#dff1e6;color:#1d6a40}.lv-m{background:#fff1d1;color:#8a5a00}.lv-l{background:#fde4e1;color:#a2342a}
+.chk{display:inline-block;padding:0 7px;border-radius:6px;background:#fde4e1;color:#a2342a;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tag{display:inline-block;padding:0 7px;border-radius:6px;background:var(--acc2);color:var(--acc);font-size:11.5px;font-weight:700;white-space:nowrap}
+.hyp{color:#6b4fc4;font-weight:700}
+tr.hide{display:none}
+@media (max-width:900px){
+  .wrap{display:block;padding:0 14px}
+  nav{position:sticky;top:53px;z-index:4;display:flex;gap:6px;overflow-x:auto;max-height:none;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -14px;padding-left:14px}
+  nav .lb{display:none}
+  nav .rz{display:none}
+  .wrap.fold{display:block} .wrap.fold nav a{display:block}
+  nav a{flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:4px 12px;background:#fff}
+  nav a.on{border-color:var(--acc)}
+  .top .in{padding:10px 14px}
+}
+@media (max-width:700px){
+  h1{font-size:22px} #q{width:130px}
+  .tw{background:none;border:0}
+  table{min-width:0} thead{display:none}
+  tr{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 0}
+  td{display:block;border:0!important;padding:4px 14px}
+  td::before{content:attr(data-h);display:block;font-size:11px;color:#9aa1ad;font-weight:700}
+}
+@media print{.top,nav{display:none} .wrap{display:block} body{background:#fff}}
+</style></head><body>
+<div class="top"><div class="in"><b>5개 산 · 공개 자료로 코스를 검증할 수 있나 · V0.1</b><input id="q" type="search" placeholder="표에서 찾기"></div></div>
+<div class="wrap"><nav><div class="lb"><span>목차</span><button class="tg" type="button" title="목차 접기/펴기">◀</button></div><a href="#s1">공공 GPX(전국 주요 봉우리 코스) 쓰는 조건</a><a href="#s2">추가 확인 · 해운대구 48개 노선 (강사님 조언 반영)</a><a href="#s3">결론</a><a href="#s4">산별 공공 GPX</a><a href="#s5">지도로 이은 8코스 검증 결과</a><a href="#s6">공공데이터 7코스</a><a href="#s7">다음 할 일 [제안]</a><a href="#s8">계산 방법</a><div class="rz" title="끌어서 목차 폭 조절"></div></nav>
+<main>
+<h1>5개 산 · 공개 자료로 코스를 검증할 수 있나 · V0.1</h1>
+<ul>
+<li><b>확인일:</b> 2026-12-24 · ayeon (Claude가 직접 계산)</li>
+<li><b>대상:</b> <code>donghee/급수별코스-마스코트_261224_V0.1.md</code>의 5곳(장산 · 운봉산 · 황령산 · 일광산 · 구봉산), 급수별 15코스</li>
+<li><b>방법:</b> <code>ayeon/검증법/검증법_261224_V0.1.md</code>의 ①② 계산 + 공공 GPX 유무. ③~⑧은 운봉산 중급에서만 해 봄(<code>운봉산-경로검증_261224/</code>)</li>
+<li><b>공공 GPX:</b> <a href="https://www.data.go.kr/data/15108086/fileData.do" target="_blank" rel="noopener">한국등산트레킹지원센터 전국 주요 봉우리 코스</a> (이용허락범위 "제한 없음", 2022-11-16 기준)</li>
+</ul>
+<h2 id="s1">공공 GPX(전국 주요 봉우리 코스) 쓰는 조건</h2>
+<p><b>결론: 써도 된다. 단, 아래 네 가지를 지킨다.</b></p>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody>
+<tr><td data-h="항목">자료</td><td data-h="내용"><a href="https://www.data.go.kr/data/15108086/fileData.do" target="_blank" rel="noopener">한국등산트레킹지원센터 전국 주요 봉우리 코스</a> · GPX 6,748개(봉우리 4,492개) · 2022-11-16 기준</td></tr>
+<tr><td data-h="항목">이용 조건</td><td data-h="내용">공공데이터포털 <b>이용허락범위 "제한 없음"</b> · 무료 (확인일 2026-12-24)</td></tr>
+<tr><td data-h="항목">자료의 정체</td><td data-h="내용">GPX 안에 <b>등산 앱 트랭글(Tranggle)이 만든 기록</b>이라고 적혀 있고, 점마다 <b>걸은 시각</b>이 있다 → 누군가 실제로 걸은 길을 센터가 모아 공개한 것</td></tr>
+<tr><td data-h="항목">파일 안 표시</td><td data-h="내용">모든 GPX 머리에 <code>creator="Tranggle Track 1.1.0 - http://www.tranggle.com"</code>, 메타데이터에 <code>Tranggle 3.14.0</code> · 기록 시각(예: 장산 코스 <code>2022-10-21 09:13:29</code>)이 남아 있다. 즉 <b>트랭글 앱의 "Tranggle Track" 기능으로 기록한 트랙</b>이다</td></tr>
+<tr><td data-h="항목">좋은 점</td><td data-h="내용">지도로 이은 선이 아니라 <b>사람이 실제로 다닌 길</b>이라 검증 자료로 믿을 만하다</td></tr>
+</tbody></table></div>
+<p><b>지킬 것</b></p>
+<div class="tw"><table><thead><tr><th>#</th><th>할 것</th><th>하지 않을 것</th></tr></thead><tbody>
+<tr><td data-h="#">1</td><td data-h="할 것">출처 표시: "한국등산트레킹지원센터, 전국 주요 봉우리 코스(공공데이터포털)"</td><td data-h="하지 않을 것">출처 없이 쓰기</td></tr>
+<tr><td data-h="#">2</td><td data-h="할 것">길 모양만 쓴다: 자르고 다듬어 트레일러닝 코스로, 또 검증 ① 대조에</td><td data-h="하지 않을 것">GPX 원본 파일을 저장소 · 앱에 그대로 올리기</td></tr>
+<tr><td data-h="#">3</td><td data-h="할 것">점마다 붙은 <b>걸은 시각(<code>time</code>)은 지우고</b> 쓴다</td><td data-h="하지 않을 것">개인 활동 기록(시각)을 다시 퍼뜨리기</td></tr>
+<tr><td data-h="#">4</td><td data-h="할 것">"2022년 기록, 그 뒤 바뀐 길은 모름"으로 표시</td><td data-h="하지 않을 것">이 자료만으로 "지금 열린 길"이라고 말하기</td></tr>
+</tbody></table></div>
+<ul>
+<li><span class="chk">확인 필요</span> 트랭글 이용자 기록이 어떤 조건으로 센터에 넘어왔는지. → <b>강사 · 운영진에게 한 줄 확인:</b> "공공데이터포털 '제한 없음' 자료인데 트랭글(Tranggle Track) 기록 기반이다. 시각 정보는 지우고 길 모양만 쓴다."</li>
+</ul>
+<h2 id="s2">추가 확인 · 해운대구 48개 노선 (강사님 조언 반영)</h2>
+<ul>
+<li><a href="https://www.data.go.kr/data/15175888/fileData.do" target="_blank" rel="noopener">해운대구 장산구립공원 주요등산로 코스</a>(제한 없음, 확인일 2026-12-24)에 <b>운봉산 중급 경로의 산길 부분이 공식 노선 41번 "반송중학교 ~ 개좌산 정상"</b>(2.07km · 난이도 상 · 1시간 · 노면 "노폭확대")으로 들어 있다. → 운봉산 중급의 검증 ①은 <b>통과</b>.</li>
+<li>이 자료에는 <b>노면상태</b>가 있다. 장산 · 운봉산 코스는 노면을 공식 자료로 채울 수 있다.</li>
+<li>황령산 · 일광산 · 구봉산은 산림청 등산로 파일(동희 정리)에서 같은 확인이 필요하다 <span class="chk">확인 필요</span>. 자료 순서는 <code>검증법_261224_V0.1.md</code> 1-1.</li>
+</ul>
+<h2 id="s3">결론</h2>
+<ul>
+<li><b>5곳 모두 공공 GPX(봉우리 코스)가 있다.</b> 그래서 5곳 모두 이 검증법을 쓸 수 있다. 개좌산 · 봉래산만 봉우리 코스가 없다.</li>
+<li><b>지도로 이은 8코스 중 5코스는 두 길찾기 도구가 같은 길(80% 이상)을 냈다.</b> 3코스(황령산 중급 · 일광산 초급 · 구봉산 숙련)는 길이 갈라져서 사람이 갈라진 구간을 정해야 한다.</li>
+<li><b>공공 GPX와 겹치는 비율은 0~68%.</b> 낮게 나온 이유는 대부분 <b>역에서 들머리까지의 마을길</b>이다(봉우리 코스에는 원래 없음). 일광산 초급은 0%: 안평역에서 3.5km 안에 산길이 거의 없다는 뜻이라 <b>초급 코스로 다시 짜야 한다.</b></li>
+<li>공공데이터 7코스(장산 3 · 운봉산 2 등)는 이미 공식 노선이라 ①은 통과로 본다. 좌표 끊김(장산 숙련 3곳 · 중급 1곳, 운봉산 초급 1곳)은 공공 GPX로 메울 수 있는지 <span class="chk">확인 필요</span>.</li>
+</ul>
+<h2 id="s4">산별 공공 GPX</h2>
+<div class="tw"><table><thead><tr><th>산</th><th>공공 GPX 봉우리 코스(부산)</th><th>개수 · 길이</th><th>메모</th></tr></thead><tbody>
+<tr><td data-h="산">장산</td><td data-h="공공 GPX 봉우리 코스(부산)">장산</td><td data-h="개수 · 길이">1개 · 약 45.6km</td><td data-h="메모">긴 종주 기록. 자르고 다듬어 써야 함</td></tr>
+<tr><td data-h="산">운봉산</td><td data-h="공공 GPX 봉우리 코스(부산)">무지산(운봉산)</td><td data-h="개수 · 길이">1개 · 약 18.3km</td><td data-h="메모">이름이 "무지산(운봉산)". 258.6m 운봉산 경로와 60% 겹침. 개좌산 코스는 없음</td></tr>
+<tr><td data-h="산">황령산</td><td data-h="공공 GPX 봉우리 코스(부산)">황령산 · 금련산 · 사자봉 · 행경산 · 갈미봉</td><td data-h="개수 · 길이">황령산 5개(3.9~7.3km) 등</td><td data-h="메모">짧은 코스가 많아 초급 · 중급 다듬기에 좋음</td></tr>
+<tr><td data-h="산">일광산</td><td data-h="공공 GPX 봉우리 코스(부산)">일광산 · 아홉산</td><td data-h="개수 · 길이">일광산 4개(4.2~9.8km), 아홉산 2개</td><td data-h="메모">숙련 코스의 아홉산 구간까지 있음</td></tr>
+<tr><td data-h="산">구봉산</td><td data-h="공공 GPX 봉우리 코스(부산)">구봉산 · 엄광산 · 구덕산 · 수정산 · 시약산 등</td><td data-h="개수 · 길이">구봉산 1개(약 58.4km), 엄광산 3개, 구덕산 2개</td><td data-h="메모">원도심 능선이 촘촘히 있음</td></tr>
+</tbody></table></div>
+<ul>
+<li>길이는 GPX 점 사이 거리를 더한 값(계산). 부산 봉우리 코스는 파일 이름 앞자리 5213으로 157개.</li>
+</ul>
+<h2 id="s5">지도로 이은 8코스 검증 결과</h2>
+<div class="tw"><table><thead><tr><th>산</th><th>급수</th><th>경로</th><th>동희 거리</th><th>다시 그린 거리 (BRouter / OSRM)</th><th>② 두 도구 겹침</th><th>① 공공 GPX 겹침</th><th>오르막 (동희 / BRouter)</th><th>판정</th></tr></thead><tbody>
+<tr><td data-h="산">운봉산</td><td data-h="급수">중급</td><td data-h="경로">윗반송역 → 운봉산 → 개좌산 → 윗반송역</td><td data-h="동희 거리">5.26km</td><td data-h="다시 그린 거리 (BRouter / OSRM)">5.26 / 5.26km</td><td data-h="② 두 도구 겹침">100%</td><td data-h="① 공공 GPX 겹침">60%</td><td data-h="오르막 (동희 / BRouter)">447 / 403m</td><td data-h="판정">조심할 길 (같은 길 왕복. 상세: <code>운봉산-경로검증_261224/</code>)</td></tr>
+<tr><td data-h="산">황령산</td><td data-h="급수">중급</td><td data-h="경로">금련산역 → 황령산 → 물만골역</td><td data-h="동희 거리">6.68km</td><td data-h="다시 그린 거리 (BRouter / OSRM)">6.90 / 7.58km</td><td data-h="② 두 도구 겹침"><b>50%</b></td><td data-h="① 공공 GPX 겹침">60%</td><td data-h="오르막 (동희 / BRouter)">434 / 418m</td><td data-h="판정">갈라진 구간 사람 확인 필요</td></tr>
+<tr><td data-h="산">일광산</td><td data-h="급수">초급</td><td data-h="경로">안평역 → 일광산 방향 3.5km 왕복</td><td data-h="동희 거리">7.00km</td><td data-h="다시 그린 거리 (BRouter / OSRM)">7.00 / 7.00km</td><td data-h="② 두 도구 겹침"><b>1%</b></td><td data-h="① 공공 GPX 겹침"><b>0%</b></td><td data-h="오르막 (동희 / BRouter)">259 / 269m</td><td data-h="판정"><b>보류.</b> 두 도구가 다른 방향, 산길이 거의 없음 → 다시 짜기</td></tr>
+<tr><td data-h="산">일광산</td><td data-h="급수">중급</td><td data-h="경로">기장역 → 일광산 → 일광해수욕장</td><td data-h="동희 거리">9.472km</td><td data-h="다시 그린 거리 (BRouter / OSRM)">7.40 / 7.36km</td><td data-h="② 두 도구 겹침">100%</td><td data-h="① 공공 GPX 겹침">54%</td><td data-h="오르막 (동희 / BRouter)">454 / 375m</td><td data-h="판정">거리 차이 2km <span class="chk">확인 필요</span> (해수욕장 도착점을 다르게 잡았을 수 있음)</td></tr>
+<tr><td data-h="산">일광산</td><td data-h="급수">숙련</td><td data-h="경로">기장역 → 일광산 → 아홉산 → 일광역</td><td data-h="동희 거리">15.94km</td><td data-h="다시 그린 거리 (BRouter / OSRM)">15.94 / 16.33km</td><td data-h="② 두 도구 겹침">80%</td><td data-h="① 공공 GPX 겹침">35%</td><td data-h="오르막 (동희 / BRouter)">916 / 817m</td><td data-h="판정">통과선. 아홉산숲(예약제) 지나는지 <span class="chk">확인 필요</span></td></tr>
+<tr><td data-h="산">구봉산</td><td data-h="급수">초급</td><td data-h="경로">서대신역 → 구봉산 방향 3km 왕복</td><td data-h="동희 거리">6.00km</td><td data-h="다시 그린 거리 (BRouter / OSRM)">6.00 / 6.00km</td><td data-h="② 두 도구 겹침">81%</td><td data-h="① 공공 GPX 겹침">34%</td><td data-h="오르막 (동희 / BRouter)">288 / 258m</td><td data-h="판정">통과선. 앞부분 마을길 비율 큼</td></tr>
+<tr><td data-h="산">구봉산</td><td data-h="급수">중급</td><td data-h="경로">동대신역 → 구봉산 → 엄광산 → 냉정역</td><td data-h="동희 거리">7.63km</td><td data-h="다시 그린 거리 (BRouter / OSRM)">7.63 / 7.63km</td><td data-h="② 두 도구 겹침">98%</td><td data-h="① 공공 GPX 겹침">59%</td><td data-h="오르막 (동희 / BRouter)">573 / 549m</td><td data-h="판정">통과</td></tr>
+<tr><td data-h="산">구봉산</td><td data-h="급수">숙련</td><td data-h="경로">초량역 → 구봉산 → 구덕산 → 서대신역</td><td data-h="동희 거리">9.44km</td><td data-h="다시 그린 거리 (BRouter / OSRM)">9.45 / 9.87km</td><td data-h="② 두 도구 겹침"><b>22%</b></td><td data-h="① 공공 GPX 겹침">68%</td><td data-h="오르막 (동희 / BRouter)">807 / 762m</td><td data-h="판정">갈라진 구간 사람 확인 필요</td></tr>
+</tbody></table></div>
+<ul>
+<li>황령산 초급 · 숙련("황령산둘레길 일부 왕복", "둘레길 한 바퀴")은 설명만으로 같은 경로를 다시 그릴 수 없어 이번에 빼었다. <b>공공 GPX 황령산 코스 5개 중에서 골라 다듬는 방식</b>이 낫다 <span class="tag">제안</span>.</li>
+<li>거리 · 오르막은 모두 계산 · 추정값이다.</li>
+</ul>
+<h2 id="s6">공공데이터 7코스</h2>
+<div class="tw"><table><thead><tr><th>산</th><th>급수</th><th>코스</th><th>①</th><th>남은 확인</th></tr></thead><tbody>
+<tr><td data-h="산">장산</td><td data-h="급수">초급 · 중급 · 숙련</td><td data-h="코스">너덜겅 탐방로 · 장산 둘레길 · 해운대해수욕장 종주트레일</td><td data-h="①">공식 노선</td><td data-h="남은 확인">좌표 끊김(중급 1곳 · 숙련 3곳), 너덜겅 노면(돌밭), 정상 군 시설 개방 시간</td></tr>
+<tr><td data-h="산">운봉산</td><td data-h="급수">초급 · 숙련</td><td data-h="코스">운봉산 둘레길 · 송정해수욕장 종주트레일</td><td data-h="①">공식 노선</td><td data-h="남은 확인">좌표 끊김(초급 1곳)</td></tr>
+<tr><td data-h="산">일광산</td><td data-h="급수">중급</td><td data-h="코스">(팀원 지도 계산, 위 표)</td><td data-h="①">-</td><td data-h="남은 확인">-</td></tr>
+</tbody></table></div>
+<h2 id="s7">다음 할 일 <span class="tag">제안</span></h2>
+<ul>
+<li><b>일광산 초급 다시 짜기:</b> 공공 GPX 일광산 코스(4.2~9.8km) 중 짧은 것을 골라 역에서 가까운 들머리부터 왕복으로.</li>
+<li><b>황령산 · 구봉산 숙련의 갈라진 구간:</b> 두 경로를 지도에 겹쳐 놓고, 공공 GPX 위에 있는 쪽을 고른다.</li>
+<li><b>8코스 모두 ③~⑧:</b> 운봉산과 같은 방식. ⑦ 후기 · ⑧ 통제는 사람이 맡는다(<code>검증법_261224_V0.1.md</code> 7장).</li>
+<li>공공 GPX 자체는 40MB라 저장소에 올리지 않는다. 필요한 산만 잘라 쓰고 출처를 밝힌다.</li>
+</ul>
+<h2 id="s8">계산 방법</h2>
+<ul>
+<li>출발 · 경유 · 도착점: OSM 노드 좌표(역 · 봉우리). 일광해수욕장만 해변 길가 점을 직접 잡음.</li>
+<li>② BRouter <code>hiking-mountain</code> · OSRM <code>foot</code>, 10m 간격 점이 서로 20m 안에 있는 비율(BRouter 기준).</li>
+<li>① BRouter 경로 점이 부산 공공 GPX 점 25m 안에 있는 비율.</li>
+<li>오르막: BRouter 고도, 5m 미만 오르내림 뺌. 왕복 코스는 편도 오르막.</li>
+<li>지도 출처: © OpenStreetMap 기여자(ODbL). 공공 GPX: 한국등산트레킹지원센터(공공데이터포털).</li>
+</ul>
+</main></div>
+<script>
+const q=document.getElementById('q');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('hide',!!v&&!r.textContent.toLowerCase().includes(v)))});
+{const w=document.querySelector('.wrap'),tg=document.querySelector('nav .tg'),rz=document.querySelector('nav .rz'),st=(k,v)=>{try{v===undefined?0:localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){}};
+const sw=st('tocW');if(sw)w.style.setProperty('--tw',sw+'px');if(st('tocF')==='1'){w.classList.add('fold');tg.textContent='▶'}
+tg.onclick=()=>{const f=w.classList.toggle('fold');tg.textContent=f?'▶':'◀';st('tocF',f?'1':'0')};
+rz.onpointerdown=e=>{e.preventDefault();const x0=e.clientX,w0=document.querySelector('nav').offsetWidth;const mv=ev=>{const nw=Math.max(120,Math.min(420,w0+ev.clientX-x0));w.style.setProperty('--tw',nw+'px');st('tocW',nw)};const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)};}
+const links=[...document.querySelectorAll('nav a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));const on=document.querySelector('nav a.on');if(on&&innerWidth<=900)on.scrollIntoView({inline:'center',block:'nearest'})}})},{rootMargin:'-80px 0px -70% 0px'});
+document.querySelectorAll('h2[id]').forEach(h=>io.observe(h));
+</script>
+</body></html>

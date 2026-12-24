@@ -144,6 +144,9 @@ tr.hide{display:none}
 <h2 id="s5">04 활용 데이터 · 자료</h2>
 <div class="tw"><table><thead><tr><th>자료</th><th>쓰는 곳</th><th>상태</th></tr></thead><tbody>
 <tr><td data-h="자료"><a href="https://www.data.go.kr/data/15176270/fileData.do" target="_blank" rel="noopener">해운대구 장산 추천등산코스</a></td><td data-h="쓰는 곳">코스 13개의 길 · 거리</td><td data-h="상태">받아서 계산함(<code>hyeonjeong/2026-12-23-장산코스.csv</code>)</td></tr>
+<tr><td data-h="자료"><a href="https://www.forest.go.kr/kfsweb/kfi/kfs/trail/trailInformation.do?pblicDataId=PBD0000041&amp;tabs=3&amp;mn=NKFS_06_08_02" target="_blank" rel="noopener">산림청 등산로 지도 파일</a> (전국등산로표준데이터 계열)</td><td data-h="쓰는 곳"><b>코스 기본 자료</b>: 등산로 선 · 분기점 · 음수대 · 화장실 · 안전지점</td><td data-h="상태">이용 제한 없음. 구덕산(구봉산) · 황령산 · 개좌산(운봉산) · 일광산 있음, 장산 없음. 기준일 2016-12-31이라 지금도 있는지 <span class="chk">확인 필요</span> (<code>donghee/reseach/산림청지도파일정리_261224_V0.1.md</code>)</td></tr>
+<tr><td data-h="자료"><a href="https://www.data.go.kr/data/15175888/fileData.do" target="_blank" rel="noopener">해운대구 장산구립공원 주요등산로 48개 노선</a></td><td data-h="쓰는 곳">장산 · 운봉산 기본 자료, <b>노면 상태</b></td><td data-h="상태">이용 제한 없음. 받아서 확인함. 운봉산 중급 경로가 공식 노선 41번 위에 있음(<code>ayeon/검증법/검증법_261224_V0.1.md</code> 1-2)</td></tr>
+<tr><td data-h="자료">지도 화면</td><td data-h="쓰는 곳">배경지도 OpenStreetMap + 위 등산로를 우리가 직접 그림</td><td data-h="상태">브이월드는 키를 받았지만 Cloudflare에서 막혀(520) 쓰지 않는다(A안, 검증법 한 장 요약)</td></tr>
 <tr><td data-h="자료"><a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles 고도 지도</a></td><td data-h="쓰는 곳">오르막</td><td data-h="상태">추정값. 고도 자료끼리 30% 넘게 차이 나서(운봉산 중급 391~520m) 화면에 범위와 "추정"을 표시(<code>ayeon/검증법/운봉산-경로검증_261224/운봉산-중급경로-검증_261224_V0.1.md</code>)</td></tr>
 <tr><td data-h="자료"><a href="https://www.data.go.kr/data/15108086/fileData.do" target="_blank" rel="noopener">한국등산트레킹지원센터 전국 주요 봉우리 코스 GPX</a></td><td data-h="쓰는 곳">장산 밖 산의 코스 재료, 지도 계산 코스 검증</td><td data-h="상태">이용허락 "제한 없음", 2022-11-16 기준. 부산 봉우리 코스 157개, 산 5곳 모두 있음. 차도 · 마을길이 섞여 산길만 골라 쓴다(<code>ayeon/검증법/5개산-자료검증_261224_V0.1.md</code>, <code>donghee/reseach/트레일러닝-코스데이터검토_261224_V0.1.md</code>)</td></tr>
 <tr><td data-h="자료"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 길 · 태그</td><td data-h="쓰는 곳">지도로 이은 코스, 산길 비율, 금지 표시</td><td data-h="상태">출처 표시(ODbL). 부산 산길은 노면 태그가 거의 없다</td></tr>
@@ -158,6 +161,8 @@ tr.hide{display:none}
 <ul>
 <li>API 키는 Cloudflare 비밀 변수에만 둔다. 코드 · 문서 · 커밋에 적지 않는다.</li>
 <li>블로그 · 등산 앱의 글 · 사진 · GPX는 허락 없이 가져오지 않는다(<code>donghee/reseach/산정보_수집처_AI기능.md</code> 1장).</li>
+<li><b>코스 DB는 표 5개</b>(산 · 코스 · 통제 · 이야기 · 규칙 · 준비물), 모든 표에 출처 · 확인일 · 확인상태 · 검수자 칸을 둔다. 믿을 정도는 점수 대신 배지, 통제 확인일이 7일을 넘으면 추천에서 뺀다 <span class="tag">제안</span> (<code>donghee/데이터베이스구성_261224_V0.1.md</code>).</li>
+<li>코스 검증 순서(길 진짜인가 → 숫자 범위 → 급수 판정 → 현장 모습 → 통제 → 등급)는 <code>ayeon/검증법/검증법-한장요약_261224_V0.1.html</code>에 한 장으로 있다.</li>
 <li>지도 계산 코스는 AI가 새 길을 그리지 않고, 공개 자료로 확인된 길 조각만 이은 뒤 8가지로 검증한다 <span class="tag">제안</span> (<code>ayeon/검증법/검증법_261224_V0.1.md</code>).</li>
 </ul>
 <h2 id="s6">05 에이전트 역할 · 기능</h2>
@@ -170,7 +175,7 @@ tr.hide{display:none}
 <tr><td data-h="AI가 할 일">완주 뒤 칭호 · 인증 카드 문구</td><td data-h="사람이 확인할 일">칭호 조건(속도 · 순위 아님)</td></tr>
 </tbody></table></div>
 <p><b>원칙:</b> AI는 숫자 · 통제 정보 · 설화 · 가게를 만들지 않는다. 손님 이름 · 위치는 AI로 보내지 않는다. 표에 없으면 "확인되지 않았어요"라고 답한다.</p>
-<p><b>급수 기준 <span class="tag">제안 · 임시</span></b> (<code>donghee/급수별코스-마스코트_261224_V0.1.md</code>, 공인 기준 아님)</p>
+<p><b>급수 기준 [제안 · 임시]</b> (<code>donghee/급수별코스-마스코트_261224_V0.1.md</code>, 공인 기준 아님)</p>
 <ul>
 <li>힘든 정도 = 거리(km) + 오르막(m) ÷ 100 (<code>archive/research/트레일러닝-기초_261223_V0.1.md</code> 3장)</li>
 </ul>
@@ -269,6 +274,7 @@ tr.hide{display:none}
 <tr><td data-h="날짜">2026-12-24</td><td data-h="바뀐 칸">04 · 08</td><td data-h="바뀐 내용">팀 답사를 빼고 지도 대조 · 기관 문의로 바꿈</td><td data-h="이유">답사는 어렵다는 팀 의견</td></tr>
 <tr><td data-h="날짜">2026-12-24</td><td data-h="바뀐 칸">01 · 06</td><td data-h="바뀐 내용">흐름을 "산 고르기 → 설화 → 난이도별 코스 고르기"로 바꿈</td><td data-h="이유">산 5곳 안에 설화와 급수별 코스를 넣는 구조로 정리</td></tr>
 <tr><td data-h="날짜">2026-12-24</td><td data-h="바뀐 칸">한 줄 요약 · 01 · 03 · 04 · 05 · 06 · 팀이 정할 것</td><td data-h="바뀐 내용">산 5곳 · 산 캐릭터 · 급수별 코스 · 급수 기준 · 공공 GPX · 검증법 · 통제 현황을 넣음(모두 <span class="tag">제안</span>). 04칸 깨진 표를 고침</td><td data-h="이유">동희 산별 스토리텔링 · 급수별 코스 · 통제 자료, ayeon 코스 검증 반영</td></tr>
+<tr><td data-h="날짜">2026-12-24</td><td data-h="바뀐 칸">04</td><td data-h="바뀐 내용">산림청 등산로 파일 · 해운대구 48개 노선을 기본 자료로, 지도는 OSM + 직접 그림(브이월드 안 씀), DB 표 5개 · 검증 순서 추가</td><td data-h="이유">강사님 조언 · 동희 산림청 파일 · DB 구성 · 브이월드 시험 결과</td></tr>
 </tbody></table></div>
 <h2 id="s12">근거자료</h2>
 <ul>
@@ -276,7 +282,7 @@ tr.hide{display:none}
 <li>장산 13개 노선 표: <code>hyeonjeong/2026-12-23-장산코스.csv</code></li>
 <li>수요: <code>donghee/reseach/타깃수요분석.md</code>, <code>ayeon/research/부산 청년 러너 수요와 산 트레일 루트_261223_V0.1.md</code></li>
 <li>설화: <code>donghee/reseach/부산_산이야기_조사.md</code>, <code>archive/keyword/부산_설화_키워드맵.md</code></li>
-<li>데이터 · AI 기능: <code>donghee/reseach/산정보_수집처_AI기능.md</code></li>
+<li>데이터 · AI 기능: <code>donghee/reseach/산정보_수집처_AI기능.md</code>, DB: <code>donghee/데이터베이스구성_261224_V0.1.md</code>, 산림청 파일: <code>donghee/reseach/산림청지도파일정리_261224_V0.1.md</code></li>
 <li>결정 · 역할: <code>ayeon/기획안/1일차 팀 구성, 주제후보_261223_V0.1.md</code></li>
 <li>마스코트: <code>ayeon/brand/마스코트-1차예시안_261224_V0.1.md</code></li>
 <li>산 5곳 · 산 캐릭터 · 급수별 코스: <code>donghee/산별스토리텔링-제안_261224_V0.1.md</code>, <code>donghee/급수별코스-마스코트_261224_V0.1.md</code>, <code>donghee/대표산-마스코트-15곳_261224_V0.1.md</code></li>

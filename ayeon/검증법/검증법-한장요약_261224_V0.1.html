@@ -90,9 +90,9 @@ footer{margin-top:36px;font-size:12px;color:var(--sub);border-top:1px solid var(
   <div class="card base"><h3><span class="tag t-base">기본</span><a href="https://www.forest.go.kr/kfsweb/kfi/kfs/trail/trailInformation.do?pblicDataId=PBD0000041&amp;tabs=3&amp;mn=NKFS_06_08_02">산림청 등산로 지도 파일</a></h3>
     <div class="lic">제한 없음 · <a href="https://www.data.go.kr/data/15029184/standard.do">전국등산로표준데이터</a>와 같은 계열</div>
     <p>동희가 받음. 구덕산(구봉산) · 황령산 · 개좌산(운봉산) · 일광산 있음, <b>장산 없음</b>. 분기점 · 음수대 · 화장실 · 안전지점까지. 기준일 2016-12-31 → <span class="chk">지금도 있는지 확인 필요</span></p></div>
-  <div class="card view"><h3><span class="tag t-view">기본 · 화면만</span><a href="https://www.data.go.kr/data/15057232/openapi.do">브이월드 등산로 · 배경지도</a></h3>
-    <div class="lic">출처 표시 · 저장 · 재배포 안 함</div>
-    <p>앱 지도에 띄우기만. 아연이 키 받는 중, 키는 Cloudflare 비밀 변수에만.</p></div>
+  <div class="card view"><h3><span class="tag t-view">배경지도</span>OpenStreetMap 타일</h3>
+    <div class="lic">출처 표시(ODbL) · 키 필요 없음</div>
+    <p>등산로 선은 산림청 · 해운대구 자료로 우리가 직접 그린다. <b>브이월드는 안 씀(A안)</b>: Cloudflare에서 부르면 520으로 막힘, 키는 지우지 않고 둔다.</p></div>
   <div class="card base"><h3><span class="tag t-add">보강</span><a href="https://www.data.go.kr/data/15175888/fileData.do">해운대구 장산구립공원 주요등산로 48개 노선</a></h3>
     <div class="lic">제한 없음</div>
     <p>받아서 확인함. 좌표 · 난이도 · 소요시간 · <b>노면 상태</b>. 장산 · 운봉산의 기본 자료.</p></div>
@@ -143,16 +143,18 @@ footer{margin-top:36px;font-size:12px;color:var(--sub);border-top:1px solid var(
 <tr><td>구봉산 중급</td><td><div class="bar"><i style="--w:98%"></i><b>98%</b></div></td><td><div class="bar"><i style="--w:59%;--c:var(--amber)"></i><b>59%</b></div></td><td><span class="v v-re">다시 대조</span></td><td class="hide-s"></td></tr>
 <tr><td>구봉산 숙련</td><td><div class="bar"><i style="--w:22%"></i><b>22%</b></div></td><td><div class="bar"><i style="--w:68%;--c:var(--amber)"></i><b>68%</b></div></td><td><span class="v v-re">다시 대조</span></td><td class="hide-s">두 도구가 갈라짐</td></tr>
 </tbody></table>
-<p class="note">출처: 5개산-자료검증_261224_V0.1.md · "다시 대조" = 산림청 파일 · 브이월드로 STEP 1을 다시 본다 · 장산 3개 · 운봉산 2개 공공 코스는 STEP 1 통과로 본다.</p>
+<p class="note">출처: 5개산-자료검증_261224_V0.1.md · "다시 대조" = 산림청 파일로 STEP 1을 다시 본다 · 장산 3개 · 운봉산 2개 공공 코스는 STEP 1 통과로 본다.</p>
+
+<div class="rules" style="margin-top:28px;background:var(--blue2)"><b>지도 결정 · A안</b> · 브이월드는 Cloudflare Worker에서 520으로 막힘(https · http 모두, 국내 PC에선 정상 → 가설: 해외 IP 차단) → <b>OSM 배경지도 + 산림청 · 해운대구 등산로를 직접 그린다.</b> Worker는 AI · 산림청 API 키를 숨기는 곳으로 계속 쓴다 (산림청 API가 되는지 <span class="chk">확인 필요</span>)</div>
 
 <h2><span class="n">5</span>다음에 할 것</h2>
 <ol class="next">
   <li>산림청 파일(동희)로 황령산 · 일광산 · 구봉산 코스를 다시 겹쳐 본다</li>
-  <li>브이월드 키를 Cloudflare 비밀 변수에 넣고, 지도에 등산로를 띄워 눈으로 확인 (저장 안 함)</li>
+  <li>OSM 배경지도 위에 산림청 · 해운대구 등산로를 그려 코스와 눈으로 대조 (키 필요 없음)</li>
   <li>해운대구 · 기장군 · 남구 · 서구 입산통제 자료 찾기</li>
   <li>7일 통제 확인은 구청 문의로 채우기</li>
 </ol>
 
-<footer>지도 · 자료 출처: 산림청 · 국토교통부(브이월드) · 부산광역시 · 해운대구 · 한국등산트레킹지원센터 · © OpenStreetMap contributors · 원본 자료는 저장소에 올리지 않음</footer>
+<footer>지도 · 자료 출처: 산림청 · 부산광역시 · 해운대구 · 한국등산트레킹지원센터 · © OpenStreetMap contributors · 원본 자료는 저장소에 올리지 않음</footer>
 </div></body>
 </html>
