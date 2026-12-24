@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>운봉산 중급 경로 검증 · 답사 없이 8가지로 확인 · V0.1</title>
+<style>
+:root{--ink:#1d2433;--sub:#5b6476;--line:#e6e8ec;--bg:#f7f7f5;--card:#fff;--acc:#2f6b4f;--acc2:#e9f2ec}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.75 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;overflow-wrap:anywhere}
+.top{position:sticky;top:0;z-index:5;background:#ffffffee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1240px;margin:auto;padding:10px 20px;display:flex;gap:12px;align-items:center}
+.top b{flex:1;font-size:14px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#q{font:inherit;font-size:13px;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);width:240px;outline:none}
+#q:focus{border-color:var(--acc);background:#fff}
+.wrap{max-width:1240px;margin:auto;padding:0 20px;display:grid;grid-template-columns:var(--tw,220px) minmax(0,1fr);gap:36px}
+.wrap.fold{grid-template-columns:34px minmax(0,1fr);gap:20px}
+.wrap.fold nav a,.wrap.fold nav .rz,.wrap.fold nav .lb span{display:none}
+nav .lb{display:flex;align-items:center;justify-content:space-between;gap:6px}
+nav .tg{border:1px solid var(--line);background:#fff;border-radius:6px;font-size:12px;padding:2px 7px;cursor:pointer;color:var(--sub)}
+nav .rz{position:absolute;top:0;right:-10px;width:10px;height:100%;cursor:col-resize}
+nav .rz:hover{background:var(--acc2)}
+nav{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;padding:28px 0}
+nav .lb{font-size:11px;letter-spacing:.08em;color:#9aa1ad;font-weight:700;margin:0 0 8px 12px}
+nav a{display:block;color:var(--sub);text-decoration:none;font-size:13px;line-height:1.45;padding:6px 12px;border-left:2px solid transparent;border-radius:0 6px 6px 0}
+nav a:hover{color:var(--ink);background:#eef0ee}
+nav a.on{color:var(--acc);border-left-color:var(--acc);background:var(--acc2);font-weight:700}
+main{padding:28px 0 100px;min-width:0}
+h1{font-size:28px;line-height:1.35;margin:4px 0 18px;letter-spacing:-.01em}
+h1+ul{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px 16px 38px;color:var(--sub)}
+h1+ul li{font-size:14px;margin:2px 0}
+h2{font-size:20px;margin:52px 0 14px;padding-top:6px;scroll-margin-top:80px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:6px;height:22px;border-radius:3px;background:var(--acc)}
+h3{font-size:16px;margin:28px 0 10px;color:var(--acc);scroll-margin-top:80px}
+p{margin:10px 0}
+ul{padding-left:22px;margin:10px 0}
+li{margin:4px 0}
+li::marker{color:var(--acc)}
+blockquote{margin:12px 0;padding:12px 16px;background:#fff8e8;border:1px solid #f3e2b3;border-radius:10px}
+a{color:#2557c4;text-decoration:none;border-bottom:1px solid #2557c433}
+a:hover{border-bottom-color:#2557c4}
+code{background:#eef0f3;padding:1px 6px;border-radius:5px;font-size:12.5px;font-family:Consolas,monospace}
+b{font-weight:700}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:14px 0 24px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13.5px;line-height:1.6}
+th{background:#f3f5f3;color:var(--sub);text-align:left;padding:10px 14px;font-weight:700;font-size:12.5px;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;border-top:1px solid #f0f1f3;vertical-align:top;min-width:5.5em}
+td:first-child{min-width:6.5em}
+tbody tr:first-child td{border-top:0}
+tbody tr:hover td{background:#fafbf9}
+td:first-child{font-weight:700;color:var(--ink)}
+.lv{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.lv-h{background:#dff1e6;color:#1d6a40}.lv-m{background:#fff1d1;color:#8a5a00}.lv-l{background:#fde4e1;color:#a2342a}
+.chk{display:inline-block;padding:0 7px;border-radius:6px;background:#fde4e1;color:#a2342a;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tag{display:inline-block;padding:0 7px;border-radius:6px;background:var(--acc2);color:var(--acc);font-size:11.5px;font-weight:700;white-space:nowrap}
+.hyp{color:#6b4fc4;font-weight:700}
+tr.hide{display:none}
+@media (max-width:900px){
+  .wrap{display:block;padding:0 14px}
+  nav{position:sticky;top:53px;z-index:4;display:flex;gap:6px;overflow-x:auto;max-height:none;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -14px;padding-left:14px}
+  nav .lb{display:none}
+  nav .rz{display:none}
+  .wrap.fold{display:block} .wrap.fold nav a{display:block}
+  nav a{flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:4px 12px;background:#fff}
+  nav a.on{border-color:var(--acc)}
+  .top .in{padding:10px 14px}
+}
+@media (max-width:700px){
+  h1{font-size:22px} #q{width:130px}
+  .tw{background:none;border:0}
+  table{min-width:0} thead{display:none}
+  tr{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 0}
+  td{display:block;border:0!important;padding:4px 14px}
+  td::before{content:attr(data-h);display:block;font-size:11px;color:#9aa1ad;font-weight:700}
+}
+@media print{.top,nav{display:none} .wrap{display:block} body{background:#fff}}
+</style></head><body>
+<div class="top"><div class="in"><b>운봉산 중급 경로 검증 · 답사 없이 8가지로 확인 · V0.1</b><input id="q" type="search" placeholder="표에서 찾기"></div></div>
+<div class="wrap"><nav><div class="lb"><span>목차</span><button class="tg" type="button" title="목차 접기/펴기">◀</button></div><a href="#s1">0. 추가 확인 (같은 날)</a><a href="#s2">1. 새로 알게 된 것 (중요)</a><a href="#s3">2. 8가지 확인 결과</a><a href="#s4">3. 러너에게 바꾼 뜻 (지금 알 수 있는 만큼)</a><a href="#s5">4. 이 방법에서 배운 것</a><a href="#s6">5. 다음 할 일</a><a href="#s7">계산 방법</a><div class="rz" title="끌어서 목차 폭 조절"></div></nav>
+<main>
+<h1>운봉산 중급 경로 검증 · 답사 없이 8가지로 확인 · V0.1</h1>
+<ul>
+<li><b>확인일:</b> 2026-12-24 · ayeon (Claude가 직접 계산 · 지도 확인, 후기 · 통제는 조사 에이전트 2명이 찾고 ayeon이 정리)</li>
+<li><b>대상:</b> 윗반송역 → 운봉산 → 개좌산 → 윗반송역, 5.26km (<code>donghee/급수별코스-마스코트_261224_V0.1.md</code> 운봉산 중급, "지도 계산")</li>
+<li><b>검증 지도:</b> <code>검증지도_261224_V0.1.html</code> (위성 사진 위에 경로 · 갈림길 번호. 열면 위성 / OSM 지도를 바꿔 볼 수 있음)</li>
+<li><b>결론:</b> <b>8가지 중 통과 2 · 부분 통과 3 · 확인 못 함 3 → 등급 "조심할 길".</b> 길 자체는 지도 세 곳에서 같지만, 노면 · 후기 · 통제가 비어 있어 아직 확정 추천은 못 한다.</li>
+</ul>
+<h2 id="s1">0. 추가 확인 (같은 날)</h2>
+<ul>
+<li><a href="https://www.data.go.kr/data/15175888/fileData.do" target="_blank" rel="noopener">해운대구 장산구립공원 주요등산로 코스</a>에 이 경로의 산길 부분이 <b>공식 노선 41번 "반송중학교 ~ 개좌산 정상"</b>(2.07km · 난이도 상 · 1시간 · 노면 "노폭확대" · 송전탑 – 운봉산 아래 갈림길 – 운봉산정상)으로 있다. → <b>① 공식 길 겹침: 부분 → 통과.</b> 노면 정보도 생겼다. 등급은 후기 · 통제가 비어 있어 여전히 "조심할 길".</li>
+</ul>
+<h2 id="s2">1. 새로 알게 된 것 (중요)</h2>
+<ul>
+<li><b>이 경로는 순환이 아니라 같은 길 왕복이다.</b> 운봉산을 지나 개좌산까지 갔다가 <b>같은 길로 되돌아온다</b>(편도 약 2.6km). 이름을 "윗반송역 ↔ 개좌산 왕복(운봉산 경유)"으로 바꾸는 게 맞다. 왕복은 입문자에게 오히려 좋다(반환점만 옮기면 길이 조절).</li>
+<li><b>운봉산 남쪽 사면은 숲이 없는 맨땅이고 길이 여러 갈래다.</b> 위성 사진에서 갈색 사면에 밝은 길이 거미줄처럼 보인다. <span class="hyp">가설:</span> 2019년 4월 운봉산 산불 피해지와 그 뒤 복구지(<a href="https://www.hankookilbo.com/news/article/201904031151070276" target="_blank" rel="noopener">한국일보, 2019-04-03</a>). → <b>그늘 없음 · 갈림길 많음 · 길 잃기 쉬운 곳.</b></li>
+<li><b>"운봉산 높이"가 자료마다 다르다(258.6m / 453m / 464m).</b> 카카오맵과 OSM은 이 경로가 지나는 봉우리를 <b>258.6m 운봉산</b>으로 표시한다. 450m대는 개좌산 쪽 능선으로 보인다(가설). 카드에는 높이를 쓰지 않는다(동희 조사와 같은 결론).</li>
+<li><b>부산 산길의 OSM에는 노면 · 계단 태그가 거의 없다.</b> 산길 구간 75%가 노면 정보 없음. 노면은 지도에서 계산할 수 없고 후기 · 사진에 기대야 한다.</li>
+<li><b>갈림길이 산길 구간에만 9곳(마을 구간 6곳 별도)</b> 있다. 마스코트가 "여기서 오른쪽" 안내를 해야 할 지점 후보다.</li>
+</ul>
+<h2 id="s3">2. 8가지 확인 결과</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>확인</th><th>한 일</th><th>결과</th><th>판정</th></tr></thead><tbody>
+<tr><td data-h="#">①</td><td data-h="확인">공식 길과 겹치나</td><td data-h="한 일">OSM에 등록된 등산로 노선(관계)을 찾음. 공공데이터 장산 노선 좌표 원본은 대조 못 함</td><td data-h="결과">등록된 등산로 노선 없음. 대신 ④ 카카오맵 등산로 선 위에 있음</td><td data-h="판정"><b>부분</b></td></tr>
+<tr><td data-h="#">②</td><td data-h="확인">길찾기 도구 두 개가 같은 길인가</td><td data-h="한 일"><a href="https://brouter.de/" target="_blank" rel="noopener">BRouter</a>(산행 설정)와 <a href="https://routing.openstreetmap.de/" target="_blank" rel="noopener">OSRM 도보</a>로 같은 세 점(윗반송역 · 운봉산 · 개좌산)을 이음</td><td data-h="결과">5,264m vs 5,259m, <b>겹침 100%</b>(20m 안). 정상 두 곳 모두 5m 안으로 지남</td><td data-h="판정"><b>통과</b></td></tr>
+<tr><td data-h="#">③</td><td data-h="확인">고도 자료끼리 오르막이 같나</td><td data-h="한 일">경로 97지점의 고도를 네 자료로 비교(5m 미만 오르내림 뺌)</td><td data-h="결과">BRouter 391m · 같은 고도 재계산 403m · SRTM 452m · ASTER 520m · 동희 Terrain Tiles 447m → <b>391~520m로 30% 넘게 차이</b></td><td data-h="판정"><b>부분</b> → 화면에 "오르막 약 400~500m(추정)"</td></tr>
+<tr><td data-h="#">④</td><td data-h="확인">지도 앱이 같은 길을 그리나</td><td data-h="한 일">카카오맵 등산로 표시를 운봉산 정상 부근에서 눈으로 비교(가져오지 않음)</td><td data-h="결과">정상 바로 남 · 북의 갈림길 구조가 OSM과 같음. 카카오맵 구간 시간 표시도 있음</td><td data-h="판정"><b>부분</b>(정상 부근만 확인)</td></tr>
+<tr><td data-h="#">⑤</td><td data-h="확인">하늘 사진에 길이 보이나</td><td data-h="한 일">Esri 위성 사진에 경로를 겹쳐 들머리 · 갈림길 확인(검증 지도)</td><td data-h="결과">들머리: 아파트 사이에서 숲으로 들어가는 입구 보임 · 운봉산 남사면: 길 여러 갈래 또렷 · 운봉산 북쪽~개좌산: 숲이 빽빽해 <b>길 안 보임</b>. 사진 촬영일 모름</td><td data-h="판정"><b>부분</b></td></tr>
+<tr><td data-h="#">⑥</td><td data-h="확인">지도에 금지 · 폐쇄 표시가 없나</td><td data-h="한 일">경로가 지나는 OSM 길 14개의 태그와 편집일 확인</td><td data-h="결과">출입 금지 · 폐쇄 태그 없음. 산길 75% 노면 태그 없음, 흙길 1%, 마을길 22%, 큰길(반송로) 2%. 최근 편집 2026-03</td><td data-h="판정"><b>통과</b>(금지 표시 없음). "표시 없음 = 열림"은 아님</td></tr>
+<tr><td data-h="#">⑦</td><td data-h="확인">후기가 같은 말을 하나</td><td data-h="한 일">조사 에이전트가 블로그 · 카페 · 기사 검색</td><td data-h="결과"><b>거의 못 찾음.</b> 네이버 블로그 · 카페는 도구로 검색이 막힘. 윗반송역 출발 후기 0건, 노면 · 물 · 화장실 · 소요 시간 못 찾음</td><td data-h="판정"><b>확인 못 함</b></td></tr>
+<tr><td data-h="#">⑧</td><td data-h="확인">통제 공지</td><td data-h="한 일">조사 에이전트가 공지 · 기사 검색 + <code>donghee/reseach/산별통제규제_261224_V0.1.md</code></td><td data-h="결과">부산 산불 통제(등산로 122km 폐쇄, <a href="https://www.newspim.com/news/view/20261223000109" target="_blank" rel="noopener">뉴스핌, 2026-12-23</a>)의 구간 목록을 못 읽음. 옛 부산시 폐쇄 목록에 <b>개좌산 철마면 쪽 구간</b>이 있었다는 검색 요약(연도 <span class="chk">확인 필요</span>). 상수원 · 군사시설 근거는 못 찾음</td><td data-h="판정"><b>확인 못 함</b></td></tr>
+</tbody></table></div>
+<h2 id="s4">3. 러너에게 바꾼 뜻 (지금 알 수 있는 만큼)</h2>
+<div class="tw"><table><thead><tr><th>구간(편도 거리)</th><th>색 <span class="tag">제안</span></th><th>근거</th></tr></thead><tbody>
+<tr><td data-h="구간(편도 거리)">윗반송역 → 들머리 (0~0.5km)</td><td data-h="색 [제안]">달림</td><td data-h="근거">마을길 · 포장(OSM). 큰길(반송로) 건널 때 걷기</td></tr>
+<tr><td data-h="구간(편도 거리)">들머리 → 운봉산 정상 (0.5~1.5km)</td><td data-h="색 [제안]">천천히 · 갈림길 주의</td><td data-h="근거">그늘 없는 사면에 길 여러 갈래(위성). 오르막</td></tr>
+<tr><td data-h="구간(편도 거리)">운봉산 → 개좌산 (1.5~2.6km)</td><td data-h="색 [제안]">걷기</td><td data-h="근거">숲속이라 사진으로 노면 확인 불가, 후기 없음. 확인 전에는 보수적으로</td></tr>
+<tr><td data-h="구간(편도 거리)">돌아오는 길</td><td data-h="색 [제안]">같은 구간 같은 색</td><td data-h="근거">왕복</td></tr>
+</tbody></table></div>
+<h2 id="s5">4. 이 방법에서 배운 것</h2>
+<div class="tw"><table><thead><tr><th>방법</th><th>잘 된 것</th><th>안 된 것</th></tr></thead><tbody>
+<tr><td data-h="방법">길찾기 도구 두 개 비교</td><td data-h="잘 된 것">길이 하나로 정해지는지 바로 알 수 있음</td><td data-h="안 된 것">-</td></tr>
+<tr><td data-h="방법">고도 자료 비교</td><td data-h="잘 된 것">오르막을 "범위"로 정직하게 말할 수 있음</td><td data-h="안 된 것">자료마다 30% 넘게 차이</td></tr>
+<tr><td data-h="방법">OSM 태그</td><td data-h="잘 된 것">금지 표시 · 마을길 비율 · 갈림길 위치</td><td data-h="안 된 것">부산 산길은 노면 · 계단 태그가 거의 비어 있음</td></tr>
+<tr><td data-h="방법">위성 사진</td><td data-h="잘 된 것">들머리, 숲 없는 곳의 길과 갈림길</td><td data-h="안 된 것">숲속은 길이 안 보임. 촬영일 모름</td></tr>
+<tr><td data-h="방법">카카오맵</td><td data-h="잘 된 것">등산로 선 · 구간 시간이 있어 비교에 좋음</td><td data-h="안 된 것">눈으로만 비교(가져오지 않음)</td></tr>
+<tr><td data-h="방법">후기 · 통제 검색</td><td data-h="잘 된 것">-</td><td data-h="안 된 것">자동 검색으로는 거의 못 찾음. 네이버는 사람이 직접 검색해야 함</td></tr>
+</tbody></table></div>
+<h2 id="s6">5. 다음 할 일</h2>
+<ul>
+<li><b>네이버 블로그 · 카페에서 "운봉산 개좌산 반송" 후기를 사람이 직접 검색</b>(부탁 문서 <code>ayeon/기획안/등산후기-러닝으로입히기_261224_V0.1.md</code> 방식). 운봉산 남사면 갈림길과 개좌산 능선 노면이 핵심.</li>
+<li><b>해운대구청 · 기장군청에 통제 구간 목록 문의</b>(개좌산 철마면 쪽 포함).</li>
+<li><b><a href="https://www.data.go.kr/data/15108086/fileData.do" target="_blank" rel="noopener">한국등산트레킹지원센터 전국 주요 봉우리 코스 GPX</a>로 ① 다시 하기.</b> 공공데이터포털 이용허락범위 "제한 없음", 봉우리 4,492개, 2022-11-16 기준 자료(확인일 2026-12-24). → <b>해 봄:</b> 운봉산은 "무지산(운봉산)" 코스 1개가 있고 이 경로와 <b>60% 겹침</b>(나머지는 역~들머리 마을길 · 개좌산 구간). 개좌산 코스는 없음. <code>ayeon/검증법/5개산-자료검증_261224_V0.1.md</code></li>
+<li>마스코트 안내 문구 후보: 갈림길 9곳 중 운봉산 남사면 지점부터.</li>
+</ul>
+<h2 id="s7">계산 방법</h2>
+<ul>
+<li>경로: BRouter <code>hiking-mountain</code> 설정, OSRM <code>foot</code> 설정. 세 점 좌표는 OSM 노드(윗반송역 8724485218, 운봉산 10250310932, 개좌산 1451953548).</li>
+<li>겹침: 두 경로를 10m 간격 점으로 나눠 20m 안에 있는 비율.</li>
+<li>고도: BRouter 내장 고도, <a href="https://www.opentopodata.org/" target="_blank" rel="noopener">OpenTopoData</a> SRTM 30m · ASTER 30m. 5m 미만 오르내림은 뺌.</li>
+<li>갈림길: 경로 위 OSM 노드 중 길 3갈래 이상인 곳(40m 안은 하나로).</li>
+<li>지도 출처: © OpenStreetMap 기여자(ODbL), 위성 사진 Esri World Imagery(보기만 함).</li>
+</ul>
+</main></div>
+<script>
+const q=document.getElementById('q');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('hide',!!v&&!r.textContent.toLowerCase().includes(v)))});
+{const w=document.querySelector('.wrap'),tg=document.querySelector('nav .tg'),rz=document.querySelector('nav .rz'),st=(k,v)=>{try{v===undefined?0:localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){}};
+const sw=st('tocW');if(sw)w.style.setProperty('--tw',sw+'px');if(st('tocF')==='1'){w.classList.add('fold');tg.textContent='▶'}
+tg.onclick=()=>{const f=w.classList.toggle('fold');tg.textContent=f?'▶':'◀';st('tocF',f?'1':'0')};
+rz.onpointerdown=e=>{e.preventDefault();const x0=e.clientX,w0=document.querySelector('nav').offsetWidth;const mv=ev=>{const nw=Math.max(120,Math.min(420,w0+ev.clientX-x0));w.style.setProperty('--tw',nw+'px');st('tocW',nw)};const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)};}
+const links=[...document.querySelectorAll('nav a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));const on=document.querySelector('nav a.on');if(on&&innerWidth<=900)on.scrollIntoView({inline:'center',block:'nearest'})}})},{rootMargin:'-80px 0px -70% 0px'});
+document.querySelectorAll('h2[id]').forEach(h=>io.observe(h));
+</script>
+</body></html>
