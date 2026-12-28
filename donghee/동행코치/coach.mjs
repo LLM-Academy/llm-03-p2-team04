@@ -1,15 +1,14 @@
-// 워치 값(심박 · 위치)을 읽어 지금 할 행동을 하나씩 정한다. AI 없이 이 파일만으로 돌아간다(브라우저와 Node 모두). 사용법은 README.md
+// 워치 값(심박 · 위치)을 읽어 위험한 때만 알린다. 걷기 · 뛰기 · 쉬기는 이용자가 정한다(동희, 2026-12-28). AI 없이 이 파일만으로 돌아간다(브라우저와 Node 모두). 사용법은 README.md
 // 아래 값은 심박 비율 두 개(CDC 구간)를 빼면 모두 임시값이다(가설). 실제 산에서 시험해 고친다.
 export const RULE = {
   walk: 0.77, rest: 0.93,    // 최대심박(220-나이 추정)의 비율. CDC의 "격렬한 운동" 구간 77~93%
-  restHold: 60,              // 높은 심박이 이만큼(초) 이어지면 쉬게 한다
-  recover: 180,              // 쉬고 이만큼(초) 지나도 안 내려오면 괜찮은지 묻는다
+  restHold: 60,              // 높은 심박이 이만큼(초) 이어지면 한 번 알린다. walk 아래로 내려온 뒤에야 다시 알린다
+  recover: 180,              // 멈춘 지 이만큼(초) 지나도 심박이 walk 아래로 안 내려오면 괜찮은지 묻는다
   reply: 60,                 // 물은 뒤 이만큼(초) 답이 없으면 도움 요청 화면으로 간다
-  stop: 300,                 // 쉬자고 하지 않았는데 이만큼(초) 멈춰 있으면 묻는다
+  stop: 300,                 // 이만큼(초) 멈춰 있으면 묻는다
   off: 40, offHold: 30,      // 코스 선에서 40m 넘게 벗어난 상태가 30초 이어지면 이탈
   on: 20,                    // 20m 안으로 돌아오면 복귀
   poor: 50, poorHold: 60,    // 위치 오차가 50m를 넘으면 이탈을 판단하지 않는다
-  ahead: 100, up: 12, down: 20, // 100m 앞 구간의 평균 경사가 오르막 12% 이상, 내리막 20% 이상이면 미리 알린다
   dusk: 30,                  // 해 지기 30분 전까지 다녀오게 한다
 };
 export const maxHeart = age => age >= 10 && age <= 100 ? 220 - age : null;
@@ -51,24 +50,19 @@ export const danger = t => /어지|가슴|흉통|숨.{0,6}(안|못|막)|쓰러|�
 export const ANSWERS = ["ok", "tired", "hurt", "lost", "unclear"];
 
 const SAY = {
-  climb: "곧 오르막이야. 여기부터는 같이 걷자.",
-  climbHot: "곧 오르막이야. 지금도 숨이 찰 테니 미리 걷자.",
-  drop: "곧 급한 내리막이야. 뛰지 말고 천천히 걷자.",
-  rest: "조금 무리한 것 같아. 길 옆에 잠깐 서서 쉬자.",
-  recovered: "숨이 좀 돌아왔어? 괜찮으면 천천히 다시 가 보자.",
+  hot: "심박이 많이 높아.",
   ask: "괜찮아? 어지럽거나 가슴이 아프면 바로 멈추고 119에 전화해.",
   askStop: "한참 멈춰 있네. 괜찮아?",
   help: "대답이 없어서 도움 요청 화면을 띄웠어. 움직이기 힘들면 119에 전화해.",
   hurt: "움직이지 말고 119에 전화해. 가까운 이정표 번호를 같이 알려 줘.",
   off: "잠깐, 코스에서 벗어난 것 같아. 우선 멈춰 줘.",
   wrong: "돌아가는 길에서 멀어지고 있어. 멈추고 방향을 다시 보자.",
-  backOn: "다시 코스로 들어왔어. 천천히 이어 가자.",
+  backOn: "다시 코스로 들어왔어. 페이스 유지 화이팅!",
   blind: "위치가 흐려서 길을 말해 줄 수 없어. 움직이지 말고 이정표를 찾아봐. 길을 모르겠으면 119에 전화해.",
   poor: "위치가 흐려. 갈림길에서는 이정표를 보고 가자.",
-  late: "이대로 가면 해 지기 전에 여유가 없어. 여기서 왔던 길로 돌아가자.",
-  lateGo: "해 질 때가 가까워. 지금은 앞으로 가는 쪽이 더 짧아. 천천히라도 꾸준히 가자.",
-  ok: "알겠어. 천천히 다시 가 보자.",
-  tired: "그럼 더 쉬자. 힘들면 왔던 길로 돌아가도 괜찮아.",
+  late: (min, back) => `해 지기까지 약 ${min}분 남았어. 여기서는 ${back ? "왔던 길로 돌아가는" : "앞으로 가는"} 쪽이 더 짧아.`,
+  ok: "알겠어. 페이스 유지 화이팅!",
+  tired: "알겠어. 기다릴게.",
   lost: "움직이지 말고 이정표를 찾아봐. 길을 모르겠으면 119에 전화해.",
   unclear: "잘 못 알아들었어. 괜찮으면 '괜찮아', 아프면 '아파'라고 말해 줘.",
   done: "끝까지 다녀왔네, 우리 속도로.",
@@ -78,7 +72,7 @@ export class Coach {
   // sunset: 출발한 때부터 해 질 때까지 남은 초. 모르면 null
   constructor({ legs, line, age = null, sunset = null }) {
     Object.assign(this, { legs, line, max: maxHeart(age), sunset });
-    Object.assign(this, { mode: "가는 중", off: false, s: 0, t: null, hot: 0, still: 0, away: 0, blur: 0, since: 0, told: new Set(), track: [], stats: {}, moving: 0, log: [] });
+    Object.assign(this, { mode: "가는 중", off: false, s: 0, t: null, hot: 0, high: false, still: 0, away: 0, blur: 0, since: 0, told: new Set(), track: [], stats: {}, moving: 0, log: [] });
     this.total = legs.at(-1).to;
   }
   emit(type, say, level = "안내") { const e = { t: this.t ?? 0, type, say, level }; this.log.push(e); this.out.push(e); }
@@ -101,22 +95,19 @@ export class Coach {
       return this.out;
     }
     if (this.mode === "쉬는 중") {
-      if (heat !== null && heat < RULE.walk) { this.mode = "가는 중"; this.still = 0; this.emit("회복", SAY.recovered); }
+      // 이용자가 쉬겠다고 한 때. 다시 움직이거나 심박이 내려오면 말없이 끝낸다. 언제 갈지는 이용자가 정한다.
+      if (p.v >= 0.2 || (heat !== null && heat < RULE.walk)) { this.mode = "가는 중"; this.still = 0; }
       else if (p.t - this.since >= RULE.recover) this.ask("안 내려오는 심박", SAY.ask);
       return this.out;
     }
-    if (this.hot >= RULE.restHold) { this.mode = "쉬는 중"; this.since = p.t; this.hot = 0; this.emit("무리", SAY.rest, "행동"); return this.out; }
+    if (heat !== null && heat < RULE.walk) this.high = false;
+    if (this.hot >= RULE.restHold && !this.high) { this.high = true; this.emit("심박 높음", SAY.hot, "알림"); } // 알리기만 하고 상태는 바꾸지 않는다
+    if (this.still >= RULE.recover && heat !== null && heat >= RULE.walk) { this.still = 0; this.ask("안 내려오는 심박", SAY.ask); return this.out; }
     if (this.still >= RULE.stop) { this.still = 0; this.ask("오래 멈춤", SAY.askStop); return this.out; }
     if (this.off || this.blur > 0 || this.away > 0) return this.out;
 
     this.note(p, heat, dt);
     if (this.s >= this.total - 15) { this.mode = "끝"; this.emit("완주", SAY.done); return this.out; }
-    const next = this.legs.find(l => l.from > this.s && l.from - this.s <= RULE.ahead);
-    if (next && !this.told.has(next)) {
-      this.told.add(next);
-      if (next.slope >= RULE.up) this.emit("오르막 앞", heat !== null && heat >= RULE.walk ? SAY.climbHot : SAY.climb, "행동");
-      else if (next.slope <= -RULE.down) this.emit("급한 내리막 앞", SAY.drop, "행동");
-    }
     this.light();
     return this.out;
   }
@@ -171,7 +162,7 @@ export class Coach {
     if (ahead <= room) return;
     this.told.add("늦음");
     // 돌아가는 길은 오르내림이 뒤집혀 정확히 모른다. 거리로만 견준다.
-    if (this.s < this.total - this.s) this.emit("늦음", SAY.late, "행동"); else this.emit("늦음", SAY.lateGo, "행동");
+    this.emit("늦음", SAY.late(Math.max(0, Math.round((this.sunset - this.t) / 60)), this.s < this.total - this.s), "알림");
   }
   // 사용자의 대답. kind는 ANSWERS 중 하나. 계속 갈지는 사용자가 정한다.
   reply(kind) {

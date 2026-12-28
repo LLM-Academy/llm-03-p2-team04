@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import * as a from "./agent.mjs";
 import * as m from "./맞춤.mjs";
 const C = a.loadCourses(), S = m.loadSegments(), open = () => ({ ok: true }), rec = n => JSON.parse(readFileSync(new URL(`./시험자료/기록_${n}.json`, import.meta.url), "utf8"));
-const me = { experience: "first", run_km: 3, time_min: 120, station: null }, five = { ...me, run_km: 5, time_min: 180 };
+const me = { experience: "first", run_km: 3, time_min: null }, five = { ...me, run_km: 5 };
 const good = v => (v.picks ?? v)[0];
 
 test("구간을 줄인 코스의 숫자를 계산한다", () => {
@@ -16,8 +16,16 @@ test("구간을 줄인 코스의 숫자를 계산한다", () => {
 });
 test("처음: 기본 코스가 맞으면 그대로, 없으면 줄인 코스", async () => {
   const run = i => m.personal(i, { courses: C, segments: S, control: open, ask: async () => { throw new Error("멈춤"); } });
-  assert.equal((await run(five)).kind, "기본 코스");
+  assert.equal((await run({ ...five, experience: "some" })).kind, "기본 코스");
   const r = await run(me); assert.equal(r.kind, "기본 코스를 줄인 코스"); assert.equal(r.answers[0].course.grade, "초급"); assert.ok(r.answers[0].course.back);
+});
+test("처음이면 평소 거리와 말한 시간에 상관없이 초급만 준다", async () => {
+  for (const run_km of [0, 1, 3, 5, 10, 21]) for (const time_min of [null, 45, 240]) {
+    const i = { ...me, run_km, time_min }; let sent;
+    const r = await m.personal(i, { courses: C, segments: S, control: open, ask: async (s, x, input) => { sent = JSON.parse(input.slice(5)); throw new Error("멈춤"); } });
+    assert.equal(r.answers[0].course.grade, "초급"); assert.ok(sent.후보.every(v => v.grade === "초급"), "AI에게도 초급만 준다");
+    assert.equal(r.answers[0].problem, "멈춤"); assert.equal(m.check(r.answers[0].reason, r.answers[0].course, i, null, r.picks), ""); if (!run_km) assert.equal(r.answers[0].course.pace, "mix");
+  }
 });
 test("기록: 힘들었으면 줄이고 여유 있었으면 늘린다", () => {
   const h = m.readRecord(rec("힘듦"), S), e = m.readRecord(rec("여유"), S);
@@ -25,7 +33,7 @@ test("기록: 힘들었으면 줄이고 여유 있었으면 늘린다", () => {
   const down = m.candidates(five, C, S, open, h).picks, up = m.candidates({ ...five, experience: "some" }, C, S, open, e).picks;
   assert.ok(down.every(v => v.pace === "mix")); assert.ok(down.length && down.every(v => v.effort <= h.effort * 0.9)); assert.ok(down.some(v => /구간을 뺌/.test(v.change)));
   assert.ok(up.length && up.every(v => v.effort <= e.effort * 1.5)); assert.ok(up.some(v => v.effort > e.effort));
-  assert.ok(m.candidates({ ...five, time_min: 60 }, C, S, open, h).picks.length <= down.length);
+  assert.deepEqual(m.candidates({ ...five, time_min: 60 }, C, S, open, h).picks, down, "말한 시간으로 빼지 않는다");
 });
 test("통제를 확인하지 못한 코스는 줄여도 추천하지 않는다", () => {
   assert.equal(m.candidates(me, C, S, () => ({ ok: false, why: "통제 확인 전" })).picks.length, 0);

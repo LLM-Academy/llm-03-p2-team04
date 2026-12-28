@@ -12,10 +12,10 @@ const run = (c, scene, until = 6 * 3600) => { const r = new Runner(scene, c); wh
 const on = (c, s) => { const L = c.line, i = Math.max(1, L.findIndex(q => q.s >= s)), a = L[i - 1], b = L[i], k = (s - a.s) / (b.s - a.s); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; };
 const feed = (c, n, f) => { const out = []; for (let i = 0; i < n; i++) out.push(...c.step({ t: (c.t ?? 0) + 5, acc: 8, hr: 120, v: 1, ...on(c, c.s), ...f(i) })); return out.map(e => e.type); };
 
-test("하루: 오르막 → 무리 → 회복 → 이탈 → 복귀 → 완주", () => {
+test("하루: 심박 높음 → 이탈 → 복귀 → 완주", () => {
   const log = run(make("일광산 2번"), "하루");
   let at = -1;
-  for (const x of ["오르막 앞", "무리", "회복", "이탈", "길 안내", "복귀", "완주"]) { const i = log.indexOf(x, at + 1); assert.ok(i > at, `${x} 없음: ${log}`); at = i; }
+  for (const x of ["심박 높음", "이탈", "길 안내", "복귀", "완주"]) { const i = log.indexOf(x, at + 1); assert.ok(i > at, `${x} 없음: ${log}`); at = i; }
   assert.equal(log.filter(x => x === "이탈").length, 1);
 });
 test("다섯 코스와 줄인 코스를 모두 끝까지 간다", () => {
@@ -26,7 +26,7 @@ test("다섯 코스와 줄인 코스를 모두 끝까지 간다", () => {
 });
 test("쉬어도 심박이 안 내려오고 답이 없으면 도움 요청", () => {
   const c = make("일광산 2번"), log = run(c, "이상");
-  assert.deepEqual(log.slice(-3), ["무리", "안 내려오는 심박", "답 없음"]);
+  assert.deepEqual(log.slice(-3), ["심박 높음", "안 내려오는 심박", "답 없음"]);
   const e = c.log.slice(-2); assert.ok(e[1].t - e[0].t >= RULE.reply); assert.match(e[1].say, /119/);
 });
 test("대답에 따라 움직인다", () => {
@@ -61,7 +61,7 @@ test("해 질 때가 가까우면 한 번만 알린다", () => {
 });
 test("나이를 모르면 심박으로 판단하지 않는다", () => {
   const log = run(make("일광산 2번", { age: null }), "하루");
-  assert.ok(!log.includes("무리")); assert.equal(log.at(-1), "완주");
+  assert.ok(!log.includes("심박 높음")); assert.equal(log.at(-1), "완주");
 });
 test("갔던 길로 돌아올 때 갈 때와 올 때를 섞지 않는다", () => {
   const line = fakeLine(3840, true);
@@ -69,14 +69,22 @@ test("갔던 길로 돌아올 때 갈 때와 올 때를 섞지 않는다", () =>
 });
 test("남긴 기록을 추천 에이전트가 읽어 구간을 줄인다", () => {
   const c = make("일광산 2번"); run(c, "하루");
-  const i = { experience: "first", run_km: 5, time_min: 180, station: null }, rec = c.record("일광산 2번", "힘듦", i), past = m.readRecord(rec, S);
+  const i = { experience: "first", run_km: 5, time_min: 180 }, rec = c.record("일광산 2번", "힘듦", i), past = m.readRecord(rec, S);
   assert.equal(rec.구간별.length, 4); assert.equal(past.last, 4); assert.ok(past.hard, "힘들었던 구간을 찾는다");
   const { picks } = m.candidates(i, loadCourses(), S, () => ({ ok: true }), past);
   assert.ok(picks.some(v => /구간을 뺌/.test(v.change)));
 });
-test("산들은 안전하다거나 병이라고 말하지 않는다", () => {
+test("심박이 높으면 한 번만 알리고 상태를 바꾸지 않는다", () => {
+  const c = make("일광산 2번"); assert.deepEqual(feed(c, 60, () => ({ hr: 185 })), ["심박 높음"]); assert.equal(c.mode, "가는 중"); assert.equal(c.log[0].say, "심박이 많이 높아.");
+  feed(c, 2, () => ({ hr: 120 })); assert.deepEqual(feed(c, 20, () => ({ hr: 185 })), ["심박 높음"], "내려왔다가 다시 높아지면 알린다");
+});
+test("쉬겠다고 한 뒤 다시 움직이면 말없이 이어 간다", () => {
+  const c = make("일광산 2번"); feed(c, 2, () => ({})); c.ask("직접 부름", "무슨 일이야?"); c.reply("tired"); assert.equal(c.mode, "쉬는 중");
+  assert.deepEqual(feed(c, 1, () => ({ hr: 160 })), []); assert.equal(c.mode, "가는 중");
+});
+test("산들은 걷기 · 뛰기 · 쉬기를 시키지 않고, 안전하다거나 병이라고 말하지 않는다", () => {
   const all = Object.keys(S).flatMap(id => ["하루", "이상", "늦음"].flatMap(x => { const c = make(id, { sunset: sunsetOf(x) }); run(c, x); return c.log; }));
-  for (const e of all) assert.doesNotMatch(e.say, /안전|심박|병|빨리|포기/, e.say);
+  for (const e of all) assert.doesNotMatch(e.say, /안전|병|빨리|포기|걷|걸어|뛰|달리|천천히|쉬자|돌아가자$/, e.say);
 });
 test("위험한 말은 AI를 부르지 않고 코드가 잡는다", async () => {
   const never = async () => assert.fail("AI를 부름");

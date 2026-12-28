@@ -15,7 +15,7 @@ const STEEP = 25; // 평균 경사 25% 초과는 현정 기준으로 "걷기"
 export function loadSegments(csv = readFileSync(SEGMENT_CSV, "utf8")) {
   const by = {};
   for (const r of a.parseCsv(csv)) (by[r.코스명] ??= []).push({
-    no: +r.구간번호, end: +r.끝_km, km: +r.구간길이_km, rise: +r.끝높이_m - +r.시작높이_m,
+    no: +r.구간번호, end: +r.끝_km, km: +r.구간길이_km, h0: +r.시작높이_m, h1: +r.끝높이_m, rise: +r.끝높이_m - +r.시작높이_m,
     up: r.구간오르막_m === "" ? null : +r.구간오르막_m, slope: +r.평균경사_퍼센트, max: +r.최대경사_퍼센트,
   });
   return by;
@@ -87,12 +87,14 @@ export function candidates(i, courses, segments, control, past = null) {
   const all = courses.flatMap(c => variants(c, segments[c.id])).map(v => {
     const pace = v.effort / i.run_km <= 1.3 ? "run" : "mix", g = control(v.base);
     const minutes = Math.round(v.effort * 7 * (pace === "run" ? 1.15 : 1.3) * (past?.factor ?? 1) + (v.fromM + v.toM) / 1000 * 15);
-    const drop = !g.ok ? g.why : !(v.effort <= cap) ? "지금 몸에 많이 힘듦" : minutes > i.time_min ? "시간 부족" : i.experience === "first" && v.grade === "숙련" ? "처음에는 숙련 코스 제외" : "";
+    const drop = !g.ok ? g.why : !(v.effort <= cap) ? "지금 몸에 많이 힘듦" : i.experience === "first" && (past ? v.grade === "숙련" : v.grade !== "초급") ? (past ? "처음에는 숙련 코스 제외" : "처음에는 초급만 추천") : "";
     return { ...v, pace: past?.feel === "힘듦" ? "mix" : pace, minutes, drop, blocked: !g.ok, checked: g.day, control: g.why, change: change(v, past) };
   });
   const easy = v => i.experience === "first" && v.grade !== "초급" ? 1 : 0, count = {};
   const picks = all.filter(v => !v.drop).sort((x, y) => easy(x) - easy(y) || Math.abs(x.effort - aim) - Math.abs(y.effort - aim))
     .filter(v => (count[v.base] = (count[v.base] ?? 0) + 1) <= 3).slice(0, 6);
+  // 평소 거의 달리지 않아 맞는 코스가 없으면, 가장 쉬운 초급 2개를 걷기 위주로 권한다.
+  if (!picks.length && !past) picks.push(...all.filter(v => !v.blocked && v.grade === "초급").sort((x, y) => x.effort - y.effort).slice(0, 2).map(v => ({ ...v, drop: "" })));
   return { all, picks };
 }
 
@@ -107,7 +109,9 @@ const SYS = `너는 부산 산을 잘 아는 친구 산들이다. [자료]의 �
 - 지난번보다 길다, 짧다, 힘들다는 말은 지난번과비교에 적힌 대로만 한다. 바라는 후보가 없으면 없다고 말한다.
 - 첫 문장에서 무엇을 바꿨고 왜 바꿨는지 말한다. 바뀐점에 적힌 것만 말한다. 지난번이 null이면 "지난번"을 말하지 않는다.
 - 숫자는 고른 후보의 값만 아라비아 숫자와 단위로 그대로 쓴다. 더하거나 빼거나 반올림하지 않는다. 오르막 높이에는 "약"을 붙인다.
-- pace가 "mix"이면 오르막은 걸어도 괜찮다고 말한다.
+- 시간을 말한다면 예상시간에 적힌 그대로 쓴다. 재촉하지 않는다.
+- 걷기, 달리기, 쉬기, 빠르기를 권하거나 허락하지 않는다. 페이스는 이 사람이 정한다. "걸어도 괜찮아", "천천히 가"도 쓰지 않는다.
+- 거리와 오르막(up_m)을 함께 말한다.
 - unknown에 있는 항목은 "아직 확인하지 못했어"라고 말한다.
 - 산길달리기경험은 등산 경험이 아니다. "첫 산행"이라고 쓰지 않는다.
 - 안전하다, 누구나 갈 수 있다, 길이 열려 있다고 쓰지 않는다. 통제와 건강 상태는 말하지 않는다.
@@ -116,14 +120,14 @@ const SCHEMA = { type: "object", additionalProperties: false, required: ["id", "
 const unknownOf = v => ["노면", ...(v.back ? ["되돌아올 곳의 표시"] : ["중간에 내려올 길"]), ...(v.gap ? ["지도에서 끊긴 곳"] : [])];
 const EXP = { first: "산길 달리기는 처음", some: "산길을 몇 번 달려 봄", often: "산길을 자주 달림" };
 export const payload = (i, picks, past, wish) => ({
-  조건: { 산길달리기경험: EXP[i.experience], run_km: i.run_km, time_min: i.time_min },
+  조건: { 산길달리기경험: EXP[i.experience], run_km: i.run_km },
   지난번: past && { 느낌: past.feel, 예상보다: past.factor > 1.1 ? "오래 걸림" : past.factor < 0.9 ? "빨리 다녀옴" : "비슷함", 힘들었던구간: past.hard && `${past.course} ${past.hard.no}구간 (${past.hard.way})` },
   부탁: String(wish ?? "").slice(0, 300) || null,
-  후보: picks.map(v => ({ id: v.key, name: v.name, 바뀐점: v.change, 지난번과비교: versus(v, past), km: v.km, up_m: v.up, minutes: v.minutes, grade: v.grade, pace: v.pace, 급한내리막: v.steepDown, 가파른곳: v.steepAny, unknown: unknownOf(v) })),
+  후보: picks.map(v => ({ id: v.key, name: v.name, 바뀐점: v.change, 지난번과비교: versus(v, past), km: v.km, up_m: v.up, 예상시간: a.hours(v.minutes), grade: v.grade, 급한내리막: v.steepDown, 가파른곳: v.steepAny, unknown: unknownOf(v) })),
 });
 export function fallback(v, i, past) {
-  return `${past ? `지난번이 ${{ 힘듦: "힘들었다고", 적당: "적당했다고", 여유: "여유 있었다고" }[past.feel]} 해서` : `평소 ${i.run_km}km를 뛴다고 해서`} ${v.name} 코스를 골랐어. ${v.change.startsWith("지난번") ? v.change + ". " : ""}거리는 ${v.km}km, 오르막은 약 ${v.up}m야.` +
-    (v.pace === "mix" ? " 오르막은 걸어도 괜찮아." : "") + ` ${unknownOf(v).join(", ")}은 아직 확인하지 못했어.`;
+  return `${past ? `지난번이 ${{ 힘듦: "힘들었다고", 적당: "적당했다고", 여유: "여유 있었다고" }[past.feel]} 해서` : i.run_km ? `평소 ${i.run_km}km를 뛴다고 해서` : "평소에 달리지 않는다고 해서"} ${v.name} 코스를 골랐어. ${v.change.startsWith("지난번") ? v.change + ". " : ""}거리는 ${v.km}km, 오르막은 약 ${v.up}m야.` +
+    ` ${unknownOf(v).join(", ")}${v.back ? "는" : "은"} 아직 확인하지 못했어.`;
 }
 export function check(text, v, i, past, picks) {
   // "2구간", "1개 구간"은 바뀐 점에 있는 숫자일 때만 봐준다.
@@ -145,15 +149,16 @@ export async function fit(i, picks, past, wish, ask = a.askClaude) {
   problem ||= check(r.reason, v, i, past, picks);
   return { course: v, reason: problem ? fallback(v, i, past) : r.reason, by: problem ? "준비된 문장" : "AI", problem, rejected: problem ? r?.reason ?? "" : "" };
 }
-// 전체 흐름. 기록이 없으면 기본 코스가 먼저고, 맞는 것이 없을 때만 줄인 코스를 본다.
+// 전체 흐름. 기록이 없으면 기본 코스가 먼저고, 맞는 것이 없으면 줄인 코스를 본다.
+// 산길 달리기가 처음이면 초급 중에서만 고른다. 기본 코스 5개가 모두 중급이라 지금은 줄인 코스가 나온다.
 export async function personal(i, { courses, segments, control, record = null, wish = "", ask = a.askClaude }) {
-  const past = record && readRecord(record, segments);
-  if (!past) {
-    const { all, picks } = a.recommend(i, courses, control);
-    if (picks.length) return { kind: "기본 코스", all, answers: await a.explain(i, picks, ask, courses) };
+  const past = record && readRecord(record, segments), made = candidates(i, courses, segments, control, past), { picks } = made;
+  if (!past && i.experience !== "first") {
+    const { all, picks: basic } = a.recommend(i, courses, control);
+    if (basic.length) return { kind: "기본 코스", all, answers: await a.explain(i, basic, ask, courses) };
   }
-  const { all, picks } = candidates(i, courses, segments, control, past), r = await fit(i, picks, past, wish, ask);
-  return { kind: past ? "기록에 맞춘 코스" : "기본 코스를 줄인 코스", all: all.filter(v => !v.back), answers: r ? [r] : [], picks, past };
+  const r = await fit(i, picks, past, wish, ask);
+  return { kind: past ? "기록에 맞춘 코스" : "기본 코스를 줄인 코스", all: made.all.filter(v => !v.back), answers: r ? [r] : [], picks, past };
 }
 
 async function main(args) {

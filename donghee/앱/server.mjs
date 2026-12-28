@@ -14,7 +14,7 @@ import { loadStories } from "./이야기.mjs";
 
 const file = p => new URL(encodeURI(p), import.meta.url);
 const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
-const STATIC = { "/": "index.html", "/coach.mjs": "../동행코치/coach.mjs", "/runner.mjs": "../동행코치/가상러너.mjs", "/place.mjs": "../동행코치/위치.mjs" };
+const STATIC = { "/": "index.html", "/coach.mjs": "../동행코치/coach.mjs", "/runner.mjs": "../동행코치/가상러너.mjs", "/place.mjs": "../동행코치/위치.mjs", "/height.mjs": "고도.mjs" };
 for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
 
 // 산 좌표는 팀의 산 목록에서 읽는다. 사용자의 위치는 쓰지 않는다.
@@ -42,7 +42,7 @@ class Bad extends Error {}
 // 화면에 필요한 값만 보낸다.
 const card = (r, segments) => {
   const v = r.course, base = v.base ?? v.id;
-  return { id: base, name: v.name, mountain: v.mountain, km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: v.minutes, from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
+  return { id: base, name: v.name, mountain: v.mountain, km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: a.round30(v.minutes), from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
     last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, checked: v.checked ?? null, control: v.control ?? null, reason: r.reason, by: r.by };
 };
 export async function recommend(body, { ask = a.askClaude, control = a.loadControl() } = {}) {
@@ -60,7 +60,7 @@ export async function recommend(body, { ask = a.askClaude, control = a.loadContr
   return { 조건: i, 시연: demo, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
 }
 export const routes = {
-  "GET /api/data": () => { const s = m.loadSegments(); return { 이야기: loadStories(), 규칙: JSON.parse(readFileSync(file("규칙준비물.json"), "utf8")), 구간: s }; },
+  "GET /api/data": () => { const s = m.loadSegments(); return { 이야기: loadStories(), 규칙: JSON.parse(readFileSync(file("규칙준비물.json"), "utf8")), 콘텐츠: JSON.parse(readFileSync(file("콘텐츠.json"), "utf8")), 코스: a.loadCourses().map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: s }; },
   "GET /api/weather": (_, q) => weather(q.get("산")),
   "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null); return { 조건: c, 질문: a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),

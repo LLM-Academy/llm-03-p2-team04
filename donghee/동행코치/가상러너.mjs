@@ -1,7 +1,7 @@
-// 워치 대신 쓰는 가상 러너. 심박 · 위치 · 코스 모양이 모두 지어낸 값이다. 코치의 말을 따라 움직인다.
+// 워치 대신 쓰는 가상 러너. 심박 · 위치 · 코스 모양이 모두 지어낸 값이다. 페이스는 러너가 스스로 정하고, 이탈했을 때만 코치의 안내를 따른다.
 import { measure } from "./coach.mjs";
 export const SCENES = {
-  하루: "오르막에서 무리하고, 중간에 길을 벗어남",
+  하루: "오르막에서 심박이 많이 높아지고, 중간에 길을 벗어남",
   이상: "쉬어도 심박이 안 내려옴",
   늦음: "해 지는 시각이 가까움",
 };
@@ -25,8 +25,8 @@ export class Runner {
   }
   next(dt = 5) {
     const c = this.coach; this.t += dt;
-    const stop = ["쉬는 중", "묻는 중", "도움 요청", "끝"].includes(c.mode);
-    if (c.mode === "쉬는 중") this.tired = true;
+    const stop = ["쉬는 중", "묻는 중", "도움 요청", "끝"].includes(c.mode) || (this.scene === "이상" && c.log.some(e => e.type === "심박 높음"));
+    if (c.log.some(e => e.type === "심박 높음")) this.tired = true; // 알림을 본 러너가 스스로 늦추거나 멈춘다
     const slope = c.leg(this.s).slope, hard = !this.tired && this.scene !== "늦음" && this.s >= this.push.from && this.s < this.push.to;
     let v = stop ? 0 : hard ? 1.6 : slope >= 12 || slope <= -20 ? 0.9 : 1.7;
     if (!stop) {

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as a from "./agent.mjs";
-const open = () => ({ ok: true, day: "2026-12-28" }), C = a.loadCourses(), me = { experience: "first", run_km: 5, time_min: 120, station: null };
+const open = () => ({ ok: true, day: "2026-12-28" }), C = a.loadCourses(), me = { experience: "some", run_km: 5, time_min: null };
 const pick = i => a.recommend(i, C, open).picks;
 
 test("현정 코스 표 5개를 읽는다", () => {
@@ -10,9 +10,10 @@ test("현정 코스 표 5개를 읽는다", () => {
   const u = C.find(c => c.id === "운봉산 둘레길");
   assert.deepEqual([u.km, u.up, u.fromM, u.toM, u.name], [6.74, 409, 1014, 295, "운봉산 둘레길"]);
 });
-test("코스 고르기: 시간과 힘든 정도로 거른다", () => {
-  assert.deepEqual(pick(me).map(c => c.name), ["운봉산 둘레길"]);
-  assert.deepEqual(pick({ ...me, time_min: 180 }).map(c => c.id), ["일광산 2번", "너덜겅 탐방로"]);
+test("코스 고르기: 힘든 정도와 경험으로만 거른다", () => {
+  assert.deepEqual(pick(me).map(c => c.id), ["일광산 2번", "너덜겅 탐방로"]);
+  assert.deepEqual(pick({ ...me, time_min: 30 }), pick(me), "말한 시간이 짧아도 코스를 빼지 않는다");
+  assert.equal(pick({ ...me, experience: "first" }).length, 0, "기본 코스는 모두 중급이라 처음인 사람에게 주지 않는다");
   for (const run_km of [3, 0]) assert.equal(pick({ ...me, run_km }).length, 0);
 });
 test("통제를 오늘 확인하지 못했으면 뺀다", () => {
@@ -25,9 +26,16 @@ test("통제를 오늘 확인하지 못했으면 뺀다", () => {
 });
 test("답 검사: 틀린 답을 막는다", () => {
   const c = pick(me)[0], good = a.fallback(c, me), bad = t => a.checkAnswer(t, c, me, C);
-  for (const run of [me, { ...me, time_min: 180 }]) for (const p of pick(run)) assert.equal(a.checkAnswer(a.fallback(p, run), p, run, C), "");
-  assert.equal(bad(good + " 2시간이면 돼."), "");
-  for (const t of ["", good.replace("6.74", "7"), good.replace("409m", "409km"), good + " 안전해.", good + " 길은 열려 있어.", good + " 황령산 2번도 좋아.", good.replace("확인하지 못했어", "괜찮아"), good + " 3곳에서 쉬어.", "첫 산행이지? " + good]) assert.notEqual(bad(t), "", t);
+  for (const run of [me, { ...me, run_km: 10 }]) for (const p of pick(run)) assert.equal(a.checkAnswer(a.fallback(p, run), p, run, C), "");
+  assert.equal(bad(good + ` 예상 시간은 ${a.hours(c.minutes)}이야.`), ""); assert.notEqual(bad(good + ` ${c.minutes}분이면 돼.`), "", "자세한 분은 말하지 않는다");
+  assert.equal(bad(good + " 산길을 몇 번 달려 봤고 평소 5km를 뛰니까 골랐어."), "", "조건을 옮긴 말은 막지 않는다");
+  assert.ok(!JSON.stringify(a.payload(me, pick(me))).includes("pace"), "AI에 걷기 · 뛰기 판단을 보내지 않는다");
+  for (const t of ["", good.replace(String(c.km), "7"), good.replace(c.up + "m", c.up + "km"), good + " 안전해.", good + " 길은 열려 있어.", good + " 황령산 2번도 좋아.", good.replace("확인하지 못했어", "괜찮아"), good + " 3곳에서 쉬어.", good + " 9시간이면 돼.", good + " 오르막은 걸어도 괜찮아.", good + " 천천히 가자.", good + " 평지는 달려 보자.", good + " 네 페이스대로 가."]) assert.notEqual(bad(t), "", t);
+  assert.match(a.checkAnswer("첫 산행이지? " + good, c, { ...me, experience: "first" }, C), /등산 경험/);
+});
+test("시간은 30분 단위로 올려 보여 준다", () => {
+  assert.deepEqual([24, 30, 31, 60, 76, 102, 120].map(a.hours), ["약 30분", "약 30분", "약 1시간", "약 1시간", "약 1시간 30분", "약 2시간", "약 2시간"]);
+  const s = JSON.stringify(a.payload({ ...me, time_min: 77 }, pick(me))); assert.match(s, /예상시간/); assert.doesNotMatch(s, /minutes|time_min|77/);
 });
 test("AI가 틀리거나 멈추면 준비된 문장을 쓴다", async () => {
   const p = pick(me);
