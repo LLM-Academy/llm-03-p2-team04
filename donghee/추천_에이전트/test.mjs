@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as a from "./agent.mjs";
 const open = () => ({ ok: true, day: "2026-12-28" }), C = a.loadCourses(), me = { experience: "first", run_km: 5, time_min: 120, station: null };
 const pick = i => a.recommend(i, C, open).picks;
@@ -41,4 +42,9 @@ test("조건: 이상한 값은 버리고 빠진 것을 하나씩 묻는다", () 
   assert.deepEqual(c, { ...a.EMPTY, experience: "first" });
   assert.match(a.nextQuestion(c), /몇 km/);
   assert.equal(a.nextQuestion(me), null);
+});
+test("통제 확인 에이전트와 코스가 똑같다", () => {
+  const list = JSON.parse(readFileSync(new URL("../통제확인_에이전트/코스.json", import.meta.url), "utf8"));
+  assert.deepEqual(list.map(c => c.이름).sort(), C.map(c => c.id).sort(), "현정 코스 표가 바뀌면 코스.json도 고친다");
+  for (const c of list) assert.equal(c.산, C.find(x => x.id === c.이름).mountain);
 });

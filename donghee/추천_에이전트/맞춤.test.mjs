@@ -43,3 +43,14 @@ test("심박과 구간별 시간은 AI에 보내지 않는다", async () => {
   assert.ok(sent.includes("힘들었던구간")); assert.doesNotMatch(sent, /심박|"분"|기록_/);
   assert.deepEqual(Object.keys(JSON.parse(sent.slice(5)).지난번), ["느낌", "예상보다", "힘들었던구간"]);
 });
+test("워치 없이 느낌만으로도 맞춘다", () => {
+  const base = { 코스: "일광산 2번", 조건: five }, r = x => m.readRecord({ ...base, ...x }, S);
+  const h = r({ 느낌: "힘듦", 분: 92 }), w = m.readRecord(rec("힘듦"), S);
+  assert.ok(Math.abs(h.effort - w.effort) < 0.01); assert.equal(h.factor.toFixed(2), w.factor.toFixed(2)); assert.equal(h.hard, null);
+  const down = m.candidates(five, C, S, open, h).picks;
+  assert.ok(down.length && down.every(v => v.effort <= h.effort * 0.9));
+  assert.equal(r({ 느낌: "적당" }).factor, 1, "시간을 안 쓰면 보통 빠르기로 본다");
+  assert.equal(r({ 느낌: "적당", 마지막구간: 1, 왕복: true }).km, 3.84);
+  assert.ok(m.readRecord({ 코스: "운봉산 둘레길", 느낌: "여유", 조건: five }, S).effort > 10);
+  for (const x of [{ 느낌: "적당", 마지막구간: 9 }, { 느낌: "좋음" }]) assert.throws(() => r(x));
+});

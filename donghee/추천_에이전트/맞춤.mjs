@@ -44,6 +44,7 @@ export function readRecord(rec, segments) {
   const segs = segments[rec.코스];
   if (!segs) throw new Error("기록의 코스가 구간표에 없음: " + rec.코스);
   if (!LIMIT[rec.느낌]) throw new Error("느낌은 힘듦 · 적당 · 여유 중 하나");
+  if (!rec.구간별) return readFeel(rec, segs);
   const legs = rec.구간별.map(l => {
     const s = segs.find(x => x.no === l.구간);
     if (!s || s.up === null || !(l.분 > 0)) throw new Error("기록의 구간을 읽지 못함: " + l.구간);
@@ -58,6 +59,17 @@ export function readRecord(rec, segments) {
   const top = hr.toSorted((x, y) => y.심박 - x.심박)[0];
   return { course: rec.코스, last: Math.max(...legs.map(l => l.구간)), back: legs.some(l => l.방향 === "오기"), effort, minutes, factor, feel: rec.느낌,
     km: +legs.reduce((t, l) => t + l.s.km, 0).toFixed(2), hard: top && top.심박 > mean * 1.05 ? { no: top.구간, way: top.방향 === "오기" ? "돌아올 때" : "갈 때" } : null };
+}
+// 워치가 없으면 느낌과 어디까지 갔는지, 산에서 걸린 시간(없어도 됨)만으로 읽는다. 어느 구간이 힘들었는지는 짐작하지 않는다.
+function readFeel(rec, segs) {
+  const last = rec.마지막구간 ?? segs.length, back = rec.왕복 === true;
+  if (!Number.isInteger(last) || last < 1 || last > segs.length) throw new Error("기록의 마지막 구간을 읽지 못함: " + last);
+  const part = segs.slice(0, last);
+  if (back && part.some(s => s.up === null)) throw new Error("이 구간은 되돌아온 오르막을 계산하지 못함");
+  const effort = part.reduce((t, s) => t + s.km + (s.up ?? 0) / 100 + (back ? legEffort(s, true) : 0), 0);
+  const slow = effort / rec.조건.run_km <= 1.3 ? 1.15 : 1.3, minutes = rec.분 > 0 ? rec.분 : null;
+  return { course: rec.코스, last, back, effort, minutes, factor: minutes ? Math.min(2, Math.max(0.7, minutes / (effort * 7 * slow))) : 1, feel: rec.느낌,
+    km: +(part.reduce((t, s) => t + s.km, 0) * (back ? 2 : 1)).toFixed(2), hard: null };
 }
 export function change(v, past) {
   if (!past || v.base !== past.course) return v.back ? `기본 코스에서 ${v.last}구간까지만 가고 되돌아옴` : "기본 코스 그대로";

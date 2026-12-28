@@ -1,0 +1,119 @@
+// 부싼 앱 서버. 사용법은 README.md
+import { createServer } from "node:http";
+import { createServer as createTls } from "node:https";
+import { execFileSync } from "node:child_process";
+import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { networkInterfaces, tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import * as a from "../추천_에이전트/agent.mjs";
+import * as m from "../추천_에이전트/맞춤.mjs";
+import { readAnswer } from "../동행코치/answer.mjs";
+import { loadStories } from "./이야기.mjs";
+
+const file = p => new URL(encodeURI(p), import.meta.url);
+const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
+const STATIC = { "/": "index.html", "/coach.mjs": "../동행코치/coach.mjs", "/runner.mjs": "../동행코치/가상러너.mjs", "/place.mjs": "../동행코치/위치.mjs" };
+for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
+
+// 산 좌표는 팀의 산 목록에서 읽는다. 사용자의 위치는 쓰지 않는다.
+const MOUNTAINS = ["장산", "운봉산", "황령산", "일광산", "구봉산"];
+export const places = () => Object.fromEntries(a.parseCsv(readFileSync(file("../reseach/csv/2026-12-23-부산산목록.csv"), "utf8")).filter(r => MOUNTAINS.includes(r.산)).map(r => [r.산, { lat: +r.위도, lon: +r.경도 }]));
+
+// ---------- 날씨 (코드) ----------
+const cache = new Map();
+export async function weather(산, get = fetch) {
+  const p = places()[산];
+  if (!p) throw new Bad("모르는 산");
+  const old = cache.get(산);
+  if (old && Date.now() - old.at < 30 * 60e3) return old.data;
+  const r = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,sunset&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=2`, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error("날씨 " + r.status);
+  const d = (await r.json()).daily;
+  const data = { 불러온시각: new Date().toISOString(), 날: d.time.map((t, i) => ({ 날짜: t, 최저: d.temperature_2m_min[i], 최고: d.temperature_2m_max[i], 비: d.precipitation_probability_max[i], 바람: d.wind_speed_10m_max[i], 일몰: d.sunset[i].slice(11) })) };
+  for (const x of data.날) if (Object.values(x).some(v => v === null || v === undefined)) throw new Error("날씨 값이 비어 있음");
+  cache.set(산, { at: Date.now(), data });
+  return data;
+}
+
+// ---------- 요청 처리 ----------
+class Bad extends Error {}
+// 화면에 필요한 값만 보낸다.
+const card = (r, segments) => {
+  const v = r.course, base = v.base ?? v.id;
+  return { id: base, name: v.name, mountain: v.mountain, km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: v.minutes, from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
+    last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, checked: v.checked ?? null, control: v.control ?? null, reason: r.reason, by: r.by };
+};
+export async function recommend(body, { ask = a.askClaude, control = a.loadControl() } = {}) {
+  const i = a.cleanConditions(body.조건 ?? {}), q = a.nextQuestion(i);
+  if (q) return { 질문: q, 조건: i };
+  const courses = a.loadCourses(), segments = m.loadSegments(), demo = body.시연 === true;
+  let record = null;
+  if (body.기록) { // 사용자 쪽 값이라 모양을 다시 확인한다
+    const b = body.기록;
+    if (!Object.hasOwn(segments, b.코스 ?? "")) throw new Bad("모르는 코스");
+    record = { 코스: b.코스, 느낌: b.느낌, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40) }) };
+    try { m.readRecord(record, segments); } catch (e) { throw new Bad(e.message); }
+  }
+  const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control, record, wish: String(body.부탁 ?? "").slice(0, 300), ask });
+  return { 조건: i, 시연: demo, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
+}
+export const routes = {
+  "GET /api/data": () => { const s = m.loadSegments(); return { 이야기: loadStories(), 규칙: JSON.parse(readFileSync(file("규칙준비물.json"), "utf8")), 구간: s }; },
+  "GET /api/weather": (_, q) => weather(q.get("산")),
+  "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null); return { 조건: c, 질문: a.nextQuestion(c) }; },
+  "POST /api/recommend": b => recommend(b),
+  "POST /api/answer": b => readAnswer(b.대답),
+};
+let busy = 0;
+export function app(key = null, tls = null) {
+  const make = tls ? f => createTls(tls, f) : createServer;
+  return make(async (req, res) => {
+    const send = (code, body, type = "application/json; charset=utf-8", more = {}) => { res.writeHead(code, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", ...more }); res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
+    let counted = false;
+    try {
+      const url = new URL(req.url, "http://x"), path = decodeURIComponent(url.pathname);
+      if (key) { // 휴대폰으로 열 때는 열쇠가 든 주소로 들어온 사람만 쓴다
+        if (url.searchParams.get("key") === key) return send(302, "", "text/plain", { location: "/", "set-cookie": `key=${key}; HttpOnly; SameSite=Strict; Path=/${tls ? "; Secure" : ""}` });
+        if (!(req.headers.cookie ?? "").split(/;\s*/).includes(`key=${key}`)) return send(403, "서버 창에 나온 주소로 들어와 주세요.", "text/plain; charset=utf-8");
+      } else if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? "")) return send(403, "막힌 주소", "text/plain; charset=utf-8");
+      if (req.method === "GET" && Object.hasOwn(STATIC, path)) { const f = STATIC[path]; return existsSync(file(f)) ? send(200, readFileSync(file(f)), TYPE[f.split(".").pop()]) : send(404, {}); }
+      const run = routes[`${req.method} ${path}`];
+      if (!run) return send(404, { 오류: "없는 주소" });
+      let body = {};
+      if (req.method === "POST") {
+        if (!/^application\/json/.test(req.headers["content-type"] ?? "")) return send(415, { 오류: "JSON만 받음" });
+        let text = ""; for await (const c of req) { text += c; if (text.length > 20000) return send(413, { 오류: "너무 김" }); }
+        try { body = JSON.parse(text); } catch { throw new Bad("JSON이 아님"); }
+        if (!body || typeof body !== "object") throw new Bad("JSON이 아님");
+        if (busy >= 4) return send(503, { 오류: "잠깐 붐벼. 조금 뒤에 다시 해 줘." });
+        busy++; counted = true;
+      }
+      send(200, await run(body, url.searchParams));
+    } catch (e) {
+      if (!(e instanceof Bad)) console.error(new Date().toLocaleTimeString("ko-KR"), e.message);
+      if (!res.headersSent) send(e instanceof Bad ? 400 : 502, { 오류: e.message });
+    } finally { if (counted) busy--; }
+  });
+}
+// 휴대폰 브라우저는 https에서만 위치를 준다. 켤 때마다 임시 인증서를 만들고 파일은 바로 지운다.
+export function tempCert(ips) {
+  const dir = mkdtempSync(join(tmpdir(), "bussan-")), k = join(dir, "k.pem"), c = join(dir, "c.pem");
+  try {
+    for (const bin of ["openssl", ...["ucrt64", "mingw64", "usr"].map(d => `C:/Program Files/Git/${d}/bin/openssl.exe`)]) try {
+      execFileSync(bin, ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "7", "-subj", "/CN=bussan-test", "-addext", "subjectAltName=DNS:localhost," + ["127.0.0.1", ...ips].map(i => "IP:" + i).join(","), "-keyout", k, "-out", c], { stdio: "ignore" });
+      return { key: readFileSync(k), cert: readFileSync(c) };
+    } catch {}
+    return null;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const phone = process.argv.includes("--폰"), port = +(process.env.PORT ?? 4173), key = phone ? randomBytes(9).toString("base64url") : null;
+  const ips = Object.values(networkInterfaces()).flat().filter(n => n.family === "IPv4" && !n.internal).map(n => n.address), tls = phone ? tempCert(ips) : null, http = tls ? "https" : "http";
+  app(key, tls).listen(port, phone ? "0.0.0.0" : "127.0.0.1", () => {
+    console.log(`이 컴퓨터: ${http}://localhost:${port}/${key ? "?key=" + key : ""}`);
+    if (phone) for (const ip of ips) console.log(`같은 와이파이의 휴대폰: ${http}://${ip}:${port}/?key=${key}`);
+    if (phone) console.log(tls ? "인증서 경고가 나오면 이 컴퓨터의 주소가 맞는지 보고 계속 들어간다. 직접 만든 임시 인증서라서 나온다." : "openssl이 없어 http로 열었다. 휴대폰에서 위치 연습은 되지 않는다.");
+  });
+}
