@@ -3,6 +3,8 @@ select * from (values
   (1, '줄 수', '산', (select count(*) from 산)), (1, '줄 수', '코스', (select count(*) from 코스)), (1, '줄 수', '구간', (select count(*) from 구간)),
   (1, '줄 수', '통제고시', (select count(*) from 통제고시)), (1, '줄 수', '코스고시연결', (select count(*) from 코스고시연결)), (1, '줄 수', '코스상태', (select count(*) from 코스상태)),
   (1, '줄 수', '이야기', (select count(*) from 이야기)), (1, '줄 수', '규칙준비물', (select count(*) from 규칙준비물)), (1, '줄 수', '산별주의', (select count(*) from 산별주의)), (1, '줄 수', '배지', (select count(*) from 배지)),
+  (1, '줄 수', '산길알기', (select count(*) from 산길알기)), (1, '줄 수', '이야기대사', (select count(*) from 이야기대사)), (1, '줄 수', '코스선', (select count(*) from 코스선)), (1, '줄 수', '데이터목록', (select count(*) from 데이터목록)),
+  (2, '문제', '앱 키로 고칠 수 있는 표', (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and has_table_privilege('anon', oid, 'insert,update,delete'))),
   (2, '문제', '구간 끝과 코스 거리가 0.05km 넘게 다름', (select count(*) from 코스 c where abs(c.거리_km - (select max(끝_km) from 구간 g where g.코스id = c.코스id)) > 0.05 or not exists (select 1 from 구간 g where g.코스id = c.코스id))),
   (2, '문제', '구간이 이어지지 않음', (select count(*) from 구간 a left join 구간 b on b.코스id = a.코스id and b.구간번호 = a.구간번호 - 1 where a.시작_km <> coalesce(b.끝_km, 0))),
   (2, '문제', '지나는 구·군의 고시 연결 줄이 없음', (select count(*) from 코스 c, unnest(c.구군) u where not exists (select 1 from 코스고시연결 l where l.코스id = c.코스id and l.구군 = u))),

@@ -4,7 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
-import { daily, verify, decide, fileLines, askClaude, report, readTable, tasks } from "./agent.mjs";
+import { createServer } from "node:http";
+import { daily, verify, decide, fileLines, askClaude, report, readTable, tasks, curl } from "./agent.mjs";
 
 const sample = n => readFileSync(new URL(`./시험자료/${n}.txt`, import.meta.url), "utf8").split(/\r?\n/).filter(Boolean);
 const OCT = sample("해운대구_2026-10-30"), DEC = sample("해운대구_2026-12-18"), YJ = sample("연제구_2026-09-15");
@@ -29,7 +30,7 @@ const config = { 검색어: ["입산", "등산로"], 구: [{ 이름: "해운대�
 const course = { id: "X", 이름: "시험", 구: ["해운대구"], 지나는구간: { 해운대구: ["장산마을 방향 갈림길~장산마을 입구"] }, 사람확인: null };
 const site = notices => async (url, form) => {
   if (url.includes("FileDown")) return hwpx(notices[url.match(/sys_file_nm=(\d+)/)[1]].lines);
-  if (form.method === "selectListOfrNotAncmt") return Buffer.from(form.temp === "입산" ? Object.keys(notices).map(i => `<a onclick="searchDetail('${i}')">`).join("") : "");
+  if (form.method === "selectListOfrNotAncmt") return Buffer.from(form.temp === "입산" ? Object.keys(notices).map(i => `<a onclick="searchDetail('${i}')">입산통제구역 고시</a>`).join("") : "");
   const id = form.not_ancmt_mgt_no;
   return Buffer.from(`<p>부산광역시 해운대구 고시 제2026-${id}호</p><p>등록일 ㅣ ${notices[id].date}</p><a onclick="goDownLoad('고시문.hwpx','${id}','/x')">`);
 };
@@ -55,6 +56,16 @@ test("여러 날 흐름: 통제 → 변경 고시 → 사람 확인 → 접속 �
 });
 test("목록이 비면 통제 없음이 아니라 확인 실패로 본다", async () => {
   const r = await go({ 구: {} }, "2026-12-18", async () => Buffer.from("<html></html>"));
+  assert.match(r.results[0].이유, /오늘 확인하지 못함/);
+});
+test("한글 검색어를 UTF-8로 보낸다", async () => {
+  const s = createServer((q, r) => { let b = ""; q.on("data", d => b += d); q.on("end", () => r.end(b)); });
+  await new Promise(ok => s.listen(0, "127.0.0.1", ok));
+  try { assert.equal(String(await curl(`http://127.0.0.1:${s.address().port}/`, { temp: "입산" })), "temp=" + encodeURIComponent("입산")); }
+  finally { s.close(); }
+});
+test("검색이 안 먹어 전체 목록이 오면 확인 실패로 본다", async () => {
+  const r = await go({ 구: {} }, "2026-12-18", async () => Buffer.from([1, 2, 3].map(i => `<a onclick="searchDetail('${i}')">채용 공고</a>`).join("")));
   assert.match(r.results[0].이유, /오늘 확인하지 못함/);
 });
 test("AI가 지어내거나 빠뜨리면 잡는다", async () => {

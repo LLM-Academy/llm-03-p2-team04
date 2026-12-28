@@ -78,7 +78,7 @@ export function parseCsv(text) {
   return body.map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
 }
 export function loadCourses(csv = readFileSync(COURSE_CSV, "utf8")) {
-  return parseCsv(csv).map(r => {
+  return (typeof csv === "string" ? parseCsv(csv) : csv).map(r => {
     const c = {
       name: r.코스명.startsWith(r.산) ? r.코스명 : `${r.산} ${r.코스명}`, id: r.코스명, mountain: r.산,
       km: +r.거리_km, up: +r.누적오르막_m, from: r.출발역, fromM: +r.출발역_걷는거리_m, to: r.도착역, toM: +r.도착역_걷는거리_m,
@@ -207,9 +207,9 @@ async function main(args) {
       first = false;
       console.log(`이렇게 이해했어: ${showConditions(c)}\n`);
     }
-    const courses = loadCourses(), control = assumed ? () => ({ ok: true, day: null }) : loadControl();
+    const { loadData } = await import("../데이터베이스/db.mjs"), data = await loadData(), courses = data.코스, control = assumed ? () => ({ ok: true, day: null }) : data.통제;
     // 앱과 같은 흐름을 쓴다. 맞춤.mjs가 이 파일을 불러오므로 여기서 부른다.
-    const { personal, loadSegments } = await import("./맞춤.mjs"), { all, answers } = await personal(c, { courses, segments: loadSegments(), control });
+    const { personal } = await import("./맞춤.mjs"), { all, answers } = await personal(c, { courses, segments: data.구간, control });
     // 막힌 답만 남긴다. 사용자가 쓴 문장은 저장하지 않는다.
     for (const a of answers) if (a.rejected) appendFileSync(join(HERE, "막힌답.jsonl"), JSON.stringify({ 날짜: today(), 코스: a.course.name, 까닭: a.problem, 답: a.rejected }) + "\n");
     console.log(render({ all, answers }, assumed));

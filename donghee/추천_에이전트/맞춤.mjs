@@ -14,7 +14,7 @@ const STEEP = 25; // 평균 경사 25% 초과는 현정 기준으로 "걷기"
 // ---------- 구간으로 코스 만들기 (코드) ----------
 export function loadSegments(csv = readFileSync(SEGMENT_CSV, "utf8")) {
   const by = {};
-  for (const r of a.parseCsv(csv)) (by[r.코스명] ??= []).push({
+  for (const r of typeof csv === "string" ? a.parseCsv(csv) : csv) (by[r.코스명] ??= []).push({
     no: +r.구간번호, end: +r.끝_km, km: +r.구간길이_km, h0: +r.시작높이_m, h1: +r.끝높이_m, rise: +r.끝높이_m - +r.시작높이_m,
     up: r.구간오르막_m === "" ? null : +r.구간오르막_m, slope: +r.평균경사_퍼센트, max: +r.최대경사_퍼센트,
   });
@@ -170,7 +170,8 @@ async function main(args) {
   console.log(`이렇게 이해했어: ${a.showConditions(i)}`);
   const q = a.nextQuestion(i);
   if (q) return console.log("산들: " + q);
-  const r = await personal(i, { courses: a.loadCourses(), segments: loadSegments(), control: assumed ? () => ({ ok: true }) : a.loadControl(), record, wish: words.join(" ") });
+  const data = await (await import("../데이터베이스/db.mjs")).loadData();
+  const r = await personal(i, { courses: data.코스, segments: data.구간, control: assumed ? () => ({ ok: true }) : data.통제, record, wish: words.join(" ") });
   if (r.past) console.log(`지난번: ${r.past.course} ${r.past.km}km, ${r.past.feel}, 예상의 ${r.past.factor.toFixed(2)}배 걸림${r.past.hard ? `, ${r.past.hard.no}구간 ${r.past.hard.way} 가장 힘듦` : ""}`);
   console.log(`[${r.kind}]${r.answers[0]?.course.change ? " " + r.answers[0].course.change : ""}\n`);
   console.log(a.render(r, assumed));

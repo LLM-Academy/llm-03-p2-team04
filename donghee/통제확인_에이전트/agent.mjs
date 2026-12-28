@@ -27,7 +27,8 @@ function run(cmd, args, input, timeout, cwd) {
 }
 export async function curl(url, form) {
   const args = ["-sSL", "--fail", "--connect-timeout", "8", "-m", "25", "-A", "Mozilla/5.0"];
-  for (const [k, v] of Object.entries(form ?? {})) args.push("--data-urlencode", `${k}=${v}`);
+  // 윈도우 curl은 한글 인자를 EUC-KR로 바꿔 보낸다. 검색어가 깨지지 않게 UTF-8로 미리 바꾼다.
+  if (form) args.push("--data-raw", new URLSearchParams(form).toString());
   return run("curl", [...args, url], "", 30000);
 }
 const decode = b => { const s = b.toString("utf8"); return s.includes("\uFFFD") ? new TextDecoder("euc-kr").decode(b) : s; };
@@ -48,6 +49,8 @@ const ACTION = "/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do";
 export async function listNotices(gu, word, get) {
   const h = decode(await get(host(gu) + ACTION, { ...formOf(gu, word), method: "selectListOfrNotAncmt", methodnm: "selectListOfrNotAncmtHomepage" }));
   const ids = [...new Set([...h.matchAll(/searchDetail\(\s*['"]?(\d+)/g)].map(m => m[1]))];
+  // 검색이 안 먹으면 전체 목록이 온다. 제목에 검색어가 있는 줄이 절반이 안 되면 못 읽은 것으로 본다.
+  if (htmlLines(h).filter(l => l.includes(word)).length * 2 < ids.length) throw new Error(`검색어 "${word}"가 적용되지 않은 목록이 옴`);
   return ids;
 }
 export async function readNotice(gu, id, word, get, wait) {
@@ -318,6 +321,12 @@ export function report({ state, news, results }, config, day) {
 
 const saveCourses = list => save(COURSES, "[\n" + list.map(x => "  " + JSON.stringify(x)).join(",\n") + "\n]\n");
 function loadState() { return existsSync(STATE) ? readJson(STATE) : { 구: {} }; }
+// 비밀 키가 있을 때만 DB에 쓴다. 실패해도 파일은 남고, 앱은 이 컴퓨터의 막힌 결과를 함께 본다.
+async function upload(s) {
+  const done = await (await import("../데이터베이스/db.mjs")).saveStatus(s);
+  console.log(done ? `DB의 코스상태에 ${s.확인일} 결과를 넣음` : "비밀 키가 없어 DB에는 넣지 않음");
+  return done;
+}
 async function main([cmd, id, ...memo]) {
   const config = readJson(join(HERE, "설정.json")), courses = readJson(COURSES), state = loadState(), day = today();
   if (cmd === "확인") { // 팀원이 구청에 확인한 코스를 기록한다
@@ -354,14 +363,20 @@ async function main([cmd, id, ...memo]) {
     console.log(`${id}: 고시 표의 빈칸을 다녀도 된다는 뜻으로 읽는다`);
     return;
   }
+  if (cmd === "올리기") { // 구청에 접속하지 않고 마지막 결과만 DB에 넣는다
+    if (!await upload(readJson(join(OUT, "코스상태.json")))) throw new Error("데이터베이스/.env에 SUPABASE_SECRET_KEY가 없음");
+    return;
+  }
   if (cmd) { // 구 이름을 주면 그 구만 확인한다
     config.구 = config.구.filter(g => g.이름 === cmd);
     if (!config.구.length) throw new Error("모르는 명령: " + cmd);
   }
   const r = await daily({ config, courses, state, day });
   save(STATE, JSON.stringify(r.state, null, 2));
-  save(join(OUT, "코스상태.json"), JSON.stringify({ 확인일: day, 코스: r.results.map(({ id, 이름, 산, 추천, 이유 }) => ({ id, 이름, 산, 추천, 이유 })) }, null, 2));
+  const 오늘 = { 확인일: day, 코스: r.results.map(({ id, 이름, 산, 추천, 이유 }) => ({ id, 이름, 산, 추천, 이유 })) };
+  save(join(OUT, "코스상태.json"), JSON.stringify(오늘, null, 2));
   save(join(OUT, "오늘의통제.md"), report(r, config, day));
   console.log(`\n추천 가능 ${r.results.filter(x => x.추천).length}개 / 전체 ${r.results.length}개 → 결과/오늘의통제.md`);
+  try { await upload(오늘); } catch (e) { console.error("DB에 넣지 못함:", e.message, "→ node agent.mjs 올리기로 다시 넣는다"); process.exitCode = 1; }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main(process.argv.slice(2)).catch(e => { console.error("오류:", e.message); process.exitCode = 1; });

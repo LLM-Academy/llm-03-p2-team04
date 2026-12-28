@@ -10,22 +10,19 @@ import { pathToFileURL } from "node:url";
 import * as a from "../추천_에이전트/agent.mjs";
 import * as m from "../추천_에이전트/맞춤.mjs";
 import { readAnswer } from "../동행코치/answer.mjs";
-import { loadStories } from "./이야기.mjs";
+import { loadData } from "../데이터베이스/db.mjs";
 
 const file = p => new URL(encodeURI(p), import.meta.url);
 const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
 const STATIC = { "/": "index.html", "/coach.mjs": "../동행코치/coach.mjs", "/runner.mjs": "../동행코치/가상러너.mjs", "/place.mjs": "../동행코치/위치.mjs", "/height.mjs": "고도.mjs" };
 for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
 
-// 산 좌표는 팀의 산 목록에서 읽는다. 사용자의 위치는 쓰지 않는다.
-const MOUNTAINS = ["장산", "운봉산", "황령산", "일광산", "구봉산"];
-export const places = () => Object.fromEntries(a.parseCsv(readFileSync(file("../reseach/csv/2026-12-23-부산산목록.csv"), "utf8")).filter(r => MOUNTAINS.includes(r.산)).map(r => [r.산, { lat: +r.위도, lon: +r.경도 }]));
-
 // ---------- 날씨 (코드) ----------
 const cache = new Map();
 export async function weather(산, get = fetch) {
-  const p = places()[산];
-  if (!p) throw new Bad("모르는 산");
+  const { 산: places } = await loadData(); // 팀의 산 좌표만 쓴다. 사용자의 위치는 쓰지 않는다
+  if (!Object.hasOwn(places, 산 ?? "")) throw new Bad("모르는 산");
+  const p = places[산];
   const old = cache.get(산);
   if (old && Date.now() - old.at < 30 * 60e3) return old.data;
   const r = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,sunset&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=2`, { signal: AbortSignal.timeout(8000) });
@@ -45,10 +42,10 @@ const card = (r, segments) => {
   return { id: base, name: v.name, mountain: v.mountain, km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: a.round30(v.minutes), from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
     last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, checked: v.checked ?? null, control: v.control ?? null, reason: r.reason, by: r.by };
 };
-export async function recommend(body, { ask = a.askClaude, control = a.loadControl() } = {}) {
+export async function recommend(body, { ask = a.askClaude, control } = {}) {
   const i = a.cleanConditions(body.조건 ?? {}), q = a.nextQuestion(i);
   if (q) return { 질문: q, 조건: i };
-  const courses = a.loadCourses(), segments = m.loadSegments(), demo = body.시연 === true;
+  const data = await loadData(), courses = data.코스, segments = data.구간, demo = body.시연 === true;
   let record = null;
   if (body.기록) { // 사용자 쪽 값이라 모양을 다시 확인한다
     const b = body.기록;
@@ -56,11 +53,11 @@ export async function recommend(body, { ask = a.askClaude, control = a.loadContr
     record = { 코스: b.코스, 느낌: b.느낌, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40) }) };
     try { m.readRecord(record, segments); } catch (e) { throw new Bad(e.message); }
   }
-  const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control, record, wish: String(body.부탁 ?? "").slice(0, 300), ask });
+  const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control ?? data.통제, record, wish: String(body.부탁 ?? "").slice(0, 300), ask });
   return { 조건: i, 시연: demo, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
 }
 export const routes = {
-  "GET /api/data": () => { const s = m.loadSegments(); return { 이야기: loadStories(), 규칙: JSON.parse(readFileSync(file("규칙준비물.json"), "utf8")), 콘텐츠: JSON.parse(readFileSync(file("콘텐츠.json"), "utf8")), 코스: a.loadCourses().map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: s }; },
+  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
   "GET /api/weather": (_, q) => weather(q.get("산")),
   "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null); return { 조건: c, 질문: a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),
@@ -112,6 +109,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const phone = process.argv.includes("--폰"), port = +(process.env.PORT ?? 4173), key = phone ? randomBytes(9).toString("base64url") : null;
   const ips = Object.values(networkInterfaces()).flat().filter(n => n.family === "IPv4" && !n.internal).map(n => n.address), tls = phone ? tempCert(ips) : null, http = tls ? "https" : "http";
   app(key, tls).listen(port, phone ? "0.0.0.0" : "127.0.0.1", () => {
+    loadData().then(d => console.log("자료 읽은 곳:", d.읽은곳));
     console.log(`이 컴퓨터: ${http}://localhost:${port}/${key ? "?key=" + key : ""}`);
     if (phone) for (const ip of ips) console.log(`같은 와이파이의 휴대폰: ${http}://${ip}:${port}/?key=${key}`);
     if (phone) console.log(tls ? "인증서 경고가 나오면 이 컴퓨터의 주소가 맞는지 보고 계속 들어간다. 직접 만든 임시 인증서라서 나온다." : "openssl이 없어 http로 열었다. 휴대폰에서 위치 연습은 되지 않는다.");

@@ -1,6 +1,9 @@
-// 팀 CSV·JSON을 읽어 02_자료넣기.sql을 만든다. 비밀번호나 키를 쓰지 않는다. 사용법은 README.md
+// 팀 CSV·JSON을 읽어 02_자료넣기.sql과 05_자료더하기.sql을 만든다. 비밀번호나 키를 쓰지 않는다. 사용법은 README.md
 import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { parseCsv } from "../추천_에이전트/agent.mjs";
+import { loadStories, FILES } from "../앱/이야기.mjs";
+import { statusRows } from "./db.mjs";
 
 const read = p => readFileSync(new URL(encodeURI("../../" + p), import.meta.url), "utf8");
 const csv = p => parseCsv(read(p));
@@ -66,9 +69,7 @@ const 코스고시연결 = 에이전트.flatMap(c => c.구.flatMap(구 => (c.지
   코스id: c.id, 구군: 구, 고시구간id: s && (통제고시.find(n => n.구군 === 구 && n.구간 === s)?.고시구간id ?? die("고시 구간 없음: " + s)), 못이은곳: c.못이은곳 ?? (s ? null : "코스와 고시 구간을 아직 잇지 못함"),
   연결확인일: c.연결확인?.날짜, 연결확인자1: c.연결확인?.사람[0], 연결확인자2: c.연결확인?.사람[1], 구청확인일: c.사람확인?.날짜, 구청확인고시: c.사람확인?.고시?.[구], 구청답변: c.사람확인?.메모,
 })))).map((r, i) => ({ 연결id: "L" + String(i + 1).padStart(3, "0"), ...r }));
-const 오늘 = JSON.parse(read(F.상태)), 코스상태 = 오늘.코스.map(c => ({
-  코스id: c.id, 자동확인일: 오늘.확인일, 통제상태: c.추천 ? "확인일 기준 통제 안내 없음" : /통제 중/.test(c.이유) ? "통제 중" : "확인 필요", 추천가능: c.추천 === true, 이유: val(c.이유),
-}));
+const 코스상태 = statusRows(JSON.parse(read(F.상태)));
 
 // ---------- 이야기 · 규칙 · 주의 · 배지 ----------
 const 다른이름 = { 금정산: "금정산(고당봉)", "봉래산(영도)": "봉래산" };
@@ -92,11 +93,33 @@ const 산별주의 = [
 ].map(([산id, 코스id, 내용, 출처], i, all) => ({ 주의id: "W" + String(i + 1).padStart(2, "0"), 산id, 코스id, 내용, 순서: all.slice(0, i + 1).filter(x => x[0] === 산id).length, 출처, 확인일: "2026-12-28", 확인상태: "확인 필요", 검수자: null }));
 const 배지 = ["장산", "운봉산", "황령산", "일광산", "구봉산"].map(n => ({ 배지id: "B-" + ID[n], 종류: "산", 산id: ID[n], 이름: n + " 배지", 그림: "leesu/배지/완주배지_261228_V0.1.png", 받는조건: "다녀온 뒤 완주 버튼을 누름", 출처: "archive/기획안/부싼-기획안_261224_V0.1.md 05칸 [제안]", 확인일: "2026-12-28", 확인상태: "팀 제안", 검수자: null }));
 
+// ---------- 더한 표 4개 ----------
+const 알기 = JSON.parse(read("donghee/앱/콘텐츠.json")), 산길알기 = 알기.글.map((g, i) => ({ 글id: g.id, 순서: i + 1, 제목: g.제목, 한줄: g.한줄, 문단: g.문단, 표: g.표 ?? null, 출처목록: { json: g.출처 }, 정리일: 알기.정리일, 상태: 알기.상태 }));
+const 날짜 = p => { const d = p.match(/_(\d\d)(\d\d)(\d\d)_/) ?? die("파일 이름에 날짜가 없음: " + p); return `20${d[1]}-${d[2]}-${d[3]}`; };
+const 이야기대사 = Object.entries(loadStories()).map(([n, s]) => ({ 산id: ID[n], 내용: { json: s }, 원본파일: FILES[n], 정리일: 날짜(FILES[n]) }));
+const 선파일 = "hyeonjeong/앱용코스/코스선_261228_V0.1.geojson", 수정안 = JSON.parse(read("donghee/앱/코스선.json"));
+const 코스선 = [
+  ...JSON.parse(read(선파일)).features.map(({ properties: p, geometry: g }) => ({ 선id: idOf(p.코스명), 코스id: idOf(p.코스명), 이름: p.코스명, 선: { json: g.coordinates.map(([lon, lat]) => [lat, lon]) }, 구간: null, 상태: `${p.값상태}. 통제 ${p.통제}`, 주의: p.주의, 출처: 선파일 + " | " + p.출처, 확인일: 날짜(선파일) })),
+  { 선id: "HR-제안1", 코스id: null, 이름: 수정안.이름, 선: { json: 수정안.선 }, 구간: { json: 수정안.구간 }, 상태: 수정안.상태, 주의: "통제 확인 전", 출처: 수정안.출처, 확인일: 수정안.확인일 },
+];
+const 글자 = s => s.replace(/\[([^\]]+)\]\(https?:[^)]+\)/g, "$1").replace(/\*\*|`/g, "").trim() || null;
+const 데이터목록 = read("donghee/기획/데이터목록_261228_V0.1.md").split(/^## /m).filter(s => /^[2-6]\. /.test(s)).flatMap(s => s.split("\n").filter(l => /^\|/.test(l)).slice(2).map(l => {
+  const c = l.trim().split("|").slice(1, -1); if (c.length !== 6) die("데이터 목록의 칸 수가 다름: " + l);
+  const [자료, 진행도, 쓰는곳, 받는방법, 남은일, 근거] = c.map(글자);
+  return { 분야: s.split("\n")[0].replace(/^\d\. /, "").trim(), 자료, 진행도, 쓰는곳, 받는방법, 남은일, 근거, 링크: [...l.matchAll(/\]\((https?:[^)]+)\)/g)].map(x => x[1]) };
+})).map((r, i) => ({ 번호: i + 1, ...r }));
+export const more = { 산길알기, 이야기대사, 코스선, 데이터목록 };
+
 export const tables = { 산, 코스, 구간, 통제고시, 코스고시연결, 코스상태, 이야기, 규칙준비물, 산별주의, 배지 };
 
 // ---------- SQL 쓰기 ----------
-const q = v => v === null || v === undefined ? "null" : typeof v === "number" || typeof v === "boolean" ? String(v) : Array.isArray(v) ? `array[${v.map(q).join(",")}]::text[]` : `'${String(v).replace(/'/g, "''")}'`;
-const insert = (name, rows) => { const k = Object.keys(rows[0]); return `insert into ${name} (${k.join(", ")}) values\n${rows.map(r => `(${k.map(c => q(r[c])).join(", ")})`).join(",\n")}\non conflict do nothing;`; };
+const q = v => v === null || v === undefined ? "null" : typeof v === "number" || typeof v === "boolean" ? String(v) : v.json ? q(JSON.stringify(v.json)) + "::jsonb" : Array.isArray(v) ? `array[${v.map(q).join(",")}]::text[]` : `'${String(v).replace(/'/g, "''")}'`;
+const insert = (name, rows, end = "nothing") => { const k = Object.keys(rows[0]); return `insert into ${name} (${k.join(", ")}) values\n${rows.map(r => `(${k.map(c => q(r[c])).join(", ")})`).join(",\n")}\non conflict ${end === "nothing" ? "" : `(${k[0]}) `}do ${end === "nothing" ? end : "update set " + k.slice(1).map(c => `${c} = excluded.${c}`).join(", ")};`; };
 const sql = ["-- 자료옮기기.mjs가 만든 파일. 직접 고치지 않는다.", "-- 이미 있는 줄은 건드리지 않으므로 여러 번 실행해도 팀원이 고친 값이 남는다.", "begin;", ...Object.entries(tables).map(([n, r]) => insert(n, r)), "commit;", ""].join("\n\n");
-writeFileSync(new URL(encodeURI("02_자료넣기.sql"), import.meta.url), sql);
-console.log(Object.entries(tables).map(([n, r]) => `${n} ${r.length}줄`).join(" · "));
+const sql2 = ["-- 자료옮기기.mjs가 만든 파일. 직접 고치지 않는다. 04_표더하기.sql 다음에 실행한다.", "-- 산길알기 · 이야기대사 · 코스선은 팀 파일이 원본이라 새 값으로 바꾼다. 데이터목록은 DB에서 고치므로 이미 있는 줄을 건드리지 않는다.", "begin;",
+  ...Object.entries(more).map(([n, r]) => insert(n, r, n === "데이터목록" ? "nothing" : "update")), "commit;", ""].join("\n\n");
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  writeFileSync(new URL(encodeURI("02_자료넣기.sql"), import.meta.url), sql);
+  writeFileSync(new URL(encodeURI("05_자료더하기.sql"), import.meta.url), sql2);
+  console.log(Object.entries({ ...tables, ...more }).map(([n, r]) => `${n} ${r.length}줄`).join(" · "));
+}

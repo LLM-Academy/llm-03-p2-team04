@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { app, recommend, weather, places, tempCert } from "./server.mjs";
+import { app, recommend, weather, tempCert } from "./server.mjs";
+import { fromFiles } from "../데이터베이스/db.mjs";
 import { loadStories, WHO } from "./이야기.mjs";
 import { profile, vertical, heightAt } from "./고도.mjs";
 import { readFileSync } from "node:fs";
 import { loadSegments, variants } from "../추천_에이전트/맞춤.mjs";
 import { loadCourses, ACT } from "../추천_에이전트/agent.mjs";
 
+process.env.BUSSAN_DB = "끔"; // 시험은 인터넷을 쓰지 않는다
 const me = { experience: "first", run_km: 5, time_min: null }, off = async () => { throw new Error("멈춤"); };
 test("이야기 5편을 빠짐없이 읽는다", () => {
   const all = loadStories(); assert.equal(Object.keys(all).length, 5);
@@ -55,7 +57,7 @@ test("처음인 사람에게는 초급을 보여 준다", async () => {
 });
 test("빠진 조건은 되묻는다", async () => assert.match((await recommend({ 조건: { ...me, run_km: null } }, { ask: off })).질문, /몇 km/));
 test("날씨 값이 비면 지어내지 않고 실패한다", async () => {
-  assert.equal(Object.keys(places()).length, 5);
+  assert.equal(Object.keys(fromFiles().산).length, 5);
   const daily = { time: ["2026-12-28"], temperature_2m_min: [1], temperature_2m_max: [5], precipitation_probability_max: [null], wind_speed_10m_max: [2], sunset: ["2026-12-28T17:18"] };
   await assert.rejects(weather("장산", async () => ({ ok: true, json: async () => ({ daily }) }))); await assert.rejects(weather("한라산"));
 });
