@@ -1,0 +1,36 @@
+{
+  "구": {
+    "해운대구": {
+      "고시": [],
+      "오류": "2026-12-28 curl 실패 (28) curl: (28) Connection timed out after 8013 milliseconds"
+    },
+    "기장군": {
+      "고시": [],
+      "오류": "2026-12-28 curl 실패 (28) curl: (28) Connection timed out after 8000 milliseconds"
+    },
+    "동구": {
+      "고시": [],
+      "오류": "2026-12-28 curl 실패 (28) curl: (28) Connection timed out after 8013 milliseconds"
+    },
+    "서구": {
+      "고시": [],
+      "오류": "2026-12-28 curl 실패 (28) curl: (28) Connection timed out after 8006 milliseconds"
+    },
+    "연제구": {
+      "고시": [],
+      "오류": "2026-12-28 curl 실패 (28) curl: (28) Connection timed out after 8006 milliseconds"
+    },
+    "수영구": {
+      "고시": [],
+      "오류": "2026-12-28 curl 실패 (28) curl: (28) Connection timed out after 8000 milliseconds"
+    },
+    "남구": {
+      "고시": [],
+      "메모": "사람이 확인: 누리집이 자동 접근을 막음"
+    },
+    "부산진구": {
+      "고시": [],
+      "메모": "사람이 확인: 올해 고시를 찾지 못함"
+    }
+  }
+}
