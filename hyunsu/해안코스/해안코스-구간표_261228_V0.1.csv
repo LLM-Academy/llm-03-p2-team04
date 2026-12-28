@@ -1,0 +1,14 @@
+﻿코스ID,구간번호,시작지점,끝지점,시작_km,끝_km,길이_km,평균경사_퍼센트,노면,달리는방법,조심할점,값상태,출처,확인일
+A,1,올림픽교차로(벡스코역),동백역 부근,0,1.24,1.240,2,보행로(재질 미등록),달림,점 간격 150m 초과 4곳,추정,https://www.data.go.kr/data/15176270/fileData.do | https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+A,2,동백역 부근,해운대역 부근,1.24,2.3,1.060,3,보행로(재질 미등록),달림,점 간격 150m 초과 2곳(최대 664m),추정,https://www.data.go.kr/data/15176270/fileData.do | https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+A,3,해운대역 부근,미포,2.3,4.2,1.900,2,보행로·차도 옆 길(일부 아스팔트),달림,"해운대해변로 등 차도·교차로, 보행자",추정,https://www.data.go.kr/data/15176270/fileData.do | https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+A,4,미포,청사포,4.2,6.24,2.040,4,나무 데크 위주,천천히,"보행자 많음(가설), 젖은 데크, 자전거 금지 표시, 너울·강풍",추정,https://www.data.go.kr/data/15176270/fileData.do | https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+A,5,청사포,구덕포,6.24,7.33,1.090,2,나무 데크 위주,달림,"젖은 데크, 보행자, 너울·강풍",추정,https://www.data.go.kr/data/15176270/fileData.do | https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+A,6,구덕포,송정해수욕장 부근,7.33,8.5,1.170,2,"나무 데크, 끝부분 흙·오솔길",달림,"젖은 데크, 보행자",추정,https://www.data.go.kr/data/15176270/fileData.do | https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+A,7,송정해수욕장 부근,동부산관광단지 입구,8.5,9.931,1.431,1,아스팔트·마을길,달림,"차량과 겹침, 점 간격 150m 초과 5곳",추정,https://www.data.go.kr/data/15176270/fileData.do | https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+B,1,동생말(북쪽 끝),이기대 출렁다리,0,0.3,0.300,6,노면 확인 전,달림(노면 확인 전),출렁다리 개방·강풍 통제 확인,추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+B,2,이기대 출렁다리,음수대 지점,0.3,1.5,1.200,4,노면 확인 전(일부 자갈),천천히,"젖은 바위·계단(가설), 너울, 보행자",추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+B,3,음수대 지점,2.7km 지점,1.5,2.7,1.200,7,노면 확인 전,천천히,"급경사 지점 있음(계산값), 너울",추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+B,4,2.7km 지점,언덕 아래(3.4km),2.7,3.4,0.700,15,노면 확인 전,걷기,"급경사, 화장실·물 없음",추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+B,5,언덕 아래(3.4km),언덕 위(3.65km),3.4,3.65,0.250,36,노면 확인 전,걷기,가장 가파른 오르막,추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+B,6,언덕 위(3.65km),오륙도 해맞이공원,3.65,4.289,0.639,14,노면 확인 전,걷기,급한 내리막,추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28

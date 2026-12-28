@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>번개는 왜 길을 잘못 들었을까 · 일광산</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0b0e1a;color:#f4efe4;font-family:"Pretendard","Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;min-height:100vh;justify-content:center}
+  .wrap{width:min(100%,960px)}
+  .stage{position:relative;border-radius:18px;overflow:hidden;background:#141a33;aspect-ratio:16/9}
+  svg{width:100%;height:100%;display:block}
+
+  /* 배경 */
+  .bg{opacity:0;transition:opacity .9s}
+  .bg.on{opacity:1}
+  .morning{opacity:0;transition:opacity 1.6s}
+  .stage[data-morning="1"] .morning{opacity:1}
+
+  /* 인물: 위치는 바깥 g, 떠 있는 동작은 안쪽 g */
+  .actor{transition:transform 1s cubic-bezier(.4,0,.2,1),opacity .6s}
+  .actor.slow{transition:transform 4s linear,opacity 1.2s 3s}
+  .idle{animation:bob 2.4s ease-in-out infinite}
+  .talk .idle{animation:talk .42s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-5px)}}
+  @keyframes talk{50%{transform:translateY(-9px)}}
+  .flameSize{transition:transform .8s cubic-bezier(.3,1.5,.5,1)}
+  .flick{transform-origin:0 0;animation:flick .28s ease-in-out infinite alternate}
+  @keyframes flick{from{transform:scale(1,1) rotate(-2deg)}to{transform:scale(.95,1.07) rotate(2.5deg)}}
+  .shiver .flick{animation:shiver .09s linear infinite alternate}
+  @keyframes shiver{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+  .blink .flick{animation:blink .22s steps(2) infinite}
+  @keyframes blink{50%{opacity:.25}}
+
+  .fx{opacity:0;transition:opacity .6s}
+  .fx.on{opacity:1}
+  .wind path{stroke-dasharray:90 260;animation:wind 1.1s linear infinite}
+  @keyframes wind{from{stroke-dashoffset:350}to{stroke-dashoffset:0}}
+  .spark{animation:rise 2.6s ease-out infinite}
+  @keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-120px);opacity:0}}
+  .star{animation:tw 3s ease-in-out infinite}
+  @keyframes tw{50%{opacity:.2}}
+  .pop{transform-box:fill-box;transform-origin:center;transform:scale(.2);opacity:0;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .4s}
+  .pop.on{transform:scale(1);opacity:1}
+
+  /* 자막 */
+  .cap{position:absolute;left:4%;right:4%;bottom:4%;background:rgba(12,14,26,.88);border:2px solid #ffffff22;border-radius:14px;padding:12px 18px;min-height:74px;transition:opacity .3s,transform .3s}
+  .cap.hide{opacity:0;transform:translateY(10px)}
+  .who{font-size:clamp(11px,1.6vw,14px);font-weight:800;letter-spacing:.02em;margin-bottom:4px}
+  .line{font-size:clamp(13px,2.4vw,23px);line-height:1.45;word-break:keep-all}
+  .book{display:inline-block;background:#e9d9a8;color:#3b2f10;border-radius:6px;font-size:.6em;font-weight:800;padding:2px 7px;margin-right:8px;vertical-align:middle}
+  .choices{position:absolute;left:0;right:0;top:12%;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 10px}
+  .choices button{font:700 clamp(12px,1.9vw,17px) inherit;font-family:inherit;background:#fff;color:#1c2142;border:0;border-radius:999px;padding:10px 20px;cursor:pointer;animation:in .45s both}
+  .choices button:nth-child(2){animation-delay:.12s}
+  .choices button:nth-child(3){animation-delay:.24s}
+  .choices button.picked{background:#ffb02e}
+  @keyframes in{from{transform:translateY(14px);opacity:0}}
+  .title{position:absolute;left:0;right:0;top:5%;text-align:center;font-weight:900;font-size:clamp(14px,2.6vw,24px);text-shadow:0 2px 10px #000;pointer-events:none}
+
+  .bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .bar button{font:700 13px inherit;font-family:inherit;background:#232a4a;color:#f4efe4;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+  .bar button.cur{background:#ffb02e;color:#1c2142}
+  .note{font-size:12px;color:#9aa0bd;text-align:center;margin-top:8px;line-height:1.6}
+  .note a{color:#b9c4ff}
+  @media (prefers-reduced-motion:reduce){.idle,.flick,.wind path,.spark,.star{animation:none!important}}
+  .phases{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+  .phases div{border-radius:10px;padding:9px 6px;text-align:center;font-weight:800;font-size:clamp(11px,1.9vw,16px);background:#1b2140;color:#7d83a6;border:2px solid transparent}
+  .phases div small{display:block;font-weight:600;font-size:.72em;margin-top:2px}
+  .phases div.cur{background:var(--c);color:#101430;border-color:#fff}
+  .stage{border:5px solid var(--c,#5b8cff)}
+  .card{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--c);color:#101430;text-align:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .4s}
+  .card.on{opacity:1}
+  .card b{font-size:clamp(22px,5vw,46px);font-weight:900}
+  .card span{font-size:clamp(13px,2.2vw,20px);font-weight:700}
+
+  .zzz text{animation:rise 2.6s ease-out infinite}
+  .arm{transform-origin:-18px 8px;transform-box:view-box}
+  .flicking .arm{animation:flickarm .4s ease-in-out 3}
+  @keyframes flickarm{50%{transform:rotate(55deg)}}
+  .rain line{stroke-dasharray:14 18;animation:fall .5s linear infinite}
+  @keyframes fall{to{stroke-dashoffset:-64}}
+  .cloudmove{transition:transform 3s ease-out;transform:translateX(700px)}
+  .on .cloudmove{transform:translateX(0)}
+  .flameSize{transform-origin:0 0}
+  .choices button.tap{background:#ffd76a;font-size:clamp(13px,2.2vw,20px);animation:in .4s both, pulse 1.1s .5s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 9px #ffd76a44}}
+  @media (prefers-reduced-motion:reduce){.zzz text,.rain line,.choices button.tap{animation:none!important}}
+  .quest{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+  .quest div{border-radius:10px;padding:9px 8px;text-align:center;font-size:clamp(11px,1.6vw,14px);font-weight:800;background:#1b2140;color:#4f567c;line-height:1.4;transition:background .5s,transform .4s}
+  .quest div.open{background:#3a2f66;color:#fff}
+  .quest div.done{background:#7fe0a0;color:#101430;transform:scale(1.04)}
+  .role{font-weight:700;font-size:.82em;color:#101430;background:#f2b98a;border-radius:6px;padding:2px 7px;margin-left:8px}
+  .gloss{font-size:clamp(10px,1.5vw,14px);color:#b9d6ff;margin-top:5px;line-height:1.5;white-space:pre-wrap}
+  .gloss:empty{display:none}
+
+  .half{transition:transform 1.8s cubic-bezier(.3,1.3,.5,1)}
+  .stage[data-split="1"] #mtL{transform:translateX(-55px)}
+  .stage[data-split="1"] #mtR{transform:translateX(55px)}
+  .actor.fall{transition:transform 1.3s cubic-bezier(.5,0,.8,.6),opacity .4s}
+  .flash{animation:flash .9s ease-out}
+  @keyframes flash{0%,35%{opacity:0}45%{opacity:.95}60%{opacity:.2}70%{opacity:.8}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="phases" id="phases">
+  <div style="--c:#8fb4ff">① 트레킹 시작 전<small>예고편 · 궁금증</small></div>
+  <div style="--c:#7fe0a0">② 트레킹 후<small>해결 · 배지</small></div>
+</div>
+<div class="stage" id="stage">
+<div class="card" id="card"><b id="cardTitle"></b><span id="cardSub"></span></div>
+<svg viewBox="0 0 960 540" aria-hidden="true">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1230"/><stop offset="1" stop-color="#2b3466"/></linearGradient>
+    <linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7aa6d6"/><stop offset="1" stop-color="#ffe3b8"/></linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#day)"/>
+  <rect id="nightSky" width="960" height="540" fill="url(#night)" style="transition:opacity 1.4s"/>
+
+  <!-- 한 덩어리 산: 왼쪽 월음산, 오른쪽 일광산 -->
+  <g class="half" id="mtL"><path d="M20 440L250 170L360 230L482 165V440Z" fill="#3d5a66"/>
+    <text x="250" y="160" text-anchor="middle" font-size="22" font-weight="900" fill="#fff3c4" stroke="#1c2142" stroke-width="4" paint-order="stroke">월음산 쪽</text></g>
+  <g class="half" id="mtR"><path d="M478 165L600 230L710 170L940 440H478Z" fill="#4a6b52"/>
+    <text x="710" y="160" text-anchor="middle" font-size="22" font-weight="900" fill="#fff3c4" stroke="#1c2142" stroke-width="4" paint-order="stroke">일광산 쪽</text></g>
+  <path d="M0 420H960V540H0Z" fill="#5d5044"/>
+
+  <g class="fx" id="heaven"><g transform="translate(0 48)"><ellipse cx="480" cy="62" rx="170" ry="48" fill="#fff3c4" opacity=".9"/><path d="M448 52l10-26 14 18 10-26 10 26 14-18 10 26z" fill="#e2a520"/><text x="482" y="88" text-anchor="middle" font-size="18" font-weight="900" fill="#5a3d05">하늘나라</text></g></g>
+
+  <!-- 나 -->
+  <g class="actor" id="me" style="opacity:0"><g class="idle">
+    <ellipse cy="128" rx="46" ry="9" fill="#000" opacity=".25"/>
+    <path d="M-24 52L-30 118H-8L0 78L8 118H30L24 52Z" fill="#3b3f4f"/>
+    <path d="M-30 118h26v10h-30zM6 118h26l4 10H6z" fill="#fff"/>
+    <path d="M-30 2Q0-14 30 2L27 56H-27Z" fill="#f4c542"/>
+    <path d="M-28 8L-46 48M28 8L46 48" stroke="#f4c542" stroke-width="13" stroke-linecap="round"/>
+    <circle cy="-34" r="34" fill="#efc59c"/>
+    <path d="M-36-32Q-42-76 2-72Q42-70 36-32Q22-56-4-52Q-22-48-36-32Z" fill="#2f2320"/>
+    <circle cx="-11" cy="-30" r="4" fill="#2a2030"/><circle cx="12" cy="-30" r="4" fill="#2a2030"/>
+    <path d="M-6-15q7 5 14 0" stroke="#8a3b3b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <text y="-86" text-anchor="middle" font-size="22" font-weight="900" fill="#ffd76a" stroke="#141a33" stroke-width="4" paint-order="stroke">나</text>
+  </g></g>
+
+  <!-- 산들 -->
+  <g class="actor" id="sandl" style="opacity:0"><g class="idle">
+    <ellipse cy="128" rx="50" ry="9" fill="#000" opacity=".25"/>
+    <path d="M-26 50L-34 118H-10L0 76L10 118H34L26 50Z" fill="#1f2f6b"/>
+    <path d="M-34 118h26v10h-30zM8 118h26l4 10H8z" fill="#e8622c"/>
+    <path d="M-30 2Q0-14 30 2L27 54H-27Z" fill="#f2efe6"/>
+    <path d="M-28 8L-52 40M28 8L48 42" stroke="#f1c7a0" stroke-width="12" stroke-linecap="round"/>
+    <rect x="-72" y="30" width="30" height="38" rx="4" fill="#b5653a"/><path d="M-66 40h18M-66 50h18M-66 60h12" stroke="#fff3c4" stroke-width="2"/>
+    <circle cy="-34" r="36" fill="#f6d0a8"/>
+    <path d="M-42-28Q-52-86 0-80Q54-86 42-24Q34-52 12-56Q-8-40-32-44Q-38-38-42-28Z" fill="#3f8f4e"/>
+    <path d="M38-56Q74-66 66-22Q52-38 38-38Z" fill="#3f8f4e"/>
+    <circle cx="-12" cy="-28" r="4" fill="#2a2030"/><circle cx="14" cy="-28" r="4" fill="#2a2030"/>
+    <path d="M-7-14q8 7 16 0" stroke="#8a3b3b" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g></g>
+
+  <!-- 금옥 -->
+  <g class="actor" id="geum" style="opacity:0"><g class="idle">
+    <ellipse cy="128" rx="46" ry="9" fill="#000" opacity=".25"/>
+    <path d="M-22 20Q0 8 22 20L48 122H-48Z" fill="#d9567a"/>
+    <path d="M-28 4Q0-12 28 4L24 40H-24Z" fill="#ffe9a8"/><path d="M-2 14L-14 74M4 14L8 62" stroke="#c0392b" stroke-width="6"/>
+    <circle cy="-32" r="32" fill="#f6d0a8"/>
+    <path d="M-34-30Q-38-72 0-70T34-30Q18-54 0-52T-34-30Z" fill="#241a22"/><circle cy="-70" r="14" fill="#241a22"/><path d="M-16-70h32" stroke="#e2a520" stroke-width="5"/>
+    <circle cx="-11" cy="-28" r="4" fill="#2a2030"/><circle cx="11" cy="-28" r="4" fill="#2a2030"/>
+    <path d="M-6-14q6 5 12 0" stroke="#8a3b3b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <text y="-96" text-anchor="middle" font-size="19" font-weight="900" fill="#ffb3c7" stroke="#141a33" stroke-width="4" paint-order="stroke">금옥</text>
+  </g></g>
+
+  <!-- 총각 -->
+  <g class="actor" id="lad" style="opacity:0"><g class="idle">
+    <ellipse cy="128" rx="46" ry="9" fill="#000" opacity=".25"/>
+    <path d="M-24 52L-28 118H-8L0 78L8 118H28L24 52Z" fill="#e8e0cc"/>
+    <path d="M-32 2Q0-14 32 2L28 58H-28Z" fill="#7a8f5a"/>
+    <path d="M-30 8L-48 48M30 8L48 48" stroke="#7a8f5a" stroke-width="14" stroke-linecap="round"/>
+    <circle cy="-34" r="34" fill="#dfae80"/>
+    <path d="M-34-36Q-36-72 0-70T34-36Q0-52-34-36Z" fill="#241a22"/><path d="M-34-42h68" stroke="#c0392b" stroke-width="7"/>
+    <circle cx="-11" cy="-28" r="4" fill="#2a2030"/><circle cx="11" cy="-28" r="4" fill="#2a2030"/>
+    <path d="M-7-14q7 6 14 0" stroke="#8a3b3b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <text y="-86" text-anchor="middle" font-size="19" font-weight="900" fill="#d5f0b0" stroke="#141a33" stroke-width="4" paint-order="stroke">총각</text>
+  </g></g>
+
+  <!-- 용왕 -->
+  <g class="actor" id="dragon" style="opacity:0"><g class="idle">
+    <path d="M-80 70Q-40 50 0 70T80 70Q60 100 0 96T-80 70Z" fill="#7cc6f2" opacity=".9"/>
+    <path d="M-36-4Q0-20 36-4L50 76H-50Z" fill="#1f6f9a"/>
+    <path d="M30 6L84 22" stroke="#1f6f9a" stroke-width="20" stroke-linecap="round"/><circle cx="92" cy="24" r="14" fill="#efc59c"/>
+    <circle cy="-36" r="34" fill="#efc59c"/>
+    <path d="M-30-60l8-28 12 18 10-24 10 24 12-18 8 28z" fill="#e2a520"/>
+    <path d="M-10-20Q-40-10-52 14M10-20Q40-10 52 14M-12-12Q0 34 12-12" stroke="#dff3ff" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="-12" cy="-38" r="4" fill="#2a2030"/><circle cx="12" cy="-38" r="4" fill="#2a2030"/>
+    <text y="-100" text-anchor="middle" font-size="19" font-weight="900" fill="#9fd4ff" stroke="#141a33" stroke-width="4" paint-order="stroke">용왕</text>
+  </g></g>
+
+  <!-- 꼬마 번개 -->
+  <g class="actor" id="bolt" style="opacity:0"><g class="idle">
+    <path d="M10-80L-42 12H-8L-28 92L46-14H10L40-80Z" fill="#ffd23f" stroke="#e08a00" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="-4" cy="-20" r="5" fill="#2a2030"/><circle cx="18" cy="-24" r="5" fill="#2a2030"/>
+    <path d="M0-2q9-8 18-4" stroke="#8a3b3b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g class="fx" id="tear" fill="#7cc6f2"><path d="M-10-12q8 14 0 18q-8-4 0-18zM28-18q8 14 0 18q-8-4 0-18z"/></g>
+    <g class="fx" id="hand" transform="translate(28 -54) rotate(20)" fill="#3fa9f5" stroke="#fff" stroke-width="2"><ellipse rx="13" ry="15"/><path d="M-12-8l-6-14 7-2 5 13zM-4-13l-1-17h8v17zM6-13l5-15 7 3-6 15zM12 2l14-6 3 7-14 6z"/></g>
+  </g></g>
+
+  <g class="fx" id="slip"><g transform="translate(480 125) rotate(-3)">
+    <rect x="-135" y="-42" width="270" height="92" rx="8" fill="#fffaf0" stroke="#b5653a" stroke-width="4"/>
+    <text y="-14" text-anchor="middle" font-size="16" font-weight="800" fill="#8a5a3a">꼬마 번개의 심부름 쪽지</text>
+    <text y="28" text-anchor="middle" font-size="32" font-weight="900" fill="#c0392b">가는 곳 : 월음산</text>
+  </g></g>
+
+  <g class="fx" id="note"><g transform="translate(480 150)">
+    <rect x="-270" y="-62" width="540" height="140" rx="12" fill="#fffaf0" stroke="#b5653a" stroke-width="5"/>
+    <text y="-34" text-anchor="middle" font-size="18" font-weight="900" fill="#8a5a3a">산들의 수첩</text>
+    <text id="note1" y="4" text-anchor="middle" font-size="21" font-weight="800" fill="#1c2142"></text>
+    <text id="note2" y="46" text-anchor="middle" font-size="21" font-weight="800" fill="#1c2142"></text>
+  </g></g>
+
+  <g class="pop" id="badge"><g transform="translate(480 185)">
+    <circle r="90" fill="#ffd23f" stroke="#fff3c4" stroke-width="10"/><circle r="68" fill="#1f2f6b"/>
+    <path d="M-56 26L-24-22L-8 2V26ZM56 26L24-22L8 2V26Z" fill="#5fbf6e"/>
+    <path d="M6-52L-14-12H0L-8 24L18-22H4L18-52Z" fill="#ffd23f"/>
+    <text y="56" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">일광산</text>
+  </g></g>
+  <rect id="flash" width="960" height="540" fill="#fffbe0" opacity="0" style="pointer-events:none"/>
+</svg>
+<div class="title" id="title"></div>
+<div class="choices" id="choices"></div>
+<div class="cap" id="cap" aria-live="polite"><div class="who" id="who"></div><div class="line" id="line"></div><div class="gloss" id="gloss"></div></div>
+</div>
+<div class="quest" id="quest"><div></div><div></div><div></div></div>
+<div class="bar" id="bar"><button id="play">⏸ 멈춤</button><button id="prev">◀ 앞</button><button id="next">다음 ▶</button></div>
+<p class="note">선택지와 노란 버튼은 직접 눌러야 이어집니다. 아래 번호 · 앞 · 다음 버튼은 시연용입니다.<br>📖 표시는 전해지는 이야기의 요약, 꼬마 번개 · 쪽지 · 손자국 · 수첩과 대사는 창작입니다.<br>출처: <a href="https://busan.grandculture.net/Contents/Contents?contents_id=GC04206402">부산역사문화대전 「일광산 월명사」</a> (2026-12-24 확인)</p>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const NAMES = {s:['산들','#7fd48c'], b:['산들','#7fd48c'], f:['꼬마 번개','#ffd23f','하늘에서 벼락 심부름을 하는 창작 친구'], g:['금옥','#ffb3c7','옥황상제의 딸'], j:['옥황상제','#ffe08a','하늘나라의 임금'], y:['용왕','#9fd4ff','물과 비를 다스린다는 용의 임금'], m:['나','#ffd76a'], t:['나 (속으로)','#ffd76a'], n:['','#c9cde6']};
+const ACT = ['me','sandl','geum','lad','dragon','bolt'];
+const OFF = [-200,280,0];
+const set = o => Object.assign({night:0, split:0, fx:[], me:OFF, sandl:OFF, geum:OFF, lad:OFF, dragon:OFF, bolt:OFF}, o);
+const S = [
+ {part:'트레킹 시작 전', name:'울고 있는 번개',
+  set:set({me:[860,290], sandl:[680,290], bolt:[360,290], fx:['tear'], split:1}),
+  steps:[
+   ['s','내 수첩에 구멍 난 이야기가 하나 있어. “일광산은 원래 옆 산과 한 덩어리였는데 둘로 갈라졌다.” 왜 갈라졌는지가 비어 있어.',{fx:['note','tear'], n1:'산이 둘로 갈라졌다.', n2:'까닭 : (           )'}],
+   ['f','흑… 그거 내가 그랬어. 내가 벼락을 잘못 떨어뜨렸어.',{fx:['tear'], q:[0,1]}],
+   ['m','산들, 번개가 산을 가를 수도 있어?'],
+   ['s','옛이야기 속에서는. 그런데 잘못 떨어뜨렸다는 게 마음에 걸려. 번개야, 처음부터 말해 줄래?'],
+   ['b','하늘나라 임금인 옥황상제에게 금옥이라는 딸이 있었대. 꽃밭을 자꾸 망가뜨렸고, 산에 사는 총각을 좋아했고.',{split:0, night:0, fx:['heaven'], geum:[330,290], lad:[650,290], bolt:OFF, me:OFF, sandl:OFF}],
+   ['b','상제는 금옥을 일광산 쪽으로 귀양 보냈어. 반성하라고 보냈는데, 총각이 사는 곳이었지.',{fx:[], geum:[580,290], lad:[720,290]}],
+   ['b','소용이 없자 이번에는 월음산 쪽으로 옮겼대.',{geum:[240,290]}],
+   ['s','그때는 한 덩어리 산의 이쪽과 저쪽이었어. 걸어서 넘어갈 수 있었던 거지.'],
+   ['b','금옥은 밤마다 몰래 산을 넘어 총각을 만났대.',{night:1, geum:[430,290], lad:[560,290]}],
+   ['b','상제는 크게 화가 났어. 그리고 벼락을 내리라고 명령했대.',{fx:['heaven'], bolt:[480,200], q:[0,1]}],
+   ['j','금옥이 있는 월음산에 벼락을 내려라!']
+  ]},
+ {part:'트레킹 시작 전', name:'월음산이라 적힌 쪽지',
+  set:set({me:[860,290], sandl:[660,290], bolt:[360,290], fx:['tear'], split:1}),
+  steps:[
+   ['s','번개야, 손에 쥔 그 종이는 뭐야?'],
+   ['f','그날 받은 심부름 쪽지야. 나는 이대로 가려고 했어.',{fx:['tear','slip']}],
+   ['s','“가는 곳, 월음산.” 그런데 네가 떨어진 곳은 일광산 쪽이었잖아.',{fx:['slip'], q:[0,1]}],
+   ['f','그러니까 내가 길치인 거야. 반대쪽으로 떨어졌잖아.',{fx:['tear']}],
+   ['s','잠깐 뒤돌아 봐. 등에 이건… 손자국이야. 아직 젖어 있어.',{fx:['hand'], q:[1,1], sandl:[520,290]}],
+   ['f','손자국? 떨어지던 중에 누가 등을 확 민 것 같긴 했어. 앞만 보느라 얼굴은 못 봤어.'],
+   ['m','그럼 번개가 길을 잘못 든 게 아닐 수도 있잖아.'],
+   ['s','그럴지도. 누가 밀었는지 알면 수첩의 구멍도 이어질 거야. 네 생각은 누구야?',{q:[2,1]}],
+   {pick:[
+     ['금옥이 직접 밀었어.',[['s','자기가 있는 쪽이었으니까. 적어 둘게.',{guess:'금옥'}]]],
+     ['총각이 밀었어.',[['s','금옥을 지키려고 자기 쪽으로? 적어 둘게.',{guess:'총각'}]]],
+     ['상제가 마음을 바꿨어.',[['s','화를 내고도 딸은 딸이니까? 적어 둘게.',{guess:'상제'}]]]
+   ]},
+   ['s','손의 주인은 다녀와서 확인하자. 산에서는 휴대폰을 넣어 두고, 발밑을 보면서 천천히.']
+  ],
+  gate:'✅ 트레킹을 마쳤어요'},
+ {part:'트레킹 후', name:'젖은 손의 주인',
+  set:set({me:[860,290], sandl:[660,290], bolt:[360,290], fx:['hand'], split:1}),
+  steps:[
+   ['s','잘 다녀왔어. 손자국부터 다시 보자. 아직도 마르지 않았어.'],
+   ['m','계속 젖어 있다면… 물을 다루는 누군가 아닐까?'],
+   ['s','맞아. 상제의 명을 받아 벼락을 내려보낸 분이 따로 있었대.'],
+   ['b','명을 받은 건 비와 물을 다스리는 용왕이었어.',{split:0, night:1, fx:['hand'], me:OFF, sandl:OFF, dragon:[150,250], bolt:[260,190], geum:[250,300], lad:[720,300]}],
+   ['b','용왕은 금옥이 가여웠대. 벼락이 월음산에 떨어지면 금옥이 크게 다칠 테니까.'],
+   ['y','명을 어길 수는 없다. 하지만 떨어지는 자리는…',{dragon:[190,230]}],
+   ['b','그래서 벼락을 월음산이 아니라 일광산 쪽으로 돌렸대.',{dragon:[330,210], bolt:[490,180], q:[2,2]}],
+   ['n','콰광! 한 덩어리였던 산이 둘로 갈라졌다.',{bolt:[500,330], fall:1, flash:1, split:1}],
+   ['s','{recall}'],
+   ['m','그럼 번개는 길을 잃은 게 아니었네?'],
+   ['s','응. 쪽지대로 가다가, 금옥을 살리려는 손에 밀린 거야.',{night:0, me:[860,290], sandl:[660,290], geum:OFF, lad:OFF, dragon:OFF, bolt:[360,290], fx:['hand'], split:1, q:[1,2]}],
+   ['f','내가… 길치가 아니었어? 나 때문에 누가 산 거야?',{fx:['tear','hand']}],
+   ['s','그래. 그러니까 이제 그만 울어도 돼.',{fx:[], q:[0,2]}]
+  ]},
+ {part:'트레킹 후', name:'수첩에 잇기',
+  set:set({me:[860,290], sandl:[640,290], bolt:[340,290], split:1}),
+  steps:[
+   ['s','일광산에 있는 절 월명사에서는 지금도 용왕제를 지낸대. 이 벼락 이야기에서 비롯됐다고 전해져.',{book:1}],
+   ['s','이제 빈칸을 채우자. “용왕이 금옥을 가엾게 여겨 벼락을 돌렸다.” 여기에 구멍이 나 있었구나.',{fx:['note'], n1:'산이 둘로 갈라졌다.', n2:'까닭 : 용왕이 금옥을 살리려 벼락을 돌렸다'}],
+   ['m','산들, 그럼 일광산 쪽에 있던 총각은 어떻게 됐어?'],
+   ['s','그건 전해지는 말이 없어. 금옥과 다시 만났는지도. 지어내지 말고 구멍으로 남겨 두자.',{fx:['note'], n1:'까닭 : 용왕이 벼락을 돌렸다 (이었음)', n2:'그 뒤 금옥과 총각 : (전해지는 말 없음)'}],
+   ['f','나는 그 뒤로 떨어질 때마다 아래를 먼저 봐.',{fx:[]}],
+   ['s','진짜 벼락은 누가 돌려주지 않아. 하늘이 흐리거나 천둥 예보가 있으면 산에 가지 말자.'],
+   ['t','갈라진 산을 다시 보면, 누군가를 살리려던 손이 생각날 것 같다.'],
+   ['n','일광산 배지 획득',{fx:['badge']}]
+  ]}
+];
+const RECALL = {'금옥':'너는 금옥이라고 했지. 금옥 때문에 밀린 건 맞았어. 손의 주인은 따로 있었네.', '총각':'너는 총각이라고 했지. 지키려는 마음은 맞았는데, 지킨 분은 용왕이었어.', '상제':'너는 상제가 마음을 바꿨다고 했지. 마음이 흔들린 건 명령한 분이 아니라 명령받은 분이었어.'};
+const PHASES = [
+  ['트레킹 시작 전','#8fb4ff','① 트레킹 시작 전','산들과 함께 번개의 사연을 들어요'],
+  ['트레킹 후','#7fe0a0','② 트레킹 후','젖은 손의 주인을 찾아요']
+];
+const GLOSS = [['귀양','벌로 정해진 곳에 가서 살게 하는 것'],['월명사','일광산에 있는 절'],['용왕제','용왕에게 올리는 제사'],['가여','불쌍하고 마음이 아프다는 말'],['가엾','불쌍하고 마음이 아프다는 말'],['명을','시킨 일, 명령']];
+const QUEST = [['번개가 정말 잘못 떨어진 걸까?','길을 잃은 게 아니었다'],['등의 젖은 손자국은 누구 것일까?','용왕이 벼락을 돌렸다'],['산은 왜 갈라졌을까?','벼락이 일광산 쪽에 떨어졌다']];
+const QSTART = [[0,0,0],[1,0,0],[1,1,1],[2,2,2]];
+const FX = ['heaven','tear','hand','slip','note','badge'];
+let scene=0, step=0, playing=true, timer=null, typer=null, cardTimer=null, phase=-1, queue=[], myGuess='금옥';
+
+function setQuest(i,state){ const d=$('quest').children[i]; d.className=['','open','done'][state]; d.textContent = state===2?'✅ '+QUEST[i][1]:state===1?'❓ '+QUEST[i][0]:'· · ·'; }
+function apply(c){
+  if(!c) return;
+  if(c.q) setQuest(c.q[0], c.q[1]);
+  if(c.guess) myGuess = c.guess;
+  if('night' in c) $('nightSky').style.opacity = c.night;
+  if('split' in c) $('stage').dataset.split = c.split;
+  if('n1' in c){ $('note1').textContent = c.n1; $('note2').textContent = c.n2; }
+  $('bolt').classList.toggle('fall', !!c.fall);
+  for(const id of ACT){
+    if(!c[id]) continue;
+    const [x,y,v=1] = c[id];
+    if(v) $(id).style.transform = `translate(${x}px,${y}px)`;
+    $(id).style.opacity = v;
+  }
+  if(c.flash){ const f=$('flash'); f.classList.remove('flash'); void f.getBoundingClientRect(); f.classList.add('flash'); }
+  if(c.fx) FX.forEach(f=>$(f).classList.toggle('on', c.fx.includes(f)));
+}
+function talking(who){
+  const map = {s:'sandl', b:'sandl', m:'me', t:'me', f:'bolt', g:'geum', y:'dragon'};
+  ACT.forEach(id=>$(id).classList.toggle('talk', map[who]===id));
+}
+function say(who,text,isBook){
+  clearInterval(typer);
+  const [name,color,role] = NAMES[who];
+  $('who').textContent = name; $('who').style.color = color;
+  if(role) $('who').insertAdjacentHTML('beforeend', `<span class="role">${role}</span>`);
+  $('gloss').textContent = [...new Set(GLOSS.filter(([w])=>text.includes(w)).map(([w,m])=>`📘 ${w.startsWith('가')?'가엾다':w==='명을'?'명':w}: ${m}`))].join('   ');
+  const line=$('line'); line.textContent='';
+  if(who==='b'||isBook) line.insertAdjacentHTML('beforeend','<span class="book">📖 전해지는 이야기</span>');
+  const t=document.createTextNode(''); line.append(t);
+  $('cap').classList.remove('hide');
+  let i=0; const speed=38;
+  typer=setInterval(()=>{ t.data=text.slice(0,++i); if(i>=text.length){clearInterval(typer); talking(null);} }, speed);
+  talking(who);
+  return text.length*speed+1800;
+}
+function later(ms,fn){ clearTimeout(timer); if(playing) timer=setTimeout(fn,ms); }
+function setPhase(part){
+  const n=PHASES.findIndex(p=>p[0]===part);
+  if(n===phase) return 0;
+  phase=n;
+  const [,color,title,sub]=PHASES[n];
+  document.querySelector('.wrap').style.setProperty('--c',color);
+  [...$('phases').children].forEach((d,i)=>d.classList.toggle('cur',i===n));
+  $('cardTitle').textContent=title; $('cardSub').textContent=sub;
+  $('card').classList.add('on');
+  clearTimeout(cardTimer); cardTimer=setTimeout(()=>$('card').classList.remove('on'),2600);
+  return 2600;
+}
+function loadScene(i){
+  clearTimeout(timer); clearInterval(typer);
+  scene=(i+S.length)%S.length; step=0; queue=[];
+  $('choices').innerHTML='';
+  QSTART[scene].forEach((st,n)=>setQuest(n,st));
+  apply(S[scene].set);
+  $('title').textContent=`${S[scene].part} · ${S[scene].name}`;
+  const wait=setPhase(S[scene].part);
+  [...document.querySelectorAll('.num')].forEach((b,n)=>b.classList.toggle('cur',n===scene));
+  $('cap').classList.add('hide');
+  timer=setTimeout(()=>{ if(playing) run(); }, 900+wait);
+}
+function waiting(){ return $('choices').children.length>0; }
+function button(label,cls,onclick){
+  const b=document.createElement('button');
+  b.textContent=label; if(cls) b.className=cls;
+  b.onclick=()=>{ playing=true; $('play').textContent='⏸ 멈춤'; onclick(); };
+  $('choices').append(b);
+}
+function run(){
+  clearTimeout(timer);
+  $('choices').innerHTML='';
+  const sc=S[scene];
+  const item = queue.length ? queue.shift() : sc.steps[step++];
+  if(!item){
+    if(sc.gate) return button(sc.gate,'tap',()=>loadScene(scene+1));
+    if(scene<S.length-1) return loadScene(scene+1);
+    playing=false; $('play').textContent='↻ 처음부터'; return;
+  }
+  if(item.pick){ talking(null); return item.pick.forEach(([label,steps])=>button('▶ '+label,'',()=>{ queue=[['m',label],...steps]; run(); })); }
+  const [who,text,change]=item;
+  apply(change);
+  later(say(who, text==='{recall}'?RECALL[myGuess]:text, change&&change.book), run);
+}
+S.forEach((s,n)=>{ const b=document.createElement('button'); b.className='num'; b.textContent=n+1; b.title=s.name; b.onclick=()=>{playing=true;$('play').textContent='⏸ 멈춤';loadScene(n)}; $('bar').append(b); });
+$('prev').onclick=()=>loadScene(scene-1);
+$('next').onclick=()=>loadScene(scene+1);
+$('play').onclick=()=>{
+  if($('play').textContent.startsWith('↻')){ playing=true; $('play').textContent='⏸ 멈춤'; return loadScene(0); }
+  playing=!playing;
+  $('play').textContent=playing?'⏸ 멈춤':'▶ 재생';
+  if(!playing) return clearTimeout(timer);
+  if(!waiting()) run();
+};
+loadScene((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
