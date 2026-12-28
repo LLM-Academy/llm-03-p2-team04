@@ -93,3 +93,11 @@ test("위험한 말은 AI를 부르지 않고 코드가 잡는다", async () => 
   assert.equal((await readAnswer("응", async () => { throw new Error("멈춤"); })).kind, "unclear", "AI가 멈추면 괜찮다고 보지 않는다");
   assert.equal((await readAnswer("응", async () => ({ kind: "아무거나" }))).kind, "unclear");
 });
+
+test("기록에는 심박 숫자 대신 힘든 구간만 남는다", () => {
+  const c = make("일광산 2번"), leg = (구간, hr) => ({ 구간, 방향: "가기", 초: 600, 심박합: hr * 600, 심박초: 600, known: true });
+  c.stats = { a: leg(1, 130), b: leg(2, 175) }; const r = c.record("일광산 2번", "힘듦", { run_km: 5 });
+  assert.doesNotMatch(JSON.stringify(r), /심박|175/); assert.deepEqual(r.힘든구간, { 구간: 2, 방향: "가기" });
+  assert.deepEqual(m.readRecord(r, m.loadSegments()).hard, { no: 2, way: "갈 때" });
+  c.stats = { a: leg(1, 150), b: leg(2, 152) }; assert.equal(c.record("일광산 2번", "적당", { run_km: 5 }).힘든구간, null);
+});

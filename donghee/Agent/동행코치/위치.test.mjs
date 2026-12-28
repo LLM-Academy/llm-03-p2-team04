@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Coach, makeLegs, project } from "./coach.mjs";
 import { toLine, Tracker, Recorder, startAt, flat } from "./위치.mjs";
-const C = JSON.parse(readFileSync(new URL("../앱/코스선.json", import.meta.url), "utf8"));
+const C = JSON.parse(readFileSync(new URL("../../앱/코스선.json", import.meta.url), "utf8"));
 const n = C.되돌아올구간, legs = makeLegs(C.구간, n, true), until = legs.at(-1).to / 2, { to, line } = toLine(C.선, true, until);
 const from = q => [C.선[0][0] + q.y / 111320, C.선[0][1] + q.x / (111320 * Math.cos(C.선[0][0] * Math.PI / 180))];
 const at = s => { const i = Math.max(1, line.findIndex(q => q.s >= s)), a = line[i - 1], b = line[i], k = (s - a.s) / (b.s - a.s || 1); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; };

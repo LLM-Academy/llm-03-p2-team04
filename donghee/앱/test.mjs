@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { app, recommend, weather, tempCert } from "./server.mjs";
+import { app, recommend, weather, tempCert, limiter } from "./server.mjs";
 import { fromFiles } from "../데이터베이스/db.mjs";
 import { loadStories, WHO } from "./이야기.mjs";
 import { profile, vertical, heightAt } from "./고도.mjs";
 import { readFileSync } from "node:fs";
-import { loadSegments, variants } from "../추천_에이전트/맞춤.mjs";
-import { loadCourses, ACT } from "../추천_에이전트/agent.mjs";
+import { loadSegments, variants } from "../Agent/추천_에이전트/맞춤.mjs";
+import { loadCourses, ACT } from "../Agent/추천_에이전트/agent.mjs";
 
 process.env.BUSSAN_DB = "끔"; // 시험은 인터넷을 쓰지 않는다
 const me = { experience: "first", run_km: 5, time_min: null }, off = async () => { throw new Error("멈춤"); };
@@ -80,4 +80,16 @@ test("휴대폰용 임시 인증서로 https가 열린다", async t => {
     const r = await new Promise((ok, no) => get({ host: "127.0.0.1", port: s.address().port, path: "/?key=abc", ca: tls.cert }, x => { x.resume(); ok(x); }).on("error", no));
     assert.equal(r.statusCode, 302); assert.match(r.headers["set-cookie"][0], /Secure/);
   } finally { s.closeAllConnections(); s.close(); }
+});
+test("배포: 정한 주소만 열고, 많이 부르면 막는다", async () => {
+  const { request } = await import("node:http"), s = app(null, null, { hosts: ["bussan.test"], limit: limiter({ perPerson: 1, perDay: 9 }) }).listen(0, "127.0.0.1"); await new Promise(r => s.once("listening", r));
+  const call = (path, host, body, from = "9.9.9.9") => new Promise((ok, no) => { const q = request({ port: s.address().port, host: "127.0.0.1", path, method: body ? "POST" : "GET", headers: { host, "x-forwarded-for": "1.1.1.1, " + from, ...(body && { "content-type": "application/json" }) } }, r => { r.resume(); ok(r.statusCode); }).on("error", no); q.end(body); });
+  try {
+    assert.equal(await call("/", "bussan.test"), 200); assert.equal(await call("/", "evil.test"), 403); assert.equal(await call("/", "localhost"), 403); assert.equal(await call("/healthz", "x"), 200);
+    const ask = '{"조건":{}}'; assert.equal(await call("/api/recommend", "bussan.test", ask), 200); assert.equal(await call("/api/recommend", "bussan.test", ask), 429); assert.equal(await call("/api/recommend", "bussan.test", ask, "8.8.8.8"), 200, "다른 사람은 막지 않는다");
+  } finally { s.closeAllConnections(); s.close(); }
+});
+test("하루 횟수는 날이 바뀌면 다시 센다", () => {
+  let t = Date.parse("2026-12-29T10:00:00+09:00"); const l = limiter({ perPerson: 2, perDay: 3, now: () => t });
+  assert.deepEqual([l("a"), l("a")], [null, null]); assert.match(l("a"), /10분/); assert.equal(l("b"), null); assert.match(l("c"), /내일/); t += 864e5; assert.equal(l("a"), null);
 });

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tables, more } from "./자료옮기기.mjs";
-import { loadData, fromFiles, strict, saveStatus, parseEnv } from "./db.mjs";
+import { loadData, loadRests, fromFiles, strict, saveStatus, parseEnv } from "./db.mjs";
 
 const plain = x => JSON.parse(JSON.stringify(x)), by = l => [...l].sort((x, y) => x.id < y.id ? -1 : 1);
 // Supabase인 척하는 가짜. 넣을 자료를 그대로 돌려준다.
@@ -36,3 +36,13 @@ test("데이터 목록 46개를 빠짐없이 옮긴다", () => {
   const n = p => more.데이터목록.filter(r => r.진행도 === p).length; assert.deepEqual([more.데이터목록.length, n("확보 완료"), n("요청 중"), n("확보 전")], [46, 25, 0, 21]);
 });
 test(".env의 빈 키는 빈칸으로 읽는다", () => assert.deepEqual(parseEnv("SUPABASE_URL=https://a\r\nSUPABASE_PUBLISHABLE_KEY=\r\nSUPABASE_SECRET_KEY=\"b\"\n"), { SUPABASE_URL: "https://a", SUPABASE_PUBLISHABLE_KEY: "", SUPABASE_SECRET_KEY: "b" }));
+
+test("산별 주의는 검수한 줄만 나온다", async () => {
+  assert.deepEqual((await loadData({ get: fake, set, fresh: true })).주의, []);
+  const get = async u => ({ ok: true, json: async () => rows(table(u)).map(r => table(u) === "산별주의" ? { ...r, 검수자: "팀원" } : r) }), d = await loadData({ get, set, fresh: true });
+  assert.equal(d.주의.length, 6); assert.equal(d.주의[1].코스, "너덜겅 탐방로"); assert.equal(d.주의[0].코스, null);
+});
+test("쉬어 갈 곳 23곳은 코스 표의 이름과 맞고 확인할 것을 알린다", () => {
+  const l = loadRests(), names = new Set(fromFiles().코스.map(c => c.id)); assert.equal(l.length, 23);
+  for (const r of l) { assert.ok(names.has(r.코스), r.코스); assert.ok(Number.isFinite(r.km) && Number.isFinite(r.떨어짐_m)); assert.match(r.확인할것, /^지금도 있는지/); }
+});

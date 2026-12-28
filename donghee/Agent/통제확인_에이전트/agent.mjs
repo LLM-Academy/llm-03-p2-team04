@@ -2,9 +2,9 @@
 import { execFile } from "node:child_process";
 import { inflateRawSync } from "node:zlib";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { askClaude as askAI } from "../ai.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "결과");
@@ -136,15 +136,8 @@ const SCHEMA = {
     unclear: { type: "array", items: S },
   },
 };
-// 이 컴퓨터에 로그인된 Claude Code를 쓴다. 도구를 모두 꺼서 고시 속 지시가 있어도 아무 일도 못 하게 한다.
-export async function askClaude(lines) {
-  const out = await run("claude", ["-p", "--model", "claude-opus-5-6", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-    "--no-session-persistence", "--output-format", "json", "--system-prompt", SYSTEM, "--json-schema", JSON.stringify(SCHEMA)],
-    `[고시]\n${lines.join("\n")}\n[고시 끝]`, 240000, tmpdir());
-  const r = JSON.parse(out.toString("utf8"));
-  if (r.is_error || !r.structured_output) throw new Error("AI가 정해진 형식으로 답하지 않음");
-  return r.structured_output;
-}
+// 부르는 방법(Claude API 또는 Claude Code)은 ../ai.mjs가 고른다.
+export const askClaude = lines => askAI(SYSTEM, SCHEMA, `[고시]\n${lines.join("\n")}\n[고시 끝]`, { timeout: 240000 });
 
 // ---------- 3. AI 답 검사 (코드) ----------
 // 고시 표에서 [구간, 표시]를 읽는다. 표시는 개방 · 폐쇄 · 빈칸 · 기타. AI를 쓰지 않는다.
@@ -323,7 +316,7 @@ const saveCourses = list => save(COURSES, "[\n" + list.map(x => "  " + JSON.stri
 function loadState() { return existsSync(STATE) ? readJson(STATE) : { 구: {} }; }
 // 비밀 키가 있을 때만 DB에 쓴다. 실패해도 파일은 남고, 앱은 이 컴퓨터의 막힌 결과를 함께 본다.
 async function upload(s) {
-  const done = await (await import("../데이터베이스/db.mjs")).saveStatus(s);
+  const done = await (await import("../../데이터베이스/db.mjs")).saveStatus(s);
   console.log(done ? `DB의 코스상태에 ${s.확인일} 결과를 넣음` : "비밀 키가 없어 DB에는 넣지 않음");
   return done;
 }

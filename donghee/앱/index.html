@@ -55,6 +55,7 @@ const api = async (path, body) => {
 };
 const KEY = "bussan-v1", blank = { 조건: { experience: null, run_km: null, time_min: null }, 시연: false, 결과: null, 고름: null, 추측: {}, 기록: [], 배지: [], 규칙봄: false, 나이: null };
 let S; try { S = { ...blank, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { S = { ...blank }; }
+for (const r of S.기록) for (const l of r.맞춤?.구간별 ?? []) delete l.심박; // 예전 시험판이 남긴 심박 숫자를 지운다
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const MT = ["장산", "운봉산", "황령산", "일광산", "구봉산"], EXP = { first: "산길 달리기 처음", some: "몇 번 달려 봄", often: "자주 달림" }, FEEL = ["힘듦", "적당", "여유"];
 const pic = n => `/그림/${n}.webp`, day = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()), clock = d => d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
@@ -135,6 +136,15 @@ function courses() {
 }
 
 // ---------- 3. 준비 ----------
+// 팀원이 검수한 주의만 온다. 줄인 코스면 기본 코스 기준이라고 알린다.
+function warnings(c) {
+  const list = D.주의.filter(x => x.산 === c.mountain && (!x.코스 || x.코스 === c.id)); if (!list.length) return null;
+  return h("section.card", {}, h("h2", {}, "이 산에서 조심할 것"), h("ul", {}, list.map(x => h("li", {}, x.내용))), c.back && list.some(x => x.코스) && h("p.small", {}, `위치는 기본 코스 기준이야. 이번에는 약 ${(c.km / 2).toFixed(2)}km에서 되돌아와.`));
+}
+function rests(c) {
+  const end = c.back ? c.km / 2 : c.km, list = D.쉬어갈곳.filter(x => x.코스 === c.id && x.km <= end); if (!list.length) return null;
+  return h("section.card", {}, h("h2", {}, "쉬어 갈 만한 곳"), h("ul", {}, list.map(x => h("li", {}, `약 ${x.km}km · ${x.이름 ? x.이름 + " (" + x.종류 + ")" : x.종류} · 길에서 약 ${x.떨어짐_m}m. 확인 전: ${x.확인할것}`))), h("p.small", {}, "지도에서 찾은 곳이야. © OpenStreetMap contributors"));
+}
 function prep() {
   const c = S.고름; if (!c) return home(); if (stale(c)) return again();
   const w = h("div", {}, h("p", {}, "날씨를 불러오는 중…")), mine = () => turn, box = h("div");
@@ -142,7 +152,7 @@ function prep() {
   const rules = h("ul", {}, D.규칙.규칙.map(([a, b]) => h("li", {}, h("b", {}, a + ": "), b)));
   show([h("h1", {}, "떠나기 전에"), h("p", {}, c.name), h("section.card", {}, h("h2", {}, "날씨와 해 지는 시각"), w),
     h("section.card", {}, h("h2", {}, "통제"), S.시연 ? h("p", {}, "확인하지 않았어. 시연이라 없다고 가정했어.") : h("p", {}, `${c.checked} 확인. ${c.control ?? ""}`), h("p.small", {}, "출발 전에 구청 공지를 꼭 다시 확인해 줘.")),
-    h("section.card", {}, h("h2", {}, "챙길 것"), h("p", {}, D.규칙.준비물.join(", ")), h("p.small", {}, D.규칙.준비물출처)),
+    h("section.card", {}, h("h2", {}, "챙길 것"), h("p", {}, D.규칙.준비물.join(", ")), h("p.small", {}, D.규칙.준비물출처)), warnings(c), rests(c),
     h("section.card", {}, h("h2", {}, "함께 쓰는 산길 규칙"), S.규칙봄 ? h("details", {}, h("summary", {}, "여섯 가지 다시 보기"), rules) : rules, h("label", { style: "display:flex;gap:10px;align-items:center" }, ok, "규칙을 읽었어")), start, box, link("다른 코스 보기", courses)]);
   const late = (x, i) => { const t = latest(x.일몰, c.minutes); return !i && new Date().toTimeString().slice(0, 5) > t ? "지금 나서면 돌아오기 전에 해가 져. 오늘 말고 여유 있는 날에 가자." : `해 지기 전에 돌아오려면 늦어도 ${t}에는 ${c.from}에서 나서 줘.`; };
   const now = mine();

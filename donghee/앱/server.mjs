@@ -7,14 +7,15 @@ import { randomBytes } from "node:crypto";
 import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import * as a from "../추천_에이전트/agent.mjs";
-import * as m from "../추천_에이전트/맞춤.mjs";
-import { readAnswer } from "../동행코치/answer.mjs";
-import { loadData } from "../데이터베이스/db.mjs";
+import * as a from "../Agent/추천_에이전트/agent.mjs";
+import * as m from "../Agent/추천_에이전트/맞춤.mjs";
+import { readAnswer } from "../Agent/동행코치/answer.mjs";
+import { loadData, loadRests } from "../데이터베이스/db.mjs";
+import { usesApi } from "../Agent/ai.mjs";
 
 const file = p => new URL(encodeURI(p), import.meta.url);
 const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
-const STATIC = { "/": "index.html", "/coach.mjs": "../동행코치/coach.mjs", "/runner.mjs": "../동행코치/가상러너.mjs", "/place.mjs": "../동행코치/위치.mjs", "/height.mjs": "고도.mjs" };
+const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/height.mjs": "고도.mjs" };
 for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
 
 // ---------- 날씨 (코드) ----------
@@ -50,28 +51,47 @@ export async function recommend(body, { ask = a.askClaude, control } = {}) {
   if (body.기록) { // 사용자 쪽 값이라 모양을 다시 확인한다
     const b = body.기록;
     if (!Object.hasOwn(segments, b.코스 ?? "")) throw new Bad("모르는 코스");
-    record = { 코스: b.코스, 느낌: b.느낌, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40) }) };
+    record = { 코스: b.코스, 느낌: b.느낌, 힘든구간: b.힘든구간 ?? null, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
     try { m.readRecord(record, segments); } catch (e) { throw new Bad(e.message); }
   }
   const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control ?? data.통제, record, wish: String(body.부탁 ?? "").slice(0, 300), ask });
   return { 조건: i, 시연: demo, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
 }
+// 팀이 정하면 켜는 기능. 켜기.json의 false를 true로 바꾼다.
+const ON = JSON.parse(readFileSync(file("켜기.json"), "utf8"));
 export const routes = {
-  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
+  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 주의: d.주의, 쉬어갈곳: ON.쉬어갈곳 ? loadRests() : [], 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
   "GET /api/weather": (_, q) => weather(q.get("산")),
   "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null); return { 조건: c, 질문: a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),
   "POST /api/answer": b => readAnswer(b.대답),
 };
+// 배포했을 때 AI 비용이 넘치지 않게 요청 수를 센다. 서버를 다시 켜면 0부터 센다.
+export function limiter({ perPerson = 20, perDay = 300, now = Date.now } = {}) {
+  let day = "", all = 0, people = new Map();
+  return who => {
+    const t = now(), d = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(t);
+    if (d !== day) { day = d; all = 0; people = new Map(); }
+    const recent = (people.get(who) ?? []).filter(x => t - x < 600e3);
+    if (all >= perDay) return "오늘은 많이들 찾아와서 여기까지야. 내일 다시 와 줘.";
+    if (recent.length >= perPerson) return "잠깐 쉬었다가 10분 뒤에 다시 해 줘.";
+    all++; people.set(who, [...recent, t]); return null;
+  };
+}
+// 맨 뒤 주소만 믿는다. 앞쪽은 보낸 사람이 마음대로 적을 수 있다.
+const visitor = req => String(req.headers["x-forwarded-for"] ?? "").split(",").at(-1).trim() || req.socket.remoteAddress;
 let busy = 0;
-export function app(key = null, tls = null) {
+// 배포: { hosts: 허용할 주소 목록, limit: limiter() }
+export function app(key = null, tls = null, deploy = null) {
   const make = tls ? f => createTls(tls, f) : createServer;
   return make(async (req, res) => {
     const send = (code, body, type = "application/json; charset=utf-8", more = {}) => { res.writeHead(code, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", ...more }); res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
     let counted = false;
     try {
       const url = new URL(req.url, "http://x"), path = decodeURIComponent(url.pathname);
-      if (key) { // 휴대폰으로 열 때는 열쇠가 든 주소로 들어온 사람만 쓴다
+      if (deploy && path === "/healthz") return send(200, "ok", "text/plain");
+      if (deploy) { if (!deploy.hosts.includes((req.headers.host ?? "").toLowerCase())) return send(403, "막힌 주소", "text/plain; charset=utf-8"); }
+      else if (key) { // 휴대폰으로 열 때는 열쇠가 든 주소로 들어온 사람만 쓴다
         if (url.searchParams.get("key") === key) return send(302, "", "text/plain", { location: "/", "set-cookie": `key=${key}; HttpOnly; SameSite=Strict; Path=/${tls ? "; Secure" : ""}` });
         if (!(req.headers.cookie ?? "").split(/;\s*/).includes(`key=${key}`)) return send(403, "서버 창에 나온 주소로 들어와 주세요.", "text/plain; charset=utf-8");
       } else if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? "")) return send(403, "막힌 주소", "text/plain; charset=utf-8");
@@ -84,6 +104,7 @@ export function app(key = null, tls = null) {
         let text = ""; for await (const c of req) { text += c; if (text.length > 20000) return send(413, { 오류: "너무 김" }); }
         try { body = JSON.parse(text); } catch { throw new Bad("JSON이 아님"); }
         if (!body || typeof body !== "object") throw new Bad("JSON이 아님");
+        const stop = deploy?.limit(visitor(req)); if (stop) return send(429, { 오류: stop });
         if (busy >= 4) return send(503, { 오류: "잠깐 붐벼. 조금 뒤에 다시 해 줘." });
         busy++; counted = true;
       }
@@ -106,9 +127,13 @@ export function tempCert(ips) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const phone = process.argv.includes("--폰"), port = +(process.env.PORT ?? 4173), key = phone ? randomBytes(9).toString("base64url") : null;
+  const open = process.argv.includes("--배포"), hosts = (process.env.BUSSAN_HOST ?? "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean), num = (v, d) => +v > 0 ? +v : d;
+  if (open && !hosts.length) { console.error("배포하려면 BUSSAN_HOST에 앱 주소를 넣는다. 예: BUSSAN_HOST=bussan.example.com"); process.exit(1); }
+  if (open && !usesApi()) console.error("ANTHROPIC_API_KEY가 없다. 이 서버에 Claude Code 로그인도 없으면 AI 없이 직접 고르기와 준비된 문장으로만 돌아간다.");
+  const deploy = open ? { hosts, limit: limiter({ perPerson: num(process.env.BUSSAN_PERSON_LIMIT, 20), perDay: num(process.env.BUSSAN_DAY_LIMIT, 300) }) } : null;
+  const phone = !open && process.argv.includes("--폰"), port = +(process.env.PORT ?? 4173), key = phone ? randomBytes(9).toString("base64url") : null;
   const ips = Object.values(networkInterfaces()).flat().filter(n => n.family === "IPv4" && !n.internal).map(n => n.address), tls = phone ? tempCert(ips) : null, http = tls ? "https" : "http";
-  app(key, tls).listen(port, phone ? "0.0.0.0" : "127.0.0.1", () => {
+  app(key, tls, deploy).listen(port, phone || open ? "0.0.0.0" : "127.0.0.1", () => {
     loadData().then(d => console.log("자료 읽은 곳:", d.읽은곳));
     console.log(`이 컴퓨터: ${http}://localhost:${port}/${key ? "?key=" + key : ""}`);
     if (phone) for (const ip of ips) console.log(`같은 와이파이의 휴대폰: ${http}://${ip}:${port}/?key=${key}`);

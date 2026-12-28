@@ -1,34 +1,18 @@
 // 문장 하나를 받아 조건을 알아듣고(AI ①), 코스를 고르고(코드), 이유를 쓰고(AI ②), 답을 검사한다(코드). 사용법은 README.md
-import { execFile } from "node:child_process";
 import { readFileSync, appendFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
+import { askClaude } from "../ai.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const COURSE_CSV = join(HERE, "../../hyeonjeong/5대산 코스정보/코스목록_261228_V0.1.csv");
+const COURSE_CSV = join(HERE, "../../../hyeonjeong/5대산 코스정보/코스목록_261228_V0.1.csv");
 const CONTROL = join(HERE, "../통제확인_에이전트/결과/코스상태.json");
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
 
 // ---------- AI 부르기 ----------
-// 이 컴퓨터에 로그인된 Claude Code를 쓴다. 도구를 모두 꺼서 문장 속 지시가 있어도 다른 일을 못 한다.
-export function askClaude(system, schema, input) {
-  const args = ["-p", "--model", "claude-opus-5-6", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-    "--no-session-persistence", "--output-format", "json", "--system-prompt", system, "--json-schema", JSON.stringify(schema)];
-  return new Promise((ok, fail) => {
-    const p = execFile("claude", args, { timeout: 90000, windowsHide: true, cwd: tmpdir(), maxBuffer: 16e6 }, (e, out) => {
-      if (e) return fail(new Error("AI가 답하지 않음"));
-      try {
-        const r = JSON.parse(out);
-        if (r.is_error || !r.structured_output) throw 0;
-        ok(r.structured_output);
-      } catch { fail(new Error("AI가 정해진 형식으로 답하지 않음")); }
-    });
-    p.stdin.on("error", () => {});
-    p.stdin.end(input);
-  });
-}
+// 부르는 방법(Claude API 또는 Claude Code)은 ../ai.mjs가 고른다.
+export { askClaude };
 const nul = t => ({ type: [t, "null"] });
 
 // ---------- AI ① 알아듣기 ----------
@@ -207,7 +191,7 @@ async function main(args) {
       first = false;
       console.log(`이렇게 이해했어: ${showConditions(c)}\n`);
     }
-    const { loadData } = await import("../데이터베이스/db.mjs"), data = await loadData(), courses = data.코스, control = assumed ? () => ({ ok: true, day: null }) : data.통제;
+    const { loadData } = await import("../../데이터베이스/db.mjs"), data = await loadData(), courses = data.코스, control = assumed ? () => ({ ok: true, day: null }) : data.통제;
     // 앱과 같은 흐름을 쓴다. 맞춤.mjs가 이 파일을 불러오므로 여기서 부른다.
     const { personal } = await import("./맞춤.mjs"), { all, answers } = await personal(c, { courses, segments: data.구간, control });
     // 막힌 답만 남긴다. 사용자가 쓴 문장은 저장하지 않는다.

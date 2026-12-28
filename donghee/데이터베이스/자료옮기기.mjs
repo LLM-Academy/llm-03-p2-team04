@@ -1,7 +1,7 @@
 // 팀 CSV·JSON을 읽어 02_자료넣기.sql과 05_자료더하기.sql을 만든다. 비밀번호나 키를 쓰지 않는다. 사용법은 README.md
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { parseCsv } from "../추천_에이전트/agent.mjs";
+import { parseCsv } from "../Agent/추천_에이전트/agent.mjs";
 import { loadStories, FILES } from "../앱/이야기.mjs";
 import { statusRows } from "./db.mjs";
 
@@ -11,7 +11,7 @@ const F = {
   산: "donghee/reseach/csv/2026-12-23-부산산목록.csv", 코스: "hyeonjeong/5대산 코스정보/코스목록_261228_V0.1.csv",
   구간: "hyeonjeong/5대산 코스정보/구간표_261228_V0.1.csv", 고시: "donghee/reseach/csv/2026-12-28-부산전체통제표.csv",
   이야기: "donghee/reseach/csv/2026-12-23-설화키워드맵.csv", 규칙: "donghee/앱/규칙준비물.json",
-  연결: "donghee/통제확인_에이전트/코스.json", 상태: "donghee/통제확인_에이전트/결과/코스상태.json",
+  연결: "donghee/Agent/통제확인_에이전트/코스.json", 상태: "donghee/Agent/통제확인_에이전트/결과/코스상태.json",
 };
 const 규제 = "archive/규칙/산별통제규제_261224_V0.1.md", 조심 = "archive/기획안/급수별코스-마스코트_261224_V0.1.md", 예전코스 = "hyeonjeong/2026-12-23-장산코스.csv";
 const die = m => { throw new Error(m); };

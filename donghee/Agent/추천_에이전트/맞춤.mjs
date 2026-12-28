@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import * as a from "./agent.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SEGMENT_CSV = join(HERE, "../../hyeonjeong/5대산 코스정보/구간표_261228_V0.1.csv");
+const SEGMENT_CSV = join(HERE, "../../../hyeonjeong/5대산 코스정보/구간표_261228_V0.1.csv");
 // 아래 값은 모두 임시값이다(가설). 사용 테스트로 고친다.
 const LIMIT = { 힘듦: 0.9, 적당: 1.1, 여유: 1.5 }; // 지난번 힘든 정도의 몇 배까지 권하나
 const TARGET = { 힘듦: 0.75, 적당: 1, 여유: 1.2 }; // 지난번 힘든 정도의 몇 배를 목표로 하나
@@ -56,9 +56,11 @@ export function readRecord(rec, segments) {
   const factor = Math.min(2, Math.max(0.7, minutes / (effort * 7 * slow)));
   // 힘들었던 구간은 심박 수치가 아니라 "본인 평균보다 얼마나 높았나"로만 본다. 건강 판단이 아니다.
   const hr = legs.filter(l => l.심박 > 0), mean = hr.reduce((t, l) => t + l.심박 * l.분, 0) / (hr.reduce((t, l) => t + l.분, 0) || 1);
-  const top = hr.toSorted((x, y) => y.심박 - x.심박)[0];
+  // 동행 코치의 기록은 심박 없이 힘든구간만 온다. 심박이 든 기록은 시험자료뿐이다.
+  const high = hr.toSorted((x, y) => y.심박 - x.심박)[0], given = rec.힘든구간 && legs.find(l => l.구간 === rec.힘든구간.구간 && l.방향 === rec.힘든구간.방향);
+  const top = given ?? (high && high.심박 > mean * 1.05 ? high : null);
   return { course: rec.코스, last: Math.max(...legs.map(l => l.구간)), back: legs.some(l => l.방향 === "오기"), effort, minutes, factor, feel: rec.느낌,
-    km: +legs.reduce((t, l) => t + l.s.km, 0).toFixed(2), hard: top && top.심박 > mean * 1.05 ? { no: top.구간, way: top.방향 === "오기" ? "돌아올 때" : "갈 때" } : null };
+    km: +legs.reduce((t, l) => t + l.s.km, 0).toFixed(2), hard: top ? { no: top.구간, way: top.방향 === "오기" ? "돌아올 때" : "갈 때" } : null };
 }
 // 워치가 없으면 느낌과 어디까지 갔는지, 산에서 걸린 시간(없어도 됨)만으로 읽는다. 어느 구간이 힘들었는지는 짐작하지 않는다.
 function readFeel(rec, segs) {
@@ -170,7 +172,7 @@ async function main(args) {
   console.log(`이렇게 이해했어: ${a.showConditions(i)}`);
   const q = a.nextQuestion(i);
   if (q) return console.log("산들: " + q);
-  const data = await (await import("../데이터베이스/db.mjs")).loadData();
+  const data = await (await import("../../데이터베이스/db.mjs")).loadData();
   const r = await personal(i, { courses: data.코스, segments: data.구간, control: assumed ? () => ({ ok: true }) : data.통제, record, wish: words.join(" ") });
   if (r.past) console.log(`지난번: ${r.past.course} ${r.past.km}km, ${r.past.feel}, 예상의 ${r.past.factor.toFixed(2)}배 걸림${r.past.hard ? `, ${r.past.hard.no}구간 ${r.past.hard.way} 가장 힘듦` : ""}`);
   console.log(`[${r.kind}]${r.answers[0]?.course.change ? " " + r.answers[0].course.change : ""}\n`);

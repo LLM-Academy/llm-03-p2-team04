@@ -177,6 +177,9 @@ export class Coach {
   }
   // 추천 에이전트(맞춤.mjs)가 읽는 기록 모양 그대로다.
   record(코스, 느낌, 조건) {
-    return { 코스, 느낌, 조건, 구간별: Object.values(this.stats).filter(r => r.known && r.초 >= 30).map(r => ({ 구간: r.구간, 방향: r.방향, 분: +(r.초 / 60).toFixed(1), ...(r.심박초 && { 심박: Math.round(r.심박합 / r.심박초) }) })) };
+    // 심박 숫자는 남기지 않는다. 본인 평균보다 5% 넘게 높았던 구간 하나만 남긴다(동희, 2026-12-28).
+    const legs = Object.values(this.stats).filter(r => r.known && r.초 >= 30), hr = legs.filter(r => r.심박초 > 0), avg = r => r.심박합 / r.심박초;
+    const mean = hr.reduce((t, r) => t + r.심박합, 0) / (hr.reduce((t, r) => t + r.심박초, 0) || 1), top = hr.toSorted((x, y) => avg(y) - avg(x))[0];
+    return { 코스, 느낌, 조건, 구간별: legs.map(r => ({ 구간: r.구간, 방향: r.방향, 분: +(r.초 / 60).toFixed(1) })), 힘든구간: top && avg(top) > mean * 1.05 ? { 구간: top.구간, 방향: top.방향 } : null };
   }
 }
