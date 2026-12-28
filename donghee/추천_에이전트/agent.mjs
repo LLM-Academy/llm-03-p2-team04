@@ -109,7 +109,7 @@ export function judge(c, i, control) {
   const g = control(c.id);
   const drop = !g.ok ? g.why : !(ratio <= 2.3) ? "평소 거리보다 많이 힘듦" : i.experience === "first" && grade === "숙련" ? "처음에는 숙련 코스 제외"
     : minutes > i.time_min ? "시간 부족" : "";
-  return { ...c, effort, climb, grade, pace, minutes, drop, blocked: !g.ok, checked: g.day };
+  return { ...c, effort, climb, grade, pace, minutes, drop, blocked: !g.ok, checked: g.day, control: g.why };
 }
 export function recommend(i, courses, control) {
   const all = courses.map(c => judge(c, i, control));
@@ -180,7 +180,7 @@ export function render(result, assumed) {
     return o.join("\n");
   }
   for (const { course: c, reason, by, problem } of answers) o.push(`■ ${c.name} · ${c.grade}${c.steep ? "(경사 한도 넘음)" : ""} · ${c.km}km · 오르막 약 ${c.up}m · 약 ${c.minutes}분(추정)`,
-    `  ${reason}`, `  조심할 곳: ${c.careful}`, `  ${c.from}에서 걸어서 ${c.fromM}m → ${c.to}까지 ${c.toM}m`, `  통제: ${assumed ? "확인하지 않음(가정)" : c.checked + " 확인"} · 이유 쓴 쪽: ${by}${problem ? ` (${problem})` : ""}`, "");
+    `  ${reason}`, `  조심할 곳: ${c.careful}`, `  ${c.from}에서 걸어서 ${c.fromM}m → ${c.to}까지 ${c.toM}m`, `  통제: ${assumed ? "확인하지 않음(가정)" : c.checked + " 확인. " + c.control} · 이유 쓴 쪽: ${by}${problem ? ` (${problem})` : ""}`, "");
   o.push("거리와 오르막은 추정값이야. 출발 전에 구청 공지를 꼭 확인해 줘.");
   return o.join("\n");
 }

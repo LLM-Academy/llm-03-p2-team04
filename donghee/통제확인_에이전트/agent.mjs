@@ -123,7 +123,7 @@ const SYSTEM = `너는 구청 고시에서 등산로 통제를 찾는 확인 담
 - section은 구간 이름만, quote는 그 구간이 적힌 줄 하나를 바꾸지 않고 그대로 옮긴다.
 - start, end는 입산통제기간이며 YYYY-MM-DD로 쓴다. 없으면 null.
 - kind: 시즌 전체를 새로 정하면 "season", 앞 고시를 바꾸면 "change", 통제를 모두 풀면 "release", 등산로 통제와 상관없으면 "other".
-- 뜻이 애매하거나 구간을 알 수 없으면 unclear에 짧게 적는다. 없으면 빈 목록.`;
+- unclear에는 어느 길이 닫혔는지, 언제 닫히는지 알 수 없게 만드는 것만 짧게 적는다. 없으면 빈 목록. 산 이름이나 앞 고시 번호가 없는 것, 앞 고시에서 바뀐 점이 안 적힌 것, 폐쇄 표시가 없는 줄은 적지 않는다.`;
 const S = { type: "string" }, N = { type: ["string", "null"] };
 const SCHEMA = {
   type: "object", additionalProperties: false, required: ["kind", "start", "end", "closures", "unclear"],
@@ -144,6 +144,18 @@ export async function askClaude(lines) {
 }
 
 // ---------- 3. AI 답 검사 (코드) ----------
+// 고시 표에서 [구간, 표시]를 읽는다. 표시는 개방 · 폐쇄 · 빈칸 · 기타. AI를 쓰지 않는다.
+export function readTable(lines) {
+  const rows = [];
+  for (const l of lines) {
+    const cells = l.split("|").map(x => x.replace(/\u3000/g, " ").trim()), km = cells.findLastIndex(x => /^\d+(\.\d+)?$/.test(x));
+    const section = km > 0 ? cells[km - 1] : "";
+    if (!/[가-힣]/.test(section) || /^산?\s*\d[\d-]*\s*[가-힣]?$|필지|[소합]\s*계|^계$|개\s*노선/.test(section)) continue;
+    const mark = squeeze(cells.slice(km + 1).join(""));
+    rows.push([section, !mark ? "빈칸" : mark === "개방" ? "개방" : /^(일부)?폐쇄$/.test(mark) ? "폐쇄" : "기타"]);
+  }
+  return rows;
+}
 export function verify(ai, notice) {
   const all = notice.lines.map(squeeze), problems = [...ai.unclear.map(x => "애매함: " + x)], closures = [];
   for (const c of ai.closures) {
@@ -161,37 +173,89 @@ export function verify(ai, notice) {
   }
   if (ai.kind !== "other" && ai.kind !== "release" && (!ai.start || !ai.end)) problems.push("통제 기간을 찾지 못함");
   if (notice.unread.length) problems.push("읽지 못한 첨부: " + notice.unread.join(", "));
-  return { id: notice.id, 고시번호: notice.number, 등록일: notice.date, 종류: ai.kind, 시작: ai.start, 끝: ai.end, 폐쇄: closures, 문제: problems };
+  const 표 = readTable(notice.lines);
+  // 상관없는 글로 본 고시에 통제 낱말이 있으면 코스를 빼지는 않고 사람에게 알린다.
+  const 참고 = ai.kind === "other" && /등산로|탐방로/.test(notice.lines.join(" ")) && /폐쇄|출입\s*금지|전면\s*통제/.test(notice.lines.join(" "));
+  return { id: notice.id, 고시번호: notice.number, 등록일: notice.date, 종류: ai.kind, 시작: ai.start, 끝: ai.end, 폐쇄: closures, 표, 문제: problems, ...(참고 && { 참고 }) };
 }
 
 // ---------- 4. 코스 상태 정하기 (코드) ----------
 export const current = g => [...(g?.고시 ?? [])].filter(n => n.종류 !== "other").sort((a, b) => b.등록일.localeCompare(a.등록일) || b.id - a.id)[0];
-export function decide(course, state, day) {
-  const no = 이유 => ({ 추천: false, 이유 });
-  const notices = [];
+const same = (a, b) => squeeze(a) === squeeze(b);
+const label = (gu, n) => `${gu} ${n.고시번호 ?? "고시 " + n.id}`;
+const closedIn = n => [...n.폐쇄.map(c => c.section), ...(n.표 ?? []).filter(r => r[1] === "폐쇄").map(r => r[0])].map(squeeze);
+const over = (n, day) => Boolean(n.끝 && n.끝 < day);
+// 사람 없이 열 수 있나: 코스의 모든 구간이 고시 표에 "개방"으로 적혀 있을 때만.
+function openByNotice(course, gu, n, day, rules) {
+  const links = course.지나는구간[gu] ?? [], no = (이유, 할일) => ({ 이유, 할일 });
+  if (!links.length) return no("고시 표에서 코스 이름을 찾지 못함", "전화");
+  if (course.못이은곳) return no(`고시 표에 없는 곳이 있음(${course.못이은곳})`, "전화");
+  if (new Set(course.연결확인?.사람).size < 2) return no("코스와 고시 구간의 연결을 두 사람이 확인하기 전", "연결");
+  if (n.종류 === "release" || over(n, day)) return no("통제가 끝났다는 고시이거나 통제 기간이 지남", "전화");
+  if (n.문제.length) return no("고시에 애매하거나 못 읽은 곳이 있음", "고시");
+  let blank = false;
+  for (const s of links) {
+    const marks = new Set((n.표 ?? []).filter(r => same(r[0], s)).map(r => r[1]));
+    if (!marks.size) return no(`새 고시 표에 "${s}" 이름이 없음`, "전화");
+    if (marks.size > 1 || marks.has("기타")) return no(`"${s}"의 표시를 하나로 읽지 못함`, "고시");
+    if (marks.has("빈칸")) { if (!rules[gu]) return no("고시 표의 빈칸이 다녀도 된다는 뜻인지 모름", "빈칸"); blank = true; }
+  }
+  return { ok: `${label(gu, n)}에 ${blank ? "폐쇄 표시 없음" : "개방으로 표시됨"}: ${links.join(", ")}` };
+}
+// 사람이 확인한 뒤 새 고시가 나와도, 표의 구간이 그대로이고 새로 닫힌 곳이 없으면 확인을 이어 쓴다.
+function openByPerson(course, gu, g, n, day) {
+  const id = course.사람확인?.고시?.[gu], when = course.사람확인?.날짜;
+  if (!id) return null;
+  const ok = `팀원이 구청에 확인함${when ? `(${when})` : ""}`;
+  if (id === n.id) return over(n, day) ? null : { ok };
+  const old = g.고시.find(x => x.id === id);
+  if (!old?.표?.length || !n.표?.length || n.문제.length || n.종류 === "release" || over(n, day)) return null;
+  const names = new Set(n.표.map(r => squeeze(r[0]))), before = new Set(closedIn(old));
+  if (!old.표.every(r => names.has(squeeze(r[0]))) || closedIn(n).some(x => !before.has(x))) return null;
+  return { ok: `${ok}. 그 뒤 ${label(gu, n)}에 새로 닫힌 곳 없음` };
+}
+export function decide(course, state, day, rules = {}) {
+  const no = (이유, 할일, 구) => ({ 추천: false, 이유, ...(할일 && { 할일, 구 }) }), notices = [];
   for (const name of course.구) {
     const g = state.구[name];
     if (g?.확인일 !== day) return no(`${name}: 오늘 확인하지 못함`);
     const n = current(g);
-    if (!n) return no(`${name}: 통제 고시를 찾지 못함`);
-    notices.push([name, n]);
+    if (!n) return no(`${name}: 통제 고시를 찾지 못함`, "전화", name);
+    notices.push([name, g, n]);
   }
-  for (const [name, n] of notices) {
-    const active = n.종류 !== "release" && !(n.끝 && n.끝 < day) && !(n.시작 && n.시작 > day);
-    const hit = active && n.폐쇄.find(c => course.지나는구간.some(s => squeeze(c.section) === squeeze(s)));
-    if (hit) return no(`${name}: 통제 중 (${hit.section}, ${n.끝 ?? "끝나는 날 모름"}까지)`);
+  for (const [name, , n] of notices) {
+    if (n.종류 === "release" || over(n, day)) continue;
+    const closed = closedIn(n), hit = (course.지나는구간[name] ?? []).find(s => closed.includes(squeeze(s)));
+    if (hit) return no(`${name}: 통제 중 (${hit}, ${n.끝 ?? "끝나는 날 모름"}까지)`);
   }
-  for (const [name, n] of notices) {
-    const ok = course.사람확인?.고시?.[name];
-    if (!ok) return no("팀원이 구청에 처음 확인하기 전");
-    if (ok !== n.id) return no(`${name}: 새 고시가 나옴. 팀원이 확인하면 다시 추천`);
+  const why = [];
+  for (const [name, g, n] of notices) {
+    const r = openByNotice(course, name, n, day, rules), p = r.ok ? r : openByPerson(course, name, g, n, day);
+    if (!p) return no(`${name}: ${r.이유}`, r.할일, name);
+    why.push(p.ok);
   }
-  return { 추천: true, 이유: `${day} 확인, 새 통제 고시 없음` };
+  return { 추천: true, 이유: why.join(" / ") };
+}
+// 사람에게 부탁할 일. 구청에 물을 말까지 써 둔다. 같은 질문은 한 번만 적는다.
+export function tasks(results, config) {
+  const out = new Set();
+  for (const r of results) if (r.할일) {
+    const tel = config.구.find(g => g.이름 === r.구)?.문의, ask = `${r.구}청${tel ? `(${tel})` : ""}에 묻기`;
+    out.add({
+      전화: `${ask}: "${r.이름} 전체를 지금 다닐 수 있나요?" · 까닭: ${r.이유} · 답을 받으면 \`node agent.mjs 확인 ${r.id} "답변 요약"\``,
+      빈칸: `${ask}: "입산통제 고시의 등산로 표에서 비고 칸이 비어 있는 등산로는 허가 없이 다녀도 되나요?" · 한 번만 물으면 된다 · 된다고 하면 \`node agent.mjs 빈칸 ${r.구} "답변 요약"\``,
+      연결: `두 사람이 지도로 ${r.이름}의 고시 구간(${Object.values(r.지나는구간).flat().join(", ")})이 맞고 다른 구를 지나지 않는지 보기 · 맞으면 \`node agent.mjs 연결 ${r.id} 이름1 이름2\``,
+      고시: `${r.구} 고시 원문 보기(${r.이름}) · 까닭: ${r.이유} · 다닐 수 있으면 \`node agent.mjs 확인 ${r.id} "본 내용"\``,
+    }[r.할일]);
+  }
+  return [...out];
 }
 export function diff(before, after) {
   const a = new Map((before?.폐쇄 ?? []).map(c => [squeeze(c.section), c.section])), b = new Map((after?.폐쇄 ?? []).map(c => [squeeze(c.section), c.section]));
   return { 새로닫힘: [...b].filter(([k]) => !a.has(k)).map(x => x[1]), 표시빠짐: [...a].filter(([k]) => !b.has(k)).map(x => x[1]) };
 }
+
+export const rulesOf = config => Object.fromEntries(config.구.filter(g => g.빈칸은개방).map(g => [g.이름, true]));
 
 // ---------- 매일 하는 일 ----------
 export async function daily({ config, courses, state, day, get = curl, ask = askClaude, log = console.log, wait }) {
@@ -226,7 +290,7 @@ export async function daily({ config, courses, state, day, get = curl, ask = ask
       log(`${gu.이름}: 확인 실패. ${e.message}`);
     }
   }
-  return { state, news, results: courses.map(c => ({ ...c, ...decide(c, state, day) })) };
+  return { state, news, results: courses.map(c => ({ ...c, ...decide(c, state, day, rulesOf(config)) })) };
 }
 export function report({ state, news, results }, config, day) {
   const o = [`# 오늘의 통제 확인`, "", `- **확인일:** ${day}`, "- 에이전트가 만든 문서다. 폐쇄 표시가 없다고 열려 있거나 안전하다는 뜻은 아니다. 출발 전 구청 공지를 확인한다.", "",
@@ -237,17 +301,22 @@ export function report({ state, news, results }, config, day) {
     if (n.새로닫힘.length) o.push(`  - 닫힌 구간: ${n.새로닫힘.join(", ")}`);
     if (n.표시빠짐.length) o.push(`  - 폐쇄 표시가 빠진 구간: ${n.표시빠짐.join(", ")}`);
   }
-  o.push("", "## 사람이 볼 것", "");
+  const ask = tasks(results, config);
+  o.push("", "## 사람이 할 일", "", ...(ask.length ? ask.map(x => "- [ ] " + x) : ["없음"]));
+  o.push("", "## 참고: 못 읽은 곳", "");
   const todo = [];
   for (const gu of config.구) {
     const g = state.구[gu.이름], n = current(g);
+    if (!g) continue;
     if (g.메모) todo.push(`- ${gu.이름}: ${g.메모}`);
     if (g.오류) todo.push(`- ${gu.이름}: 확인 실패. ${g.오류}`);
+    for (const x of g.고시.filter(x => x.참고)) todo.push(`- ${gu.이름} ${x.고시번호}: AI는 상관없는 글로 봤지만 등산로 통제 낱말이 있음`);
     for (const p of n?.문제 ?? []) todo.push(`- ${gu.이름} ${n.고시번호}: ${p}`);
   }
   return [...o, ...(todo.length ? todo : ["없음"]), ""].join("\n");
 }
 
+const saveCourses = list => save(COURSES, "[\n" + list.map(x => "  " + JSON.stringify(x)).join(",\n") + "\n]\n");
 function loadState() { return existsSync(STATE) ? readJson(STATE) : { 구: {} }; }
 async function main([cmd, id, ...memo]) {
   const config = readJson(join(HERE, "설정.json")), courses = readJson(COURSES), state = loadState(), day = today();
@@ -257,8 +326,32 @@ async function main([cmd, id, ...memo]) {
     const 고시 = {};
     for (const g of c.구) { const n = current(state.구[g]); if (!n) throw new Error(`${g} 고시를 아직 읽지 않음. 먼저 node agent.mjs를 실행`); 고시[g] = n.id; }
     c.사람확인 = { 날짜: day, 고시, 메모: memo.join(" ") };
-    save(COURSES, "[\n" + courses.map(x => "  " + JSON.stringify(x)).join(",\n") + "\n]\n");
-    console.log(`${c.이름}: 기록함. 지금 상태 → ${decide(c, state, day).이유}`);
+    saveCourses(courses);
+    console.log(`${c.이름}: 기록함. 지금 상태 → ${decide(c, state, day, rulesOf(config)).이유}`);
+    return;
+  }
+  if (cmd === "연결") { // 코스가 지나는 고시 구간이 맞는지 두 사람이 본 것을 기록한다
+    const c = courses.find(x => x.id === id), 사람 = [...new Set(memo)];
+    if (!c || 사람.length < 2) throw new Error("쓰는 법: node agent.mjs 연결 <코스id> 이름1 이름2 (서로 다른 두 사람)");
+    for (const g of c.구) {
+      const n = current(state.구[g]), links = c.지나는구간[g] ?? [];
+      if (!n?.표) throw new Error(`${g} 고시를 아직 읽지 않음. 먼저 node agent.mjs를 실행`);
+      if (!links.length) throw new Error(`코스.json의 지나는구간에 ${g} 구간 이름을 먼저 적기`);
+      const miss = links.find(s => !n.표.some(r => same(r[0], s)));
+      if (miss) throw new Error(`${g} 고시 표에 "${miss}"가 없음`);
+    }
+    c.연결확인 = { 날짜: day, 사람 };
+    saveCourses(courses);
+    console.log(`${c.이름}: 연결을 기록함. 지금 상태 → ${decide(c, state, day, rulesOf(config)).이유}`);
+    return;
+  }
+  if (cmd === "빈칸") { // 고시 표의 빈칸은 다녀도 된다는 구청 답변을 기록한다
+    const g = config.구.find(x => x.이름 === id);
+    if (!g || !memo.length) throw new Error('쓰는 법: node agent.mjs 빈칸 <구> "다녀도 된다는 답변 요약"');
+    g.빈칸은개방 = { 날짜: day, 답변: memo.join(" ") };
+    const { 구, ...rest } = config;
+    save(join(HERE, "설정.json"), JSON.stringify(rest, null, 2).replace(/\n\}$/, "") + ',\n  "구": [\n' + 구.map(x => "    " + JSON.stringify(x)).join(",\n") + "\n  ]\n}\n");
+    console.log(`${id}: 고시 표의 빈칸을 다녀도 된다는 뜻으로 읽는다`);
     return;
   }
   if (cmd) { // 구 이름을 주면 그 구만 확인한다
