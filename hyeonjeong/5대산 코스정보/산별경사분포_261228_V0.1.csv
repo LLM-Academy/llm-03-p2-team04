@@ -1,0 +1,6 @@
+﻿산,자료범위,구간수_100m,경사12이하_퍼센트,경사12_25_퍼센트,경사25_32_퍼센트,경사32초과_퍼센트,노면적힌산길_퍼센트,값상태,출처,확인일
+장산,OpenStreetMap에서 정상 1.5km 안을 지나는 산길 전체(추천 코스의 값이 아님),607,44,32,12,11,6.3,추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+운봉산,OpenStreetMap에서 정상 1.5km 안을 지나는 산길 전체(추천 코스의 값이 아님),308,41,33,14,12,28.8,추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+황령산,OpenStreetMap에서 정상 1.5km 안을 지나는 산길 전체(추천 코스의 값이 아님),495,53,29,11,7,35.0,추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+일광산,OpenStreetMap에서 정상 1.5km 안을 지나는 산길 전체(추천 코스의 값이 아님),324,59,32,7,2,17.5,추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
+구봉산,OpenStreetMap에서 정상 1.5km 안을 지나는 산길 전체(추천 코스의 값이 아님),469,52,33,6,9,21.1,추정,https://www.openstreetmap.org/copyright | https://registry.opendata.aws/terrain-tiles/,2026-12-28
