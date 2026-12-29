@@ -172,8 +172,8 @@ async function main(args) {
   console.log(`이렇게 이해했어: ${a.showConditions(i)}`);
   const q = a.nextQuestion(i);
   if (q) return console.log("산들: " + q);
-  const data = await (await import("../../데이터베이스/db.mjs")).loadData();
-  const r = await personal(i, { courses: data.코스, segments: data.구간, control: assumed ? () => ({ ok: true }) : data.통제, record, wish: words.join(" ") });
+  const { loadData, moveRecord } = await import("../../데이터베이스/구간안내_261229_V0.2.mjs"), data = await loadData();
+  const r = await personal(i, { courses: data.코스, segments: data.구간, control: assumed ? () => ({ ok: true }) : data.통제, record: record && moveRecord(record, data.구간), wish: words.join(" ") });
   if (r.past) console.log(`지난번: ${r.past.course} ${r.past.km}km, ${r.past.feel}, 예상의 ${r.past.factor.toFixed(2)}배 걸림${r.past.hard ? `, ${r.past.hard.no}구간 ${r.past.hard.way} 가장 힘듦` : ""}`);
   console.log(`[${r.kind}]${r.answers[0]?.course.change ? " " + r.answers[0].course.change : ""}\n`);
   console.log(a.render(r, assumed));

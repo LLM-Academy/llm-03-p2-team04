@@ -191,7 +191,7 @@ async function main(args) {
       first = false;
       console.log(`이렇게 이해했어: ${showConditions(c)}\n`);
     }
-    const { loadData } = await import("../../데이터베이스/db.mjs"), data = await loadData(), courses = data.코스, control = assumed ? () => ({ ok: true, day: null }) : data.통제;
+    const { loadData } = await import("../../데이터베이스/구간안내_261229_V0.2.mjs"), data = await loadData(), courses = data.코스, control = assumed ? () => ({ ok: true, day: null }) : data.통제;
     // 앱과 같은 흐름을 쓴다. 맞춤.mjs가 이 파일을 불러오므로 여기서 부른다.
     const { personal } = await import("./맞춤.mjs"), { all, answers } = await personal(c, { courses, segments: data.구간, control });
     // 막힌 답만 남긴다. 사용자가 쓴 문장은 저장하지 않는다.

@@ -10,12 +10,13 @@ import { pathToFileURL } from "node:url";
 import * as a from "../Agent/추천_에이전트/agent.mjs";
 import * as m from "../Agent/추천_에이전트/맞춤.mjs";
 import { readAnswer } from "../Agent/동행코치/answer.mjs";
-import { loadData, loadRests } from "../데이터베이스/db.mjs";
+import { loadRests } from "../데이터베이스/db.mjs";
+import { loadData, moveRecord } from "../데이터베이스/구간안내_261229_V0.2.mjs";
 import { usesApi } from "../Agent/ai.mjs";
 
 const file = p => new URL(encodeURI(p), import.meta.url);
 const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
-const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/height.mjs": "고도.mjs" };
+const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/height.mjs": "고도.mjs" };
 for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
 
 // ---------- 날씨 (코드) ----------
@@ -49,8 +50,9 @@ export async function recommend(body, { ask = a.askClaude, control } = {}) {
   const data = await loadData(), courses = data.코스, segments = data.구간, demo = body.시연 === true;
   let record = null;
   if (body.기록) { // 사용자 쪽 값이라 모양을 다시 확인한다
-    const b = body.기록;
+    let b = body.기록;
     if (!Object.hasOwn(segments, b.코스 ?? "")) throw new Bad("모르는 코스");
+    try { b = moveRecord(b, segments); } catch (e) { throw new Bad(e.message); } // 예전 구간 번호로 남은 기록을 새 번호로 바꾼다
     record = { 코스: b.코스, 느낌: b.느낌, 힘든구간: b.힘든구간 ?? null, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
     try { m.readRecord(record, segments); } catch (e) { throw new Bad(e.message); }
   }

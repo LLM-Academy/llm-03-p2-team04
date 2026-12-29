@@ -51,6 +51,11 @@ test("느낌만 있는 기록으로 다음 코스를 맞춘다", async () => {
   assert.equal(r.종류, "기록에 맞춘 코스"); assert.equal(r.코스.length, 1); assert.ok(r.코스[0].last <= r.코스[0].total);
   for (const 기록 of [{ 코스: "없는 코스", 느낌: "힘듦" }, { 코스: "__proto__", 느낌: "힘듦" }, { 코스: "일광산 2번", 느낌: "최고" }, { 코스: "일광산 2번", 느낌: "힘듦", 마지막구간: 99 }]) await assert.rejects(recommend({ 조건: me, 시연: true, 기록 }, { ask: off }));
 });
+test("구간 안내: 앱이 새 구간표를 쓰고, 예전 기록은 거리로 옮겨 읽는다", async () => {
+  const { 구간 } = await (await import("./server.mjs")).routes["GET /api/data"](); assert.equal(구간["황령산 2번"].length, 12); assert.equal(구간["황령산 2번"][0].guide.추천행동, "걷기");
+  const ask = 기록 => recommend({ 조건: me, 시연: true, 기록 }, { ask: off }), old = { 코스: "일광산 2번", 느낌: "힘듦", 왕복: false, 분: 95 };
+  assert.deepEqual((await ask({ ...old, 마지막구간: 4 })).코스, (await ask({ ...old, 마지막구간: 5, 구간표: "V0.2" })).코스);
+});
 test("처음인 사람에게는 초급을 보여 준다", async () => {
   const r = await recommend({ 조건: me, 시연: true }, { ask: off }); assert.equal(r.코스[0].grade, "초급"); assert.equal(r.코스[0].back, true); assert.equal("station" in r.조건, false); assert.equal(r.코스[0].minutes % 30, 0);
   const s = await recommend({ 조건: { ...me, time_min: 30 }, 시연: true }, { ask: off }); assert.deepEqual(s.코스, r.코스, "말한 시간으로 빼지 않는다");
@@ -63,7 +68,7 @@ test("날씨 값이 비면 지어내지 않고 실패한다", async () => {
 });
 const serve = async (key, f) => { const s = app(key).listen(0, "127.0.0.1"); await new Promise(r => s.once("listening", r)); try { await f(`http://127.0.0.1:${s.address().port}`); } finally { s.closeAllConnections(); s.close(); } };
 test("서버: 정해 둔 파일만 주고 이상한 요청을 막는다", () => serve(null, async u => {
-  for (const p of ["/", "/coach.mjs", "/runner.mjs", "/place.mjs", "/height.mjs", "/그림/산들.webp", "/api/data"]) assert.equal((await fetch(u + p)).status, 200, p);
+  for (const p of ["/", "/coach.mjs", "/guide.mjs", "/runner.mjs", "/place.mjs", "/height.mjs", "/그림/산들.webp", "/api/data"]) assert.equal((await fetch(u + p)).status, 200, p);
   for (const p of ["/server.mjs", "/..%2f..%2fCLAUDE.md", "/api/none", "/__proto__"]) assert.equal((await fetch(u + p)).status, 404, p);
   assert.equal((await fetch(u + "/api/recommend", { method: "POST", body: "{}" })).status, 415);
   assert.equal((await fetch(u + "/api/recommend", { method: "POST", headers: { "content-type": "application/json" }, body: "null" })).status, 400);
