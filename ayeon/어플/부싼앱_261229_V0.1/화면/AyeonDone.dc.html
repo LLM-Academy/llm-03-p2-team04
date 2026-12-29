@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아연 완주</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes show{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}70%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:none}50%{transform:translateY(-6px)}}
+@keyframes boing{0%{opacity:0;transform:translateY(120px) scale(.2,.2)}45%{opacity:1;transform:translateY(-34px) scale(.92,1.14)}62%{transform:translateY(0) scale(1.14,.84)}78%{transform:translateY(-10px) scale(.96,1.06)}90%{transform:scale(1.03,.97)}100%{opacity:1;transform:none}}
+@keyframes iris{from{clip-path:circle(0 at 50% 46%)}to{clip-path:circle(120% at 50% 46%)}}
+@keyframes stamp{0%{opacity:0;transform:scale(3.4) rotate(-24deg)}55%{opacity:1}72%{transform:scale(.9) rotate(-7deg)}84%{transform:scale(1.05) rotate(-7deg)}100%{opacity:1;transform:rotate(-7deg)}}
+@keyframes ring{from{opacity:.9;transform:scale(.55)}to{opacity:0;transform:scale(1.75)}}
+@keyframes quake{0%,100%{transform:none}20%{transform:translate(-5px,4px)}45%{transform:translate(4px,-3px)}70%{transform:translate(-2px,2px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;overflow:hidden;box-sizing:border-box;isolation:isolate;background:linear-gradient(90deg,#cbe7ee8c,#ffffff00 26%,#ffffff00 74%,#cbe7ee8c),linear-gradient(#e6f4f7,#f7fbfc 48%,#ffffff);color:#173844;font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:16px;letter-spacing:-.45px;line-height:normal">
+<div style="position:absolute;left:0px;top:0px;width:390px;height:460px;box-sizing:border-box;"><img src="/_blob/fd0d82c53fece144bf7346c4de87c687" alt="구름 위로 솟은 산꼭대기와 깃발" style="position:absolute;left:0;top:0;width:390px;height:460px"></div>
+<p style="position:absolute;left:28px;top:12px;width:60px;height:22px;box-sizing:border-box;margin:0;font-size:15px;line-height:22px;white-space:nowrap;font-weight:700;color:#173844">9:41</p>
+<svg width="52" height="14" viewBox="0 0 52 14" aria-hidden="true" style="position:absolute;left:314px;top:16px;display:block"><g fill="#173844"><rect x="0" y="8" width="3" height="5" rx="1"></rect><rect x="5" y="5" width="3" height="8" rx="1"></rect><rect x="10" y="2" width="3" height="11" rx="1"></rect><rect x="22" y="2" width="25" height="11" rx="3.5"></rect><rect x="48.500" y="5.500" width="2" height="4" rx="1"></rect></g></svg>
+<h1 style="position:absolute;left:0px;top:44px;width:390px;height:60px;box-sizing:border-box;margin:0;font-size:46px;line-height:60px;white-space:nowrap;font-weight:700;text-align:center">완주!</h1>
+<p style="position:absolute;left:0px;top:104px;width:390px;height:28px;box-sizing:border-box;margin:0;font-size:17px;line-height:28px;white-space:nowrap;font-weight:700;text-align:center">{{ dn }}</p>
+<div style="animation:quake .3s .5s both;position:absolute;left:0px;top:300px;width:390px;height:544px;box-sizing:border-box;background:#ffffff;border-radius:30px 30px 0 0;box-shadow:0 -8px 28px #1b4a5a1f"><div style="position:absolute;left:171px;top:10px;width:48px;height:5px;box-sizing:border-box;background:#c9dcdf;border-radius:3px"></div>
+<sc-if value="{{ st1 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:110px;top:-90px;width:170px;height:170px;box-sizing:border-box;"><div style="position:absolute;left:0px;top:0px;width:170px;height:170px;box-sizing:border-box;border:10px solid #ffffff;border-radius:85px;animation:ring .6s .5s both"></div>
+<sc-if value="{{ bg0 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/fe571d528d79212d57e2ddf09904e4c8" alt="장산범 헌터 배지" style="position:absolute;left:0;top:0;width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 12px 18px #0b3a3655);transform:rotate(-7deg);animation:stamp .7s both"></sc-if>
+<sc-if value="{{ bg1 }}" hint-placeholder-val="{{ true }}">
+<img src="/_blob/6619514f97cd2ae25fb22ceb1baf3f2b" alt="불씨 배달부 배지" style="position:absolute;left:0;top:0;width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 12px 18px #0b3a3655);transform:rotate(-7deg);animation:stamp .7s both"></sc-if>
+<sc-if value="{{ bg2 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/4bb9ce93aa20b56049fdcec3e7d1c596" alt="구름 모자 단골 배지" style="position:absolute;left:0;top:0;width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 12px 18px #0b3a3655);transform:rotate(-7deg);animation:stamp .7s both"></sc-if>
+<sc-if value="{{ bg3 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/8f2797f5e8a61948d37bbb1a54b630f8" alt="벼락 사랑꾼 배지" style="position:absolute;left:0;top:0;width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 12px 18px #0b3a3655);transform:rotate(-7deg);animation:stamp .7s both"></sc-if>
+<sc-if value="{{ bg4 }}" hint-placeholder-val="{{ false }}">
+<img src="/_blob/8856ac267b124adca008cd7ee3cc066a" alt="거북이 등 탑승객 배지" style="position:absolute;left:0;top:0;width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 12px 18px #0b3a3655);transform:rotate(-7deg);animation:stamp .7s both"></sc-if>
+</div>
+</sc-if>
+<p style="position:absolute;left:0px;top:92px;width:390px;height:24px;box-sizing:border-box;margin:0;font-size:15px;line-height:24px;white-space:nowrap;font-weight:700;text-align:center;color:#066c69">새 배지를 받았어!</p>
+<h2 style="position:absolute;left:0px;top:116px;width:390px;height:40px;box-sizing:border-box;margin:0;font-size:28px;line-height:40px;white-space:nowrap;font-weight:700;text-align:center">{{ bn }}</h2>
+<p style="position:absolute;left:0px;top:156px;width:390px;height:24px;box-sizing:border-box;margin:0;font-size:15px;line-height:24px;white-space:nowrap;text-align:center;color:#536875">{{ bd }}</p>
+<div style="position:absolute;left:16px;top:194px;width:358px;height:70px;box-sizing:border-box;background:#f1f7fa;border-radius:20px"><p style="position:absolute;left:18px;top:7px;width:110px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875;text-align:left">오른 높이</p>
+<p style="position:absolute;left:18px;top:29px;width:110px;height:34px;box-sizing:border-box;margin:0;font-size:22px;line-height:34px;white-space:nowrap;font-weight:700;text-align:left;letter-spacing:-.8px">{{ du }}</p>
+<p style="position:absolute;left:132px;top:7px;width:120px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875;text-align:left">가장 높은 곳</p>
+<p style="position:absolute;left:132px;top:29px;width:120px;height:34px;box-sizing:border-box;margin:0;font-size:22px;line-height:34px;white-space:nowrap;font-weight:700;text-align:left;letter-spacing:-.8px">{{ dt }}</p>
+<p style="position:absolute;left:256px;top:7px;width:96px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875;text-align:left">시간</p>
+<p style="position:absolute;left:256px;top:29px;width:96px;height:34px;box-sizing:border-box;margin:0;font-size:22px;line-height:34px;white-space:nowrap;font-weight:700;text-align:left;letter-spacing:-.8px">{{ dc }}</p>
+</div>
+<p style="position:absolute;left:24px;top:280px;width:342px;height:30px;box-sizing:border-box;margin:0;font-size:18px;line-height:30px;white-space:nowrap;font-weight:700;">오늘 어땠어?</p>
+<button type="button" onClick="{{ f0 }}" style="position:absolute;left:16px;top:314px;width:116px;height:52px;box-sizing:border-box;border:0;padding:0;margin:0;font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;background:{{ b0 }};color:{{ c0 }};border-radius:18px;font-size:16px;font-weight:700;">쉬웠어</button>
+<button type="button" onClick="{{ f1 }}" style="position:absolute;left:137px;top:314px;width:116px;height:52px;box-sizing:border-box;border:0;padding:0;margin:0;font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;background:{{ b1 }};color:{{ c1 }};border-radius:18px;font-size:16px;font-weight:700;">딱 좋아</button>
+<button type="button" onClick="{{ f2 }}" style="position:absolute;left:258px;top:314px;width:116px;height:52px;box-sizing:border-box;border:0;padding:0;margin:0;font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;background:{{ b2 }};color:{{ c2 }};border-radius:18px;font-size:16px;font-weight:700;">힘들었어</button>
+<a href="AyeonRecord.dc.html" style="position:absolute;left:16px;top:436px;width:358px;height:62px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-decoration:none;background:#0a2430;border-radius:18px;font-size:17px;font-weight:700;color:#ffffff;box-shadow:0 8px 18px #0a243033,inset 0 0 14px #1d6b7a80;font-size:18px;">배지 모아 보기</a>
+<p style="position:absolute;left:20px;top:376px;width:350px;height:24px;box-sizing:border-box;margin:0;font-size:14px;line-height:24px;white-space:nowrap;text-align:center;color:#536875">{{ say }}</p>
+<button type="button" onClick="{{ hit }}" aria-label="배지 도장 다시 찍기" style="position:absolute;left:110px;top:-90px;width:170px;height:170px;box-sizing:border-box;border:0;padding:0;margin:0;font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;background:transparent;border-radius:85px;"></button>
+</div>
+<div style="position:absolute;left:129px;top:829px;width:132px;height:5px;box-sizing:border-box;background:#173844;border-radius:6px"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const LIST = [{"n": "장산", "w": "해운대구 · 634m", "c": [["초급", "너덜겅 탐방로", "5.13", "333"], ["중급", "장산 둘레길", "10.776", "623"], ["숙련", "해운대해수욕장 종주트레일", "15.473", "877"]], "note": "정상은 문 여는 시간이 따로 있어"}, {"n": "황령산", "w": "부산진 · 남 · 연제구", "c": [["초급", "황령산둘레길 일부 왕복", "5.87", "291"], ["중급", "황령산 2번", "3.93", "473"], ["숙련", "황령산둘레길 한 바퀴", "14.03", "894"]], "note": ""}, {"n": "운봉산", "w": "해운대구", "c": [["초급", "운봉산 둘레길", "6.74", "409"], ["중급", "개좌산까지 다녀오기", "5.26", "447"], ["숙련", "송정해수욕장 종주트레일", "13.594", "938"]], "note": "중급은 짧아도 가팔라"}, {"n": "일광산", "w": "기장군 · 388m", "c": [["초급", "안평역에서 왕복", "7.00", "259"], ["중급", "일광산 2번", "4.15", "324"], ["숙련", "아홉산까지 이어 달리기", "15.94", "916"]], "note": "초급은 정상까지 가지 않아"}, {"n": "구봉산", "w": "서구 · 동구", "c": [["초급", "서대신역에서 왕복", "6.00", "288"], ["중급", "엄광산 3번", "5.62", "426"], ["숙련", "구덕산까지 이어 달리기", "9.44", "807"]], "note": ""}];
+const FROM = ["장산폭포", "물만골역", "해운대수목원", "안평역", "서대신역"];
+const NOW = [["해운대구 · 634m", "해운대구 전체 38개 길 중 1개 닫힘. 약수암에서 중봉 쪽 0.6km야."], ["부산진 · 남 · 연제구 · 428m", "연제구 17개 길 중 8개 닫힘. 부산진구와 남구는 확인 중이야."], ["해운대구 · 258.6m", "고시에 닫힘 표시는 없지만, 추천 코스와는 다른 길이야."], ["기장군 · 388m", "기장군 고시를 아직 정확히 읽지 못해서 확인 중이야."], ["서구 · 동구 · 398.2m", "동구 전체 16개 길 중 7개, 서구 전체에서 5개 길 닫힘."]];
+const OTH = {"승학산": ["사하구, 사상구", "496"], "백양산": ["사상구, 부산진구", "642"], "봉래산": ["영도구", "395"], "엄광산": ["서구, 부산진구", "504"], "구덕산": ["서구, 사상구, 사하구", "562"], "시약산": ["사하구, 서구", "590"], "천마산": ["사하구, 서구", "325"], "아미산": ["서구", "162.5"], "장군산": ["서구, 사하구", "152.1"], "수정산": ["부산진구, 동구", "308.4"], "금련산": ["수영구, 연제구, 남구", "413.6"], "배산": ["연제구, 수영구", "256.4"], "윤산": ["금정구", "317"], "개좌산": ["기장군, 금정구, 해운대구", "449.3"], "철마산": ["기장군", "604"], "달음산": ["기장군", "588"], "아홉산": ["기장군", "360"], "연대봉": ["강서구", "459"], "금정산": ["금정구", "802"]};
+const MT = [["장산", "해운대구", "634", 35.19436, 129.14501], ["황령산", "부산진구, 남구, 연제구", "428", 35.15734, 129.08191], ["승학산", "사하구, 사상구", "496", 35.11683, 128.97982], ["백양산", "사상구, 부산진구", "642", 35.18331, 129.02185], ["봉래산", "영도구", "395", 35.08254, 129.05517], ["엄광산", "서구, 부산진구", "504", 35.13509, 129.0167], ["구덕산", "서구, 사상구, 사하구", "562", 35.12314, 128.99958], ["시약산", "사하구, 서구", "590", 35.11852, 128.99959], ["천마산", "사하구, 서구", "325", 35.08891, 129.0137], ["아미산", "서구", "162.5", 35.10271, 129.01292], ["장군산", "서구, 사하구", "152.1", 35.07678, 129.01141], ["구봉산", "서구, 동구", "398.2", 35.1254, 129.02567], ["수정산", "부산진구, 동구", "308.4", 35.13955, 129.03743], ["금련산", "수영구, 연제구, 남구", "413.6", 35.16143, 129.09526], ["배산", "연제구, 수영구", "256.4", 35.18029, 129.09602], ["윤산", "금정구", "317", 35.22983, 129.10354], ["운봉산", "해운대구", "258.6", 35.2414, 129.14856], ["개좌산", "기장군, 금정구, 해운대구", "449.3", 35.25039, 129.14552], ["철마산", "기장군", "604", 35.30968, 129.13592], ["달음산", "기장군", "588", 35.30781, 129.21097], ["일광산", "기장군", "388", 35.26911, 129.20686], ["아홉산", "기장군", "360", 35.28496, 129.18406], ["연대봉", "강서구", "459", 35.02685, 128.83401], ["금정산", "금정구", "802", 35.28015, 129.05062]];
+const HERE = [35.1635, 129.1588];
+const TOPS = {"0-0": "389", "1-0": "231", "1-1": "393", "2-0": "260", "3-1": "372", "4-1": "502"};
+const PR = [[3, 1, "", "일광산 2번", "4.15", "324", "약 2시간 30분", "여유 있었다고 해서 더 힘든 길로 골랐어. 노면은 확인 전이야."], [2, 0, " · 추천은 2구간까지 왕복", "운봉산 2구간까지 왕복", "4.2", "216", "약 1시간 30분", "딱 좋았다고 해서 골랐어. 노면은 확인 전이야."], [3, 1, " · 추천은 1구간까지 왕복", "일광산 1구간까지 왕복", "3.76", "152", "약 2시간", "힘들었다고 해서 덜 힘든 길로 골랐어. 노면은 확인 전이야."]];
+const CS = {"너덜겅 탐방로": [[0.0, 0.48, 174, 281, 2], [0.48, 0.78, 281, 279, 1], [0.78, 1.46, 279, 345, 1], [1.46, 1.8, 345, 313, 1], [1.8, 2.36, 313, 383, 1], [2.36, 2.7, 383, 389, 1], [2.7, 3.06, 389, 357, 1], [3.06, 3.92, 357, 385, 1], [3.92, 4.16, 385, 325, 2], [4.16, 4.36, 325, 356, 2], [4.36, 5.13, 356, 152, 2]], "황령산 2번": [[0.0, 0.26, 45, 101, 2], [0.26, 0.46, 101, 105, 1], [0.46, 0.98, 105, 206, 2], [0.98, 1.26, 206, 193, 0], [1.26, 1.62, 193, 223, 1], [1.62, 2.24, 223, 393, 2], [2.24, 2.48, 393, 346, 1], [2.48, 2.7, 346, 328, 0], [2.7, 3.02, 328, 320, 0], [3.02, 3.34, 320, 319, 0], [3.34, 3.68, 319, 340, 0], [3.68, 3.93, 340, 324, 1]], "운봉산 둘레길": [[0.0, 1.9, 49, 190, 1], [1.9, 2.1, 190, 151, 1], [2.1, 2.7, 151, 166, 1], [2.7, 3.28, 166, 66, 2], [3.28, 4.36, 66, 135, 0], [4.36, 4.84, 135, 260, 2], [4.84, 5.24, 260, 208, 2], [5.24, 5.72, 208, 154, 0], [5.72, 6.02, 154, 55, 2], [6.02, 6.52, 55, 38, 0]], "일광산 2번": [[0.0, 1.88, 48, 200, 0], [1.88, 2.74, 200, 323, 1], [2.74, 2.96, 323, 372, 2], [2.96, 3.9, 372, 114, 2], [3.9, 4.15, 114, 97, 0]], "엄광산 3번": [[0.0, 0.5, 137, 221, 2], [0.5, 0.7, 221, 249, 1], [0.7, 3.08, 249, 425, 0], [3.08, 3.5, 425, 502, 2], [3.5, 4.02, 502, 358, 2], [4.02, 4.22, 358, 351, 0], [4.22, 4.68, 351, 258, 2], [4.68, 4.88, 258, 266, 1], [4.88, 5.2, 266, 152, 2], [5.2, 5.4, 152, 153, 0], [5.4, 5.62, 153, 84, 2]]};
+const cut = (c) => { const l = CS[c.id] || []; return c.back ? l.slice(0, c.last) : l; };
+const peak = (c) => Math.max(...cut(c).map((g) => Math.max(g[2], g[3])));
+function draw(l, back, h) {
+const o = { gf0: "", gf1: "", gf2: "", gf3: "", gl0: "", gl1: "", gl2: "", gl3: "" }, end = l[l.length - 1][1], tot = back ? end * 2 : end, hi = Math.max(...l.map((g) => Math.max(g[2], g[3]))), y1 = h - 22;
+const X = (k) => 4 + 350 * k / tot, Y = (m) => y1 - (y1 - 24) * m / hi, n = (v) => String(+v.toFixed(2));
+const all = l.map((g) => g.slice(0, 5)).concat(back ? l.slice().reverse().map((g) => [tot - g[1], tot - g[0], g[3], g[2], 3]) : []);
+all.forEach((g) => { const a = (X(g[0]) + .8).toFixed(1), b = (X(g[1]) - .8).toFixed(1), p = Y(g[2]).toFixed(1), q = Y(g[3]).toFixed(1); o["gf" + g[4]] += "M" + a + " " + y1 + "V" + p + "L" + b + " " + q + "V" + y1 + "Z"; o["gl" + g[4]] += "M" + a + " " + p + "L" + b + " " + q; });
+for (let i = 0; i < 4; i++) if (!o["gf" + i]) o["gf" + i] = o["gl" + i] = "M0 0";
+const g = l.find((g) => g[2] === hi || g[3] === hi);
+o.gp = hi + "m"; o.gpx = Math.min(340, Math.max(18, X(g[2] === hi ? g[0] : g[1]))).toFixed(1); o.gpy = (Y(hi) - 8).toFixed(1);
+o.gm = back ? "반환점 " + n(end) + "km" : ""; o.gmx = X(end).toFixed(1); o.gt = back ? "M" + X(end).toFixed(1) + " " + (Y(l[l.length - 1][3]) + 4).toFixed(1) + "V" + y1 : "M0 0"; o.ge = "도착 " + n(tot) + "km";
+return o;
+}
+const hours = (m) => { const h = Math.floor(m / 60), r = m % 60; return "약 " + [h ? h + "시간" : "", r ? r + "분" : ""].filter(Boolean).join(" "); };
+const net = () => typeof window !== "undefined" && window.bussan;
+function keep(c) { if (typeof window !== "undefined") window.bussanCourse = c; try { sessionStorage.setItem("bussan-course", JSON.stringify(c)); } catch (e) {} }
+function kept() { if (typeof window !== "undefined" && window.bussanCourse) return window.bussanCourse; try { return JSON.parse(sessionStorage.getItem("bussan-course") || "null"); } catch (e) { return null; } }
+const WX = {"장산": [-5.3, 1.5, 0, 2.86, "17:19"], "황령산": [-3, 2.7, 0, 3.54, "17:19"], "운봉산": [-4.7, 3.5, 0, 3.08, "17:19"], "일광산": [-3.7, 2.9, 0, 3.14, "17:19"], "구봉산": [-2.6, 2.7, 0, 4.14, "17:20"]};
+function sky(n, w) {
+const d = w[n], two = (x) => String(x).padStart(2, "0");
+if (d === 0) return ["날씨를 확인하지 못했어. 기상청에서 먼저 봐 줘.", "Open-Meteo 연결 안 됨", "날씨를 확인하지 못했어"];
+if (!d && net()) return ["날씨를 불러오는 중이야.", "Open-Meteo", "날씨 불러오는 중"];
+const x = d ? [d["날"][0]["최저"], d["날"][0]["최고"], d["날"][0]["비"], d["날"][0]["바람"], d["날"][0]["일몰"]] : WX[n], t = d ? new Date(d["불러온시각"]) : null, day = d ? "오늘" : "12월 29일";
+return [x[0] + "~" + x[1] + "° · 비 " + x[2] + "% · 바람 " + x[3] + "m/s. 해는 " + x[4] + "에 져.", "Open-Meteo · " + day + (t ? " " + two(t.getHours()) + ":" + two(t.getMinutes()) + " 불러옴" : " 예보") + " · 산 위는 달라", day + " " + x[0] + "~" + x[1] + "° · 비 " + x[2] + "% · 해 짐 " + x[4]];
+}
+const CID = ["너덜겅 탐방로", "황령산 2번", "운봉산 둘레길", "일광산 2번", "엄광산 3번"];
+const result = () => { try { return net() ? JSON.parse(sessionStorage.getItem("bussan-result") || "null") : null; } catch (e) { return null; } };
+const clock = (t) => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = String(Math.floor(t % 60)).padStart(2, "0"); return h ? h + ":" + String(m).padStart(2, "0") + ":" + x : m + ":" + x; };
+const BGN = ["장산범 헌터", "불씨 배달부", "구름 모자 단골", "벼락 사랑꾼", "거북이 등 탑승객"];
+class Component extends DCLogic {
+state = { f: -1, z: true, r: null };
+componentDidMount() { this.setState({ r: result() }); setTimeout(() => { try { navigator.vibrate(70); } catch (e) {} }, 500); }
+keepRun(i) {
+const r = this.state.r; if (!r || !r.rec) return;
+try { const l = JSON.parse(localStorage.getItem("bussan-records") || "[]").filter((x) => x.때 !== r.t + r.nm); l.unshift(Object.assign({}, r.rec, { 느낌: ["여유", "적당", "힘듦"][i], 때: r.t + r.nm })); localStorage.setItem("bussan-records", JSON.stringify(l.slice(0, 5))); } catch (e) {}
+}
+renderVals() {
+const s = this.state;
+const say = ["다음엔 조금 더 긴 길로 골라 볼게!", "다음에도 이만큼으로 골라 볼게!", "다음엔 더 짧은 길로 골라 볼게!"];
+const out = { say: s.f < 0 ? "다음 코스를 고를 때 참고할게" : say[s.f] };
+for (let i = 0; i < 3; i++) { out["b" + i] = s.f === i ? "#066c69" : "#f1f7fa"; out["c" + i] = s.f === i ? "#ffffff" : "#173844"; out["f" + i] = () => { this.setState({ f: i }); try { sessionStorage.setItem("bussan-feel", String(i)); } catch (e) {} this.keepRun(i); }; }
+out.st1 = s.z; out.hit = () => { this.setState({ z: false }); setTimeout(() => this.setState({ z: true }), 60); };
+const r = s.r, im = r && r.im >= 0 ? r.im : 1;
+for (let i = 0; i < 5; i++) out["bg" + i] = im === i;
+Object.assign(out, { dn: r ? r.nm + " " + r.km + "km" : "황령산 2번 왕복 3.24km", bn: BGN[im], bd: LIST[im].n + "을 처음 완주한 날", du: r ? "약 " + r.up + "m" : "약 270m", dt: r ? (r.top ? "약 " + r.top + "m" : "확인 중") : "약 223m", dc: r ? clock(r.t) : "58:20" });
+return out;
+}
+}
+</script>
+</body>
+</html>
