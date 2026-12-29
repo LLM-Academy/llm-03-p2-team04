@@ -3,26 +3,36 @@
 import subprocess, sys, tempfile, shutil
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
+import numpy as np
 import imageio_ffmpeg
 HERE = Path(__file__).parent
 # 장: (앞부분에 이어 붙일 컷, 마지막 컷, 마지막 컷에서 앞부분에 넣을 장 수). 반복은 3초(72장)
 STORY = {"황령산": {1: (["f1", "f2"], "f3", 0), 2: (["c1", "c2"], "c3", 58), 3: (["d1", "d2"], "d3", 0), 4: (["e1", "e2"], "e3", 24)},
-         "구봉산": {1: (["g1"], "g3", 0), 2: (["h1"], "h3", 0), 3: (["i1", "k1", "i2"], "i3", 0), 4: (["j1", "j2"], "j3", 0)}}
+         "구봉산": {1: (["g1"], "g3", 0), 2: (["h1"], "h3", 0), 3: (["i1", "k1", "i2"], "i3", 0), 4: (["j1", "j2"], "j3", 0)},
+         "장산": {1: (["l2"], "l3", 72), 2: (["m1"], "m3", 144), 3: (["n1"], "n3", 36)}}
 # 컷이 바뀌는 곳을 겹쳐 넘길 장 수(12장이 0.5초). 겹친 만큼 영상이 짧아진다
-MELT = {"구봉산": 12}
+MELT = {"구봉산": 12, "장산": 12}
+# 고개를 돌리듯 화면을 옆으로 휙 돌려 넘기는 곳. (이야기, 장, 몇 번째 이음)
+PAN = {("장산", 1, 1), ("장산", 3, 1)}
 name = sys.argv[1] if len(sys.argv) > 1 else "황령산"
 pages = [int(x) for x in sys.argv[2:]] or list(STORY[name])
 out = HERE.parent / "그림" / f"{name}이야기"; out.mkdir(parents=True, exist_ok=True)
 cut = lambda c: sorted((HERE / "결과" / "f" / c).glob("*.jpg"))
 diff = lambda a, b: round(sum(ImageStat.Stat(ImageChops.difference(Image.open(a), Image.open(b))).mean) / 3, 2)
 COLOR = ["-vf", "scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
+def over(a, b, k, pan):
+    a, b = (Image.open(x).convert("RGB") for x in (a, b))
+    if not pan: return Image.blend(a, b, k)
+    # 두 그림을 거울처럼 이어 붙인 긴 띠를 훑는다. 빠를수록 옆으로 흐려진다
+    w, h = a.size; m = lambda im: im.transpose(Image.FLIP_LEFT_RIGHT); strip = np.concatenate([np.asarray(x, np.float32) for x in (a, m(a), m(b), b)], 1)
+    ease = lambda x: (lambda x: x * x * x * (x * (6 * x - 15) + 10))(min(1, max(0, x))); s = .5 / 13; xs = [3 * w * ease(k - s + 2 * s * i / 47) for i in range(48)]
+    return Image.fromarray((sum(strip[:, int(x):int(x) + w] for x in xs) / 48).round().astype("uint8"))
 for n in pages:
     front, last, k = STORY[name][n]; end = cut(last); head = []; loop = end[k:]; melt = MELT.get(name, 0)
-    for c in front:
-        fs = cut(c); m = melt if head else 0
-        mixed = [Image.blend(Image.open(a).convert("RGB"), Image.open(b).convert("RGB"), (i + 1) / (m + 1)) for i, (a, b) in enumerate(zip(head[-m:], fs[:m]))] if m else []
+    for j, fs in enumerate([cut(c) for c in front] + ([end[:k]] if k else [])):
+        m = melt if head else 0
+        mixed = [over(a, b, (i + 1) / (m + 1), (name, n, j) in PAN) for i, (a, b) in enumerate(zip(head[-m:], fs[:m]))] if m else []
         head = (head[:-m] if m else head) + mixed + fs[m:]
-    head += end[:k]
     if len(loop) != 72: sys.exit(f"{n}장: 반복 부분이 72장이어야 하는데 {len(loop)}장이에요. {last} 컷을 다시 그려 주세요.")
     for kind, files in (("영상", head), ("반복", loop)):
         with tempfile.TemporaryDirectory() as d:
