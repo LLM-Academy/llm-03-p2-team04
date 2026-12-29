@@ -16,14 +16,14 @@ function once(query) {
       const u = new URL(q.url, "http://x"), name = decodeURIComponent(u.pathname).slice(1);
       if (q.method === "POST") { const b = []; q.on("data", d => b.push(d)).on("end", () => { const body = Buffer.concat(b); r.end();
         if (name === "save") { const f = inside(OUT, u.searchParams.get("n") ?? ""); if (f) { fs.writeFileSync(f, body); count++; } } else if (name === "log") { const m = body.toString(); if (/error/i.test(m)) bad = m; } else if (name === "done") end(); }); return; }
-      const f = inside(HERE, name); if (!f || !fs.existsSync(f) || !TYPE[path.extname(f)]) { r.statusCode = 404; return r.end(); }
+      const f = name.startsWith("그림/") ? inside(path.join(HERE, "..", "그림"), name.slice(3)) : inside(HERE, name); if (!f || !fs.existsSync(f) || !TYPE[path.extname(f)]) { r.statusCode = 404; return r.end(); }
       r.setHeader("content-type", TYPE[path.extname(f)]); r.end(fs.readFileSync(f));
     }).listen(0, "127.0.0.1", () => { chrome = spawn(CHROME, ["--headless=new", "--user-data-dir=" + prof, "--no-first-run", "--ignore-gpu-blocklist", `http://127.0.0.1:${server.address().port}/scene.html?only=${cut}&${query}`], { stdio: "ignore" }); chrome.on("error", e => { bad = "크롬을 열지 못했어요: " + e.message; end(); }); });
     const timer = setTimeout(() => { bad = "시간이 너무 오래 걸려 멈췄어요: " + query; end(); }, 180000);
   });
 }
 if (cut === "look" && !arg) { console.log("후보 이름을 적어 주세요. 예: node 그리기.mjs look look=A"); process.exit(1); }
-if (arg) console.log(await once("n=20&" + arg), "장 저장:", OUT);
+if (arg) console.log(await once("n=" + (process.env.N ?? 20) + "&" + arg), "장 저장:", OUT);
 else { // 35장씩 나눠 두 개씩 그린다. 더 그릴 것이 없으면 멈춘다
   let from = 0, total = 0, more = true;
   while (more) { const got = await Promise.all([0, 1].map(i => once(`n=20&range=${from + i * 35},${from + i * 35 + 35}`))); from += 70; total += got[0] + got[1]; more = got[1] === 35; console.log(cut, total); }
