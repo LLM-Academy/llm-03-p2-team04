@@ -1,4 +1,4 @@
-// 일광산 대표 장면 시험 코드 (l3, m2, n2, o1). 일광산-인물후보_261229_V0.1.js 뒤에 붙인다. 두 파일 모두 donghee/앱/이야기그림_만들기/scene.js 의 마지막 줄 await fetch("/done"...) 바로 앞에 붙여 쓴다.
+// 일광산 장면 시험 코드 (대표 장면 l3, m2, n2, o1 과 꼬마 번개 컷 n3, o2, o3). donghee/앱/이야기그림_만들기/scene.js 의 마지막 줄 await fetch("/done"...) 앞에 일광산-인물후보, 일광산-꼬마번개, 이 파일 순서로 붙인다.
 // 설명: leesu/일광산이야기/일광산-3컷표_261229_V0.1.md
 // ================= 일광산 대표 장면: l 1장, m 2장, n 3장, o 4장 =================
 // 황령산의 산과 밤하늘(LT, night)을 따르고, 구봉산의 바다를 빌려 쓴다. 왼쪽이 일광산 쪽, 오른쪽이 월음산 쪽
@@ -8,16 +8,16 @@ if(q.length===2&&"lmno".includes(q[0])){
  const moonsky=(g,m,t,a=1)=>{night(g,null,t);const[x,y,r]=m;g.globalCompositeOperation="screen";for(const[R,k]of[[r*8,.36],[r*3,.55]]){const l=g.createRadialGradient(x,y,r*.7,x,y,R);l.addColorStop(0,`rgba(176,208,255,${k*a})`);l.addColorStop(.4,`rgba(140,182,250,${k*.38*a})`);l.addColorStop(1,"rgba(130,175,250,0)");g.fillStyle=l;g.fillRect(0,0,W,H0)}g.globalCompositeOperation="source-over";g.globalAlpha=a;const d=g.createRadialGradient(x-r*.25,y-r*.25,r*.1,x,y,r);d.addColorStop(0,"#fffdf2");d.addColorStop(.75,"#fff6d8");d.addColorStop(1,"#ffedc0");g.fillStyle=d;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.globalAlpha=1};
  const far=(cs,y=-3.2,z=-24)=>{for(let i=0;i<9;i++)ball(S,-18+i*4.6,y+(i%3)*.5,z-(i%2)*3,5+(i%3)*.8,cs[i%3],[1.3,.95,.6],{n:9})};
  // 산 하나. SPLIT이면 가운데가 갈라져 두 봉우리 사이에 골짜기가 난다
- const SPLIT=q[0]==="o",SEA=q[0]==="o";
+ const SPLIT=q[0]==="o"||q==="n3",SEA=q[0]==="o";
  const vx=(x,z)=>x+.3*Math.sin(z*.8+.4),floor=z=>mix(1.5,-.42,ss(-2.2,3.6,z));
- const LAYER=q==="o1"||q==="n2",band=(x,z,h)=>h*4.4+.34*Math.sin(x*1.5+z*1.05)+.18*Math.sin(x*3.3-z*2.2)+.08*Math.sin(x*6.1+z*4.3),
+ const LAYER=["n2","n3","o1","o2","o3"].includes(q),band=(x,z,h)=>h*4.4+.34*Math.sin(x*1.5+z*1.05)+.18*Math.sin(x*3.3-z*2.2)+.08*Math.sin(x*6.1+z*4.3),
   roll=(x,z,h)=>{const b=band(x,z,h),f=b-Math.floor(b);return .045*Math.pow(Math.sin(Math.PI*f),.5)*ss(-.35,.15,h)};
  const MTN0=(x,z)=>{const P0=[[-1.7,-1.3,3.05,2.5],[1.8,-1.5,2.95,2.5],[0,-1.7,3.2,2.1],[-4.8,.1,1.3,2.2],[5,-.1,1.25,2.2],[0,-6.5,2.4,3],[-7.2,-4,2.1,2.6],[7.2,-4.5,2.2,2.6],[-2.9,2.7,.32,1.5],[3,2.5,.28,1.5]];let h=0;for(const[a,b,c,r]of P0){const d=Math.hypot(x-a,z-b)/r;h=Math.log(Math.exp(h*2.4)+Math.exp(2.4*c*Math.exp(-d*d*.8)))/2.4}h=h-.4+.05*Math.sin(x*1.7+z*1.1);
-  if(SPLIT&&z<4.2){const v=Math.abs(vx(x,z)),c=floor(z)+1.45*v**1.15;h=-Math.log(Math.exp(-h*7)+Math.exp(-c*7))/7}
+  if(SPLIT&&z<4.2){const v=Math.abs(vx(x,z)),c=floor(z)+1.45*v**1.15;const hs=-Math.log(Math.exp(-h*7)+Math.exp(-c*7))/7;h=SEA?hs:mix(h,hs,1-ss(.2,1.8,z))}
   if(SEA)h-=2.2*ss(3.2,5.6,z);return h};
- const water=(x,z)=>SPLIT&&z>-2.4&&z<4.4?Math.exp(-((vx(x,z)/.13)**2)):0;
+ const water=(x,z)=>q[0]==="o"&&z>-2.4&&z<4.4?Math.exp(-((vx(x,z)/.13)**2)):0;
  // 3장은 앞쪽이 평지라, 비탈에만 띠를 두른다
- const lw=(x,z)=>{if(q!=="n2")return 1;const e=.06;return ss(.1,.3,Math.hypot(MTN0(x+e,z)-MTN0(x-e,z),MTN0(x,z+e)-MTN0(x,z-e))/(2*e))};
+ const lw=(x,z)=>{if(q[0]!=="n")return 1;const e=.06;return ss(.1,.3,Math.hypot(MTN0(x+e,z)-MTN0(x-e,z),MTN0(x,z+e)-MTN0(x,z-e))/(2*e))};
  const MTN=(x,z)=>{const h=MTN0(x,z);return LAYER?h+roll(x,z,h)*(1-ss(.05,.5,water(x,z)))*lw(x,z):h};
  const mountain=(w=30,d=34,z0=-.5,nx=560,nz=620)=>{const g=new T.PlaneGeometry(w,d,nx,nz);g.rotateX(-Math.PI/2);g.translate(0,0,z0);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#5a7048"),B=new T.Color("#93a062"),Wc=new T.Color("#7fa9c6"),Sd=new T.Color("#cdb48a"),C=new T.Color();
   const LC=["#7fae52","#33706c","#5b9447","#2c5f5a"].map(c=>new T.Color(c)),Ct=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i),w0=water(x,z),h0=MTN0(x,z),y=MTN(x,z)-.035*w0;v.setY(i,y);C.copy(A).lerp(B,.5+.5*Math.sin(x*.9+z*.7+1));
@@ -70,8 +70,8 @@ if(q.length===2&&"lmno".includes(q[0])){
  if(q==="n2"){mountain(30,34,-.5,1300,1480);forest2(150);far(["#46597a","#506486","#41536f"],-3.6,-22);
   for(const[x,y,z,s,k,c]of[[-3.4,6.6,-4,1.9,0,"#5d6a84"],[.2,6.9,-5,2.2,1,"#56627c"],[3.8,6.5,-4.2,1.9,2,"#606d87"],[-6.6,6.0,-6,1.8,1,"#525e77"],[6.8,6.1,-6.2,1.8,0,"#525e77"],[1.6,5.9,-2.6,1.4,2,"#68748d"],[-1.6,6.1,-2.8,1.3,0,"#65718a"]])cloud(x,y,z,s,k,c);
   const star=Vx(1.9,MTN(1.9,-.6)+.25,-.6);light(S,star);
-  const G=new T.Group();S.add(G);const BP=[[1.25,5.35,-2.2],[1.45,4.9,-2.0],[1.3,4.45,-1.8],[1.55,4.0,-1.6],[1.35,3.65,-1.4],[.7,3.45,-1.25],[-.2,3.35,-1.15],[-.9,3.05,-1.0],[-1.25,2.75,-.9],[-1.5,2.4,-.8]];bolt(G,BP,.045);bolt(G,[[1.42,4.92,-2],[1.9,4.6,-1.9],[2.15,4.35,-1.85]],.02);bolt(G,[[-.2,3.35,-1.15],[-.35,3.6,-1.2],[-.65,3.7,-1.2]],.018);
-  const hit=Vx(-1.5,MTN(-1.5,-.8),-.8),cam=camera([0,3.3,19.5],[0,2.85,-1],25),look=[0,2.4,-1];
+  const G=new T.Group();S.add(G);const HY=MTN(.08,-1.0),BP=[[1.25,5.35,-2.2],[1.45,4.9,-2.0],[1.3,4.45,-1.8],[1.55,4.0,-1.6],[1.35,3.65,-1.4],[.85,3.5,-1.3],[.38,3.4,-1.2],[.16,HY+.32,-1.1],[.08,HY+.02,-1.0]];bolt(G,BP,.045);bolt(G,[[1.42,4.92,-2],[1.9,4.6,-1.9],[2.15,4.35,-1.85]],.02);bolt(G,[[.38,3.4,-1.2],[.2,3.62,-1.25],[-.1,3.72,-1.25]],.018);
+  const hit=Vx(.08,HY,-1.0),cam=camera([0,3.3,19.5],[0,2.85,-1],25),look=[0,2.4,-1];
   draw(S,r,{...LT,cam,look,at:[0,1,-1],key:[-4,9,4],keyC:"#ccd6ec",keyI:1.8,skyC:"#9aaccc",skyI:1.4,amb:.62,ambC:"#a2b0cc",ap:.03,pts:[{p:[0,3.6,-.4],c:"#ffe9a8",i:11,r:.2},{p:[star.x,star.y+.2,star.z+.6],c:"#ffd27a",i:1.4}]});
   const bp=proj([0,3.4,-1.2],cam),hp=proj(hit.toArray(),cam),sp=proj(star.toArray(),cam);
   await out("il-n2.jpg",{sat:.95},g=>{const l=g.createLinearGradient(0,0,0,H0*.8);l.addColorStop(0,"#2a3a5c");l.addColorStop(.55,"#4d6488");l.addColorStop(1,"#8c9fb8");g.fillStyle=l;g.fillRect(0,0,W,H0)},g=>{glowAt(bp,230,"rgba(255,236,170,",.55)(g);glowAt(hp,120,"rgba(255,228,150,",.8)(g);glowAt(sp,70,"rgba(255,214,140,")(g);
@@ -85,4 +85,30 @@ if(q.length===2&&"lmno".includes(q[0])){
   const cam=camera([.4,3.6,19.5],[0,2.0,-1],30),look=[0,1.6,0];
   draw(S,r,{...LT,cam,look,at:[0,1,-1],key:[-6,9,3],keyC:"#d3e1ff",keyI:2.2,skyC:"#9dbbe8",skyI:1.35,amb:.6,ambC:"#a9bde4",ap:.03,pts:[{p:[tx,hs.position.y+.4,tz+.5],c:"#ffb060",i:2.2},{p:[0,-9,0],c:"#000",i:0}]});
   const hp=proj([tx,hs.position.y+.15,tz],cam);await out("il-o1.jpg",{},g=>moonsky(g,[150,118,40],t),g=>glowAt(hp,34,"rgba(255,170,90,")(g))}
+
+ // 바다와 월명사 (4장 o1과 같다)
+ const seaPlane=()=>{const g=new T.PlaneGeometry(60,26,300,150);g.rotateX(-Math.PI/2);g.translate(0,-.62,17);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#2e4868"),B=new T.Color("#6686ac"),MO=new T.Color("#dbe9ff"),C=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i),w=Math.sin(z*2.1+.7*Math.sin(x*.55+z*.2)+t*TAU/3);v.setY(i,-.62+.07*w+.03*Math.sin(x*1.3-z+t*TAU/3));C.copy(A).lerp(B,ss(.1,1,w));const d=Math.abs(x+1.5+(z-4)*.12)/(1.1+.09*Math.abs(z)),e=Math.exp(-d*d)*ss(-.35,.75,w+.35*Math.sin(x*3.1+z*1.7));C.lerp(MO,.55*e);co.set([C.r,C.g,C.b],i*3)}g.setAttribute("color",new T.BufferAttribute(co,3));g.computeVertexNormals();add(S,g,clay("#ffffff",{vc:true,n:12,bump:4,rough:.75}))};
+ const temple=()=>{const tx=.25*Math.sin(3.2*.8+.4)+.95,tz=3.2,hs=new T.Group();hs.position.set(tx,MTN(tx,tz)-.02,tz);hs.rotation.y=-.5;hs.scale.setScalar(.2);S.add(hs);hanok(hs,{lit:true});return hs.position};
+ // 꼬마 번개가 서는 자리: 갈라진 골짜기, 시내 오른쪽 기슭
+ const boltAt=(bz,side,o={},sc=.75)=>{const bx=-.3*Math.sin(bz*.8+.4)+side,by=MTN(bx,bz),{g,tip}=BOLT(o);g.position.set(bx,by-.02,bz);g.scale.setScalar(sc);S.add(g);return{g,tip,p:Vx(bx,by,bz)}};
+ // 물방울 (용왕). 맑고 둥글며 스스로 빛나지 않는다
+ const drop=(p,r=.02)=>{const m=new T.Mesh(new T.SphereGeometry(r,64,40),new T.MeshPhysicalMaterial({color:"#d6ecff",roughness:.03,metalness:0,transparent:true,opacity:.5,clearcoat:1,clearcoatRoughness:.02,ior:1.33,specularIntensity:1}));m.scale.y=.9;m.position.copy(p);m.castShadow=false;S.add(m);const h=new T.Mesh(new T.SphereGeometry(r*.16,16,12),glow("#ffffff"));h.position.set(p.x-r*.35,p.y+r*.42,p.z+r*.62);h.castShadow=false;S.add(h);return m};
+ const rainSky=g=>{const l=g.createLinearGradient(0,0,0,H0*.8);l.addColorStop(0,"#2a3a5c");l.addColorStop(.55,"#4d6488");l.addColorStop(1,"#8c9fb8");g.fillStyle=l;g.fillRect(0,0,W,H0)};
+
+ // 3장 n3. 빛이 걷히면 하나였던 산이 갈라져 두 봉우리가 되어 있다. 갈라진 자리에 꼬리가 꺾인 꼬마 번개. 월음산 쪽 별빛은 그대로
+ if(q==="n3"){mountain(30,34,-.5,1300,1480);forest(150,(x,z)=>Math.hypot(x,z-1.2)>.9,.55);far(["#46597a","#506486","#41536f"],-3.6,-22);
+  for(const[x,y,z,s,k,c]of[[-4.6,5.5,-4,1.8,0,"#66738c"],[-7.4,5.1,-6,1.8,1,"#5a6680"],[4.9,5.6,-4.2,1.8,2,"#68758e"],[7.6,5.2,-6.2,1.8,0,"#5a6680"]])cloud(x,y,z,s,k,c);
+  const star=Vx(1.9,MTN(1.9,-.6)+.25,-.6);light(S,star);const{g,p:bp}=boltAt(.55,.08,{},1.05);g.rotation.y=-.12;
+  const cp=Vx(0,3.1,17.5),cam=camera(cp.toArray(),[0,2.75,-1],25),lk=Vx(0,2.75,-1).sub(cp).normalize().multiplyScalar(cp.distanceTo(bp)).add(cp);
+  draw(S,r,{...LT,cam,look:lk.toArray(),at:[0,1,-1],key:[-4,9,4],keyC:"#ccd6ec",keyI:1.9,skyC:"#9aaccc",skyI:1.45,amb:.65,ambC:"#a2b0cc",ap:.03,pts:[{p:[bp.x+.2,bp.y+1.1,bp.z+1.3],c:"#ffe6b4",i:1.5},{p:[star.x,star.y+.2,star.z+.6],c:"#ffd27a",i:1.4}]});
+  const sp=proj(star.toArray(),cam);await out("il-n3.jpg",{},rainSky,g=>{glowAt(sp,70,"rgba(255,214,140,")(g);g.strokeStyle="rgba(215,228,248,.15)";g.lineWidth=1.2;for(let i=0;i<55;i++){const x=(i*137.1)%W,y=(i*251.7)%H0,l=18+(i%5)*5;g.beginPath();g.moveTo(x,y);g.lineTo(x-l*.28,y+l);g.stroke()}})}
+
+ // 4장 o2, o3. 시내를 거슬러 꺾인 꼬리로 다가가면 물방울 하나가 맺혀 있고(o2), 물방울 너머로 골짜기 아래 월명사 등불이 보인다(o3)
+ if(q==="o2"||q==="o3"){mountain(30,22,-1.5,1300,960);forest(150,(x,z)=>Math.hypot(x-.3,z-1.4)>1.9&&!(z>.5&&Math.abs(x-.6)<1.3),.55);far(["#4a6488","#577396","#43597a"],-3.4,-22);seaPlane();const tp=temple();
+  for(const[x,y,z,s,k]of[[-5.6,6.5,-6,1.5,0],[5.4,6.7,-6.5,1.6,1],[2.2,7.2,-8,1.2,2]])cloud(x,y,z,s,k,"#8592aa");
+  const{g,tip}=boltAt(.6,-.3);g.rotation.y=.35;S.updateMatrixWorld(true);const dp=g.localToWorld(Vx(tip.x,tip.y+.03,tip.z));drop(dp,.021);const sx=z=>-.3*Math.sin(z*.8+.4),cz=2.15,cx=sx(cz)+.06;
+  const aim=(c,t)=>{const d=c.distanceTo(dp),L=Vx(...t).sub(c).normalize().multiplyScalar(d).add(c);return{cam:camera(c.toArray(),t,q==="o2"?30:34),look:L.toArray(),moon:[560,104,30]}};
+  const O=q==="o2"?aim(Vx(dp.x+.42,dp.y+.2,dp.z+1.5),[dp.x-.12,dp.y+.24,dp.z]):(()=>{const u=Vx(tp.x-dp.x,tp.y-dp.y,tp.z-dp.z).normalize(),rt=Vx().crossVectors(u,Vx(0,1,0)).normalize();return aim(dp.clone().addScaledVector(u,-.36).add(Vx(0,.065,0)).addScaledVector(rt,-.075),[tp.x,tp.y+.1,tp.z])})();
+  draw(S,r,{...LT,cam:O.cam,look:O.look,at:[0,1,-1],key:[-6,9,3],keyC:"#d3e1ff",keyI:2.2,skyC:"#9dbbe8",skyI:1.35,amb:.6,ambC:"#a9bde4",ap:q==="o2"?.01:.003,pts:[{p:[tp.x,tp.y+.4,tp.z+.5],c:"#ffb060",i:2.2},{p:[dp.x+.1,dp.y+.25,dp.z+.3],c:"#dfeaff",i:.5}]});
+  const dpp=proj(dp.toArray(),O.cam),hp=proj([tp.x,tp.y+.15,tp.z],O.cam);await out(`il-${q}.jpg`,{},g=>moonsky(g,O.moon,t),g=>{glowAt(hp,q==="o3"?60:34,"rgba(255,170,90,")(g);glowAt([dpp[0]-6,dpp[1]-6],q==="o3"?40:22,"rgba(225,240,255,",.8)(g)})}
 }
