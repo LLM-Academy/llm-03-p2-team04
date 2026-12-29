@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { app, recommend, weather, tempCert, limiter } from "./server.mjs";
+import { app, recommend, weather, tempCert, limiter, recordSettings } from "./server.mjs";
+import { recordStore, newId } from "./기록저장.mjs";
 import { fromFiles } from "../데이터베이스/db.mjs";
 import { loadStories, WHO } from "./이야기.mjs";
 import { profile, vertical, heightAt } from "./고도.mjs";
@@ -40,11 +41,19 @@ test("추천 이유와 출발 화면은 걷기나 뛰기를 제안하지 않는�
   for (const 조건 of [me, { ...me, experience: "some", run_km: 4 }]) for (const c of (await recommend({ 조건, 시연: true }, { ask: off })).코스) assert.doesNotMatch(c.reason, ACT);
   assert.doesNotMatch(readFileSync(new URL("index.html", import.meta.url), "utf8"), /걸어도 괜찮|천천히 (가|걸)/);
 });
-test("통제를 확인하지 못하면 화면에도 추천이 없다", async () => {
-  const no = () => ({ ok: false, why: "오늘 통제를 확인하지 못함" }), r = await recommend({ 조건: me }, { ask: off, control: no });
+test("통제 중이면 추천하지 않고, 확인 전이면 구청 링크와 함께 보여 준다", async () => {
+  const before = () => ({ ok: true, state: "확인 전", why: "까닭", day: null }), b = await recommend({ 조건: me }, { ask: off, control: before });
+  assert.ok(b.코스.length); for (const c of b.코스) { assert.equal(c.status, "확인 전"); assert.equal(c.checked, null); assert.ok(c.offices.length); assert.match(c.on, /^\d{4}-/); }
+  assert.equal(b.긴급.준비, false, "키가 없으면 특보가 없다고 하지 않는다");
+  const no = () => ({ ok: false, state: "통제 중", why: "통제 중" }), r = await recommend({ 조건: me }, { ask: off, control: no });
   assert.equal(r.코스.length, 0); assert.equal(r.뺀코스.length, 5);
   const d = await recommend({ 조건: me, 시연: true }, { ask: off, control: no }); assert.ok(d.코스.length); assert.equal(d.시연, true); assert.equal(d.코스[0].checked, null);
   assert.equal((await recommend({ 조건: me, 시연: "true" }, { ask: off, control: no })).코스.length, 0, "시연은 true일 때만");
+});
+test("태풍 · 호우 특보면 코스를 고르지 않는다", async () => {
+  const 긴급 = { 준비: true, 특보: [{ 종류: "호우", 등급: "주의보" }], 산불: [], 멈춤: true, 확인시각: new Date().toISOString() }, o = { ask: () => assert.fail("AI를 부르지 않는다"), alerts: async () => 긴급 };
+  const r = await recommend({ 조건: me }, o); assert.equal(r.코스.length, 0); assert.equal(r.종류, "멈춤"); assert.deepEqual(r.긴급, 긴급);
+  assert.ok((await recommend({ 조건: me, 시연: true }, { ask: off, alerts: () => assert.fail("시연은 특보를 읽지 않는다") })).코스.length);
 });
 test("느낌만 있는 기록으로 다음 코스를 맞춘다", async () => {
   const r = await recommend({ 조건: me, 시연: true, 기록: { 코스: "일광산 2번", 느낌: "힘듦", 마지막구간: 4, 왕복: false, 분: 95 } }, { ask: off });
@@ -68,7 +77,7 @@ test("날씨 값이 비면 지어내지 않고 실패한다", async () => {
 });
 const serve = async (key, f) => { const s = app(key).listen(0, "127.0.0.1"); await new Promise(r => s.once("listening", r)); try { await f(`http://127.0.0.1:${s.address().port}`); } finally { s.closeAllConnections(); s.close(); } };
 test("서버: 정해 둔 파일만 주고 이상한 요청을 막는다", () => serve(null, async u => {
-  for (const p of ["/", "/coach.mjs", "/guide.mjs", "/runner.mjs", "/place.mjs", "/height.mjs", "/그림/산들.webp", "/api/data"]) assert.equal((await fetch(u + p)).status, 200, p);
+  for (const p of ["/", "/coach.mjs", "/guide.mjs", "/runner.mjs", "/place.mjs", "/height.mjs", "/record.mjs", "/그림/산들.webp", "/api/data", "/api/alert"]) assert.equal((await fetch(u + p)).status, 200, p);
   for (const p of ["/server.mjs", "/..%2f..%2fCLAUDE.md", "/api/none", "/__proto__"]) assert.equal((await fetch(u + p)).status, 404, p);
   assert.equal((await fetch(u + "/api/recommend", { method: "POST", body: "{}" })).status, 415);
   assert.equal((await fetch(u + "/api/recommend", { method: "POST", headers: { "content-type": "application/json" }, body: "null" })).status, 400);
@@ -97,4 +106,43 @@ test("배포: 정한 주소만 열고, 많이 부르면 막는다", async () => 
 test("하루 횟수는 날이 바뀌면 다시 센다", () => {
   let t = Date.parse("2026-12-29T10:00:00+09:00"); const l = limiter({ perPerson: 2, perDay: 3, now: () => t });
   assert.deepEqual([l("a"), l("a")], [null, null]); assert.match(l("a"), /10분/); assert.equal(l("b"), null); assert.match(l("c"), /내일/); t += 864e5; assert.equal(l("a"), null);
+});
+// ---------- 다녀온 기록 저장 ----------
+const IDS = { "일광산 2번": "IG2" }, trip = (x = {}) => ({ id: newId(), 날짜: "2026-12-29", 완주: true, 느낌: "적당", 시연: false, ...x, 맞춤: { 코스: "일광산 2번", 느낌: "적당", 조건: { run_km: 5 }, 마지막구간: 2, 왕복: true, 분: null, 구간표: "V0.2", ...x.맞춤 } });
+function fake() { // 가짜 Supabase
+  const calls = [], rows = new Map(), box = new Map(), state = { fail: 0, t: 0 };
+  const get = async (u, o) => {
+    calls.push({ u: decodeURIComponent(u), ...o }); if (state.fail) return { ok: false, status: state.fail };
+    if (u.includes("/auth/")) return { ok: true, json: async () => ({ access_token: "a" + calls.length, refresh_token: "r" + calls.length, expires_in: 3600 }) };
+    if (o.method === "POST") for (const r of JSON.parse(o.body)) if (!rows.has(r.기록id)) rows.set(r.기록id, r);
+    if (o.method === "DELETE") rows.clear();
+    return { ok: true, json: async () => [...rows.values()].reverse() };
+  };
+  const store = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: k => box.delete(k) };
+  return { calls, rows, box, state, db: recordStore({ url: "https://x.test", key: "sb_publishable_x", ids: IDS }, { store, get, now: () => state.t }) };
+}
+test("기록 저장: 정한 칸만 보내고 시연과 읽을 수 없는 기록은 뺀다", async () => {
+  const f = fake(), good = trip({ 이름: "비밀", 맞춤: { 분: 5000, 심박: 150, 위치: "x" } });
+  await f.db.add([trip({ 시연: true }), trip({ 맞춤: { 구간표: undefined } }), { ...trip(), 맞춤: null }]); assert.equal(f.calls.length, 0, "보낼 것이 없으면 이용자도 만들지 않는다");
+  await f.db.add([good]); await f.db.add([good]); assert.equal(f.rows.size, 1);
+  assert.deepEqual(f.rows.get(good.id), { 기록id: good.id, 코스id: "IG2", 날짜: "2026-12-29", 완주: true, 느낌: "적당", 마지막구간: 2, 왕복: true, 분: null, 평소거리_km: 5, 구간표: "V0.2" });
+  assert.match(good.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.deepEqual(await f.db.recent(), [{ 코스: "일광산 2번", 느낌: "적당", 조건: { run_km: 5 }, 마지막구간: 2, 왕복: true, 분: null, 구간표: "V0.2" }]);
+  assert.equal(f.calls.filter(c => c.u.endsWith("/signup")).length, 1, "익명 로그인은 한 번");
+});
+test("기록 저장: 로그인을 이어 쓰고, 지우지 못하면 로그인을 버리지 않는다", async () => {
+  const f = fake(); await f.db.add([trip()]); f.state.t = 3600e3; await f.db.recent(); assert.ok(f.calls.some(c => c.u.endsWith("grant_type=refresh_token")));
+  f.state.fail = 500; await assert.rejects(f.db.clear()); assert.ok(f.box.has("bussan-db")); f.state.t = 7200e3; f.state.fail = 400; await assert.rejects(f.db.recent()); assert.equal(f.calls.filter(c => c.u.endsWith("/signup")).length, 1);
+  f.state.fail = 0; await f.db.clear(); assert.equal(f.rows.size, 0); assert.equal(f.box.size, 0); const n = f.calls.length; assert.deepEqual(await f.db.recent(), []); await f.db.clear(); assert.equal(f.calls.length, n);
+});
+test("기록 저장: 켜야 나오고, 비밀 키는 휴대폰에 주지 않는다", async () => {
+  const set = { url: "https://x.test", read: "sb_publishable_x" };
+  assert.equal(recordSettings(false, set), null); assert.equal(recordSettings(true, {}), null); assert.equal(recordSettings(true, { ...set, read: "sb_secret_x" }), null);
+  const jwt = role => "eyJ." + Buffer.from(JSON.stringify({ role })).toString("base64url") + ".x"; assert.equal(recordSettings(true, { ...set, read: jwt("service_role") }), null); assert.ok(recordSettings(true, { ...set, read: jwt("anon") }));
+  const r = recordSettings(true, set); assert.equal(Object.keys(r.ids).length, 5); assert.deepEqual(Object.keys(r.ids).sort(), loadCourses().map(c => c.id).sort());
+});
+test("기록 여러 개를 받고, 틀린 예전 기록만 뺀다", async () => {
+  const g = { 코스: "일광산 2번", 느낌: "적당", 마지막구간: 2, 왕복: true, 구간표: "V0.2" }, ask = 기록 => recommend({ 조건: me, 시연: true, 기록 }, { ask: off });
+  assert.deepEqual((await ask([g])).코스, (await ask(g)).코스); assert.deepEqual((await ask([g, { 코스: "없는 코스" }, null])).코스, (await ask(g)).코스);
+  await assert.rejects(ask([{ 코스: "없는 코스" }, g])); assert.notEqual((await ask([])).종류, "기록에 맞춘 코스");
 });

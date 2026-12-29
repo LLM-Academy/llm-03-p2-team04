@@ -16,13 +16,15 @@ test("코스 고르기: 힘든 정도와 경험으로만 거른다", () => {
   assert.equal(pick({ ...me, experience: "first" }).length, 0, "기본 코스는 모두 중급이라 처음인 사람에게 주지 않는다");
   for (const run_km of [3, 0]) assert.equal(pick({ ...me, run_km }).length, 0);
 });
-test("통제를 오늘 확인하지 못했으면 뺀다", () => {
-  const raw = ok => JSON.stringify({ 확인일: "2026-12-28", 코스: [{ 이름: "운봉산 둘레길", 추천: ok, 이유: "이유" }] });
-  const n = (day, r) => a.recommend(me, C, a.loadControl(day, r)).picks.length;
-  assert.equal(n("2026-12-28", raw(true)), 1);
-  assert.equal(n("2026-12-29", raw(true)), 0);
-  assert.equal(n("2026-12-28", raw(false)), 0);
-  assert.equal(n("2026-12-28", null), 0);
+test("통제 중만 빼고, 확인하지 못했거나 오래된 것은 확인 전으로 알린다", () => {
+  const raw = o => JSON.stringify({ 확인일: "2026-12-28", 코스: [{ 이름: "운봉산 둘레길", 이유: "이유", ...o }] }), get = (day, r) => a.loadControl(day, r)("운봉산 둘레길");
+  const good = raw({ 상태: "확인됨", 추천: true, 통제확인일: "2026-12-20" });
+  assert.deepEqual(get("2027-01-03", good), { ok: true, state: "확인됨", why: "이유", day: "2026-12-20" });
+  assert.equal(get("2027-01-04", good).state, "확인 전", "에이전트를 돌린 날이 아니라 구청을 확인한 날부터 센다");
+  assert.equal(get("2026-12-28", raw({ 상태: "확인 전", 추천: false })).state, "확인 전"); assert.equal(get("2026-12-28", null).state, "확인 전");
+  for (const o of [{ 상태: "통제 중", 추천: false }, { 추천: false, 이유: "해운대구: 통제 중" }, { 상태: "모르는 값", 추천: true }]) assert.equal(get("2027-04-01", raw(o)).ok, false);
+  const closed = a.loadControl("2026-12-28", JSON.stringify({ 확인일: "2026-12-28", 코스: C.map(c => ({ 이름: c.id, 상태: "통제 중", 추천: false, 이유: "통제 중" })) })), r = a.recommend(me, C, closed);
+  assert.equal(r.picks.length, 0); assert.match(a.render({ all: r.all, answers: [] }), /통제 중인 코스뿐/);
 });
 test("답 검사: 틀린 답을 막는다", () => {
   const c = pick(me)[0], good = a.fallback(c, me), bad = t => a.checkAnswer(t, c, me, C);

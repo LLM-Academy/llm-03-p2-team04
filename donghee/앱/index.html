@@ -46,6 +46,7 @@ const guideView = c => [h("b", {}, c.제목), h("br"), c.문구, h("br"), h("spa
 import { Runner, fakeLine, sunsetOf, SCENES } from "/runner.mjs";
 import { toLine, Tracker, Recorder } from "/place.mjs";
 import { profile, vertical, heightAt } from "/height.mjs";
+import { recordStore, canSend, newId } from "/record.mjs";
 
 // ---------- 도구 ----------
 const app = document.getElementById("app"), nav = document.getElementById("nav");
@@ -55,13 +56,21 @@ const api = async (path, body) => {
   let r; try { r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}); } catch { throw new Error("서버에 연결하지 못했어."); }
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.오류 ?? "잘 안 됐어."); return j;
 };
-const KEY = "bussan-v1", blank = { 조건: { experience: null, run_km: null, time_min: null }, 시연: false, 결과: null, 고름: null, 추측: {}, 기록: [], 배지: [], 규칙봄: false, 나이: null };
+const KEY = "bussan-v1", blank = { 조건: { experience: null, run_km: null, time_min: null }, 시연: false, 결과: null, 고름: null, 추측: {}, 기록: [], 배지: [], 규칙봄: false, 나이: null, 저장동의: null };
 let S; try { S = { ...blank, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { S = { ...blank }; }
 for (const r of S.기록) for (const l of r.맞춤?.구간별 ?? []) delete l.심박; // 예전 시험판이 남긴 심박 숫자를 지운다
 if (S.구간표 !== "V0.2") { S.결과 = S.고름 = null; S.구간표 = "V0.2"; } // 예전 구간 번호로 고른 코스는 다시 고른다. 다녀온 기록은 남긴다
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const MT = ["장산", "운봉산", "황령산", "일광산", "구봉산"], EXP = { first: "산길 달리기 처음", some: "몇 번 달려 봄", often: "자주 달림" }, FEEL = ["힘듦", "적당", "여유"];
 const pic = n => `/그림/${n}.webp`, day = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()), clock = d => d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+let DB = null; // 다녀온 기록 저장소. 켜기.json의 "기록저장"이 꺼져 있으면 null
+// 아직 보내지 않은 기록을 보낸다. 실패하면 휴대폰에 남아 있다가 다음에 다시 보낸다.
+async function sync() {
+  if (!DB || !S.저장동의) return;
+  const list = S.기록.filter(r => canSend(r) && !r.올림); if (!list.length) return;
+  for (const r of list) r.id ??= newId(); save();
+  await DB.add(list); for (const r of list) r.올림 = true; save();
+}
 let D, timer = null, turn = 0, leave = null; // leave: 화면을 떠날 때 할 일(위치 끄기)
 const say = (text, who = "산들", img = "산들") => h("div.say", {}, img ? h("img.face", { src: pic(img), alt: "" }) : h("span.face"), h("div.bub", {}, h("b", {}, who), text));
 const go = (label, f, o = {}) => h("button.go", { onclick: f, ...o }, label), sub = (label, f, o = {}) => h("button.sub", { onclick: f, ...o }, label), link = (label, f) => h("button.link", { onclick: f }, label);
@@ -120,19 +129,31 @@ const numbers = c => { const v = tall(c); return h("div.nums", {}, [[c.km + "km"
 const hours = min => { const r = Math.ceil(min / 30) * 30, a = Math.floor(r / 60), b = r % 60; return "약 " + [a && a + "시간", b && b + "분"].filter(Boolean).join(" "); };
 // 해 지기 전에 돌아오려면 역에서 늦어도 몇 시에 나서야 하나. 30분 단위로 내린다.
 const latest = (sunset, min) => { const [a, b] = sunset.split(":").map(Number), t = Math.floor((a * 60 + b - min) / 30) * 30; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
-// 통제는 그날 확인한 것만 쓴다. 날이 바뀌면 다시 고르게 한다.
-const stale = c => !S.시연 && c.checked !== day();
-function again() { S.결과 = S.고름 = S.출발 = null; save(); show([h("h1", {}, "코스를 다시 골라 줘"), say("날이 바뀌어서 통제를 다시 확인해야 해."), go("코스 다시 찾기", () => confirm())]); }
+// 통제와 특보는 그날 불러온 것만 쓴다. 날이 바뀌면 다시 고르게 한다.
+const stale = c => !S.시연 && c.on !== day();
+const sure = c => c.status === "확인됨";
+const offices = c => h("p.small", {}, "구청 공지: ", (c.offices ?? []).map((o, i) => [i ? " · " : "", o.링크 ? h("a", { href: o.링크, target: "_blank", rel: "noopener" }, o.이름) : o.이름 + "(누리집에서 직접 찾기)"]).flat());
+// 갑자기 길이 닫힐 수 있는 날인지 알린다. 닫혔는지는 알 수 없으니 그렇게 말하지 않는다.
+const names = u => u.특보.map(x => x.종류 + x.등급).join(", ");
+function urgent(u, c) {
+  const near = u.산불?.filter(g => (c.offices ?? []).some(o => o.이름 === g)) ?? [];
+  if (!u.준비) return [h("p", {}, "태풍 · 호우 특보와 산불위험은 아직 앱이 확인하지 않아. 재난문자와 구청 공지를 봐 줘.")];
+  return [u.특보 === null ? h("p", {}, "기상특보를 확인하지 못했어. 직접 확인해 줘.") : u.특보.length ? h("p", { style: "font-weight:500" }, `지금 부산에 ${names(u)}가 있어. 길이 통제될 수 있어.`) : h("p", {}, "불러온 때에는 부산에 태풍 · 호우 · 대설 · 강풍 특보가 없었어."),
+    u.산불 === null ? h("p", {}, "산불위험을 확인하지 못했어. 직접 확인해 줘.") : near.length > 0 && h("p", { style: "font-weight:500" }, `오늘 예보에 산불위험이 매우 높은 곳이 있어: ${near.join(", ")}. 길이 통제될 수 있어.`),
+    h("p.small", {}, `${clock(new Date(u.확인시각))}에 불러옴. 자료: 기상청, 산림청 국립산림과학원. 갑자기 닫힌 길은 모를 수 있으니 재난문자와 구청 공지도 봐 줘.`)];
+}
+function again() { S.결과 = S.고름 = S.출발 = null; save(); show([h("h1", {}, "코스를 다시 골라 줘"), say("날이 바뀌어서 통제와 특보를 다시 봐야 해."), go("코스 다시 찾기", () => confirm())]); }
 function courses() {
   const r = S.결과; if (!r) return home(); if (r.코스.some(stale)) return again();
+  if (r.긴급?.멈춤) return show([h("h1", {}, "오늘은 산에 가지 말자"), say(`지금 부산에 ${names(r.긴급)}가 있어. 길이 갑자기 통제될 수 있어서 코스를 고르지 않았어. 특보가 풀리면 다시 찾아보자.`), h("p.small", {}, `${clock(new Date(r.긴급.확인시각))}에 불러옴. 자료: 기상청`), go("산 이야기 먼저 보기", stories), link("조건 고치기", () => confirm())]);
   const list = r.코스.map(c => h("section.card", {}, h("div.top", {}, h("img", { src: pic(c.mountain), alt: "" }), h("div", {}, h("h2", {}, c.name), h("span.chip", {}, c.grade), c.steep && h("span.chip.apr", {}, "가파른 곳 있음"))),
     c.change && h("p", { style: "margin-top:10px;font-weight:500" }, c.change), numbers(c), heights(c), link("높이 숫자 읽는 법", () => article("높이", courses)),
     say(c.reason), h("p.small", { style: "margin-top:12px" }, "조심할 곳: " + c.careful), S.조건.time_min && c.minutes > S.조건.time_min && h("p.small", {}, "말한 시간보다 길어. 여유 있는 날에 가자."), h("p.small", {}, `${c.from}에서 걸어서 ${c.fromM}m, 끝나고 ${c.to}까지 ${c.toM}m`),
-    h("p", { style: "margin-top:8px" }, r.시연 ? h("span.chip.apr", {}, "통제 확인 안 함 (시연)") : h("span.chip.sea", {}, "통제 확인일 " + c.checked)), h("p", { style: "margin-top:8px" }, "“" + D.이야기[c.mountain].riddle + "”"),
+    h("p", { style: "margin-top:8px" }, r.시연 ? h("span.chip.apr", {}, "통제 확인 안 함 (시연)") : sure(c) ? h("span.chip.sea", {}, "통제 확인일 " + c.checked) : h("span.chip.apr", {}, "통제 확인 전")), !r.시연 && !sure(c) && [h("p.small", {}, "닫힌 길이 있을 수 있어. 가기 전에 구청 공지를 확인해 줘."), offices(c)], h("p", { style: "margin-top:8px" }, "“" + D.이야기[c.mountain].riddle + "”"),
     sub("이 코스로 준비하기", () => { S.고름 = c; save(); prep(); })));
   const box = h("div");
   show([h("h1", {}, r.코스.length ? "이 코스 어때?" : "오늘은 추천할 코스가 없어"), r.코스.length ? [h("p.small", {}, "거리와 오르막, 시간은 추정값이야. 이유는 산들(AI)이 쓰고, 숫자는 코드가 표와 맞춰 봤어."), list] : [
-    say(r.뺀코스.every(x => /확인/.test(x.why)) ? "통제 여부가 확인된 코스가 아직 없어. 확인되면 그때 가자." : "지금 몸에 맞는 코스를 못 찾았어. 푹 쉬고 다시 골라 볼까?"),
+    say(r.뺀코스.every(x => /통제 중/.test(x.why)) ? "지금은 통제 중인 코스뿐이야. 풀리면 그때 가자." : "지금 몸에 맞는 코스를 못 찾았어. 푹 쉬고 다시 골라 볼까?"),
     h("div.card", {}, h("h2", {}, "뺀 까닭"), h("ul", {}, r.뺀코스.map(x => h("li", {}, `${x.name}: ${x.why}`)))), go("산 이야기 먼저 보기", stories),
     !S.시연 && sub("시연으로 보기 (통제가 없다고 가정)", async e => { S.시연 = true; const n = await wait(e.target, "코스 고르는 중…", () => api("/api/recommend", { 조건: S.조건, 시연: true }), box); if (n) { S.결과 = n; save(); courses(); } else S.시연 = false; }), box],
     link("조건 고치기", () => confirm())]);
@@ -150,15 +171,18 @@ function rests(c) {
 }
 function prep() {
   const c = S.고름; if (!c) return home(); if (stale(c)) return again();
+  let stop = false; // 특보가 있으면 출발 단추를 막는다
   const w = h("div", {}, h("p", {}, "날씨를 불러오는 중…")), mine = () => turn, box = h("div");
-  const ok = h("input", { type: "checkbox", style: "width:24px;min-height:24px;flex:none", onchange: () => { start.disabled = !ok.checked; } }), start = go("출발 전 이야기 듣기", () => { S.규칙봄 = true; save(); preview(c.mountain, true); }, { disabled: true });
+  const ok = h("input", { type: "checkbox", style: "width:24px;min-height:24px;flex:none", onchange: () => { start.disabled = stop || !ok.checked; } }), start = go("출발 전 이야기 듣기", () => { S.규칙봄 = true; save(); preview(c.mountain, true); }, { disabled: true }), alertBox = h("div", {}, h("p", {}, "특보와 산불위험을 불러오는 중…"));
   const rules = h("ul", {}, D.규칙.규칙.map(([a, b]) => h("li", {}, h("b", {}, a + ": "), b)));
   show([h("h1", {}, "떠나기 전에"), h("p", {}, c.name), h("section.card", {}, h("h2", {}, "날씨와 해 지는 시각"), w),
-    h("section.card", {}, h("h2", {}, "통제"), S.시연 ? h("p", {}, "확인하지 않았어. 시연이라 없다고 가정했어.") : h("p", {}, `${c.checked} 확인. ${c.control ?? ""}`), h("p.small", {}, "출발 전에 구청 공지를 꼭 다시 확인해 줘.")),
+    h("section.card", {}, h("h2", {}, "통제"), S.시연 ? h("p", {}, "확인하지 않았어. 시연이라 없다고 가정했어.") : sure(c) ? h("p", {}, `${c.checked} 확인. ${c.control ?? ""}`) : h("p", {}, "아직 확인하지 못했어. 닫힌 길이 있을 수 있어."), h("p.small", {}, "출발 전에 구청 공지를 꼭 다시 확인해 줘."), offices(c)),
+    !S.시연 && h("section.card", {}, h("h2", {}, "갑작스러운 통제"), alertBox),
     h("section.card", {}, h("h2", {}, "챙길 것"), h("p", {}, D.규칙.준비물.join(", ")), h("p.small", {}, D.규칙.준비물출처)), warnings(c), rests(c),
     h("section.card", {}, h("h2", {}, "함께 쓰는 산길 규칙"), S.규칙봄 ? h("details", {}, h("summary", {}, "여섯 가지 다시 보기"), rules) : rules, h("label", { style: "display:flex;gap:10px;align-items:center" }, ok, "규칙을 읽었어")), start, box, link("다른 코스 보기", courses)]);
   const late = (x, i) => { const t = latest(x.일몰, c.minutes); return !i && new Date().toTimeString().slice(0, 5) > t ? "지금 나서면 돌아오기 전에 해가 져. 오늘 말고 여유 있는 날에 가자." : `해 지기 전에 돌아오려면 늦어도 ${t}에는 ${c.from}에서 나서 줘.`; };
   const now = mine();
+  if (!S.시연) api("/api/alert").then(u => { if (now !== turn) return; alertBox.replaceChildren(...urgent(u, c).filter(Boolean)); if (u.멈춤) { stop = true; start.disabled = true; alertBox.append(h("p", { style: "font-weight:500" }, "오늘은 출발하지 말자. 특보가 풀리면 다시 보자.")); } }).catch(() => { if (now === turn) alertBox.replaceChildren(h("p", {}, "특보와 산불위험을 확인하지 못했어. 재난문자와 구청 공지를 직접 봐 줘.")); });
   api("/api/weather?" + new URLSearchParams({ 산: c.mountain })).then(d => { if (now !== turn) return; w.replaceChildren(...d.날.map((x, i) => h("div", {}, h("p", { style: "margin-top:10px;font-weight:500" }, (i ? "내일 " : "오늘 ") + x.날짜), h("div.nums.w4", {}, [[`${x.최저}~${x.최고}℃`, "기온"], [x.비 + "%", "비 올 확률"], [x.바람 + "m/s", "가장 센 바람"], [x.일몰, "해 지는 시각"]].map(([a, b]) => h("div", {}, h("span.han", {}, a), h("small", {}, b)))), h("p", { style: "margin-top:8px" }, late(x, i)))),
     h("p.small", {}, `${clock(new Date(d.불러온시각))}에 불러옴. 산 위 날씨는 예보와 다를 수 있어. `, h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "자료: Open-Meteo.com (CC BY 4.0)"))); }).catch(() => { if (now === turn) w.replaceChildren(h("p", {}, "날씨를 확인하지 못했어요. 출발 전에 직접 확인해 줘.")); });
 }
@@ -281,7 +305,7 @@ function after(coach) {
     base.맞춤 = coach ? coach.record(c.id, feel, 조건) : done ? { 코스: c.id, 느낌: feel, 조건, 마지막구간: c.last, 왕복: c.back, 분: +min.value || null, 구간표: "V0.2" } : where.value ? { 코스: c.id, 느낌: feel, 조건, 마지막구간: +where.value, 왕복: true, 분: +min.value || null, 구간표: "V0.2" } : null;
     // 수직 기록: 다녀온 데까지의 거리와 높이. 어디서 돌아왔는지 모르면 남기지 않는다.
     base.수직 = done ? tall(c) : where.value ? vertical(segs, +where.value, true) : null; if (base.수직) base.수직.km = done ? c.km : base.수직.km;
-    S.기록.unshift(base); if (done && !S.배지.includes(c.mountain)) S.배지.push(c.mountain); S.출발 = null; save();
+    S.기록.unshift(base); if (done && !S.배지.includes(c.mountain)) S.배지.push(c.mountain); S.출발 = null; save(); sync().catch(() => {});
     if (done) return ending(c.mountain, true);
     const s = D.이야기[c.mountain]; show([h("h1", {}, "오늘은 여기까지"), s.early.map(l => talk(s, l)), go("수첩 보기", book)]);
   };
@@ -311,14 +335,36 @@ function climbed() {
 function book() {
   show([h("h1", {}, "내 수첩"), h("div.badges", {}, MT.map(m => { const has = S.배지.includes(m); return h(has ? "div" : "div.no", {}, h("img", { src: pic(m), alt: "" }), h("p", {}, m), h("small", {}, has ? "다녀옴" : "아직")); })),
     S.기록.length ? [climbed(), h("h2", { style: "margin-top:24px" }, "다녀온 산"), S.기록.map(r => h("div.card", {}, h("b", {}, r.이름), h("p.small", {}, r.날짜, r.완주 ? "" : " · 중간에 돌아옴", r.시연 ? " · 시연" : ""), r.수직 && h("p", {}, `거리 ${r.수직.km}km · 오르막 약 ${r.수직.up}m · 내리막 약 ${r.수직.down}m`), r.수직 && h("p.small", {}, `가장 높은 곳 약 ${r.수직.high}m`))), go("다음 코스 찾기", next)] : say("아직 비어 있어. 첫 산을 같이 골라 보자."),
-    (S.기록.length > 0 || S.배지.length > 0) && link("이 휴대폰의 기록 모두 지우기", e => { if (e.target.dataset.sure) { S = structuredClone(blank); save(); home(); } else { e.target.dataset.sure = 1; e.target.textContent = "한 번 더 누르면 지워져"; } })], { tab: "수첩" });
+    (S.기록.length > 0 || S.배지.length > 0) && storing(),
+    (S.기록.length > 0 || S.배지.length > 0) && link(S.저장동의 ? "휴대폰과 서버의 기록 모두 지우기" : "이 휴대폰의 기록 모두 지우기", async e => { if (e.target.dataset.sure) { if (!await forget(e.target)) return; S = structuredClone(blank); save(); home(); } else { e.target.dataset.sure = 1; e.target.textContent = "한 번 더 누르면 지워져"; } })], { tab: "수첩" });
+}
+// 서버에 넣은 기록을 먼저 지운다. 지우지 못하면 휴대폰 기록도 그대로 두고 알린다.
+async function forget(button) {
+  if (!S.저장동의) return true;
+  try { if (!DB) throw new Error("저장 기능이 꺼져 있음"); await DB.clear(); return true; }
+  catch { button.after(h("div.err", { role: "alert" }, "서버의 기록을 지우지 못했어. 휴대폰 기록도 그대로 뒀어. 조금 뒤에 다시 해 줘.")); return false; }
+}
+function storing() {
+  if (!DB) return null;
+  if (S.저장동의) return h("section.card", {}, h("h2", {}, "기록 저장"), h("p", {}, `${S.저장동의}부터 서버에도 저장하고 있어.`), sub("그만 저장하고 서버 기록 지우기", async e => { if (!await forget(e.target)) return; S.저장동의 = null; for (const r of S.기록) delete r.올림; save(); book(); }));
+  const box = h("div");
+  return h("section.card", {}, h("h2", {}, "기록을 서버에도 저장할까?"), h("p", {}, "저장한 기록으로 다음 코스를 골라 줄게. 안 해도 지금처럼 쓸 수 있어."),
+    h("p.small", {}, "저장하는 것: 코스, 날짜, 끝까지 갔는지, 어디까지 갔는지, 느낌, 걸린 시간, 평소 뛰는 거리. 이 휴대폰에 있는 지난 기록도 함께 저장해. 이름, 연락처, 위치, 심박은 저장하지 않아. 언제든 지울 수 있어. 휴대폰을 바꾸거나 브라우저 기록을 지우면 이어 볼 수 없고, 저장한 기록을 직접 지울 수도 없어."),
+    sub("동의하고 저장하기", async e => { S.저장동의 = day(); save(); const r = await wait(e.target, "저장하는 중…", async () => { await sync(); return true; }, box); if (r) book(); else if (r === undefined) box.append(h("p.small", {}, "휴대폰에는 남아 있어. 다음에 다시 저장해 볼게.")); }), box);
+}
+// 추천에 쓸 최근 기록. 동의했으면 서버에서 읽고, 안 되면 휴대폰의 기록을 쓴다. 실제 기록이 있으면 시연 기록과 섞지 않는다.
+const mine = () => { const all = S.기록.filter(r => r.맞춤), real = all.filter(r => !r.시연); return !S.시연 && real.length ? real : all; };
+async function recent() {
+  const here = mine().slice(0, 5).map(r => r.맞춤);
+  if (!DB || !S.저장동의 || S.시연 || !mine().some(canSend) || !canSend(mine()[0])) return here;
+  try { await sync(); const l = await DB.recent(5); return l.length ? l : here; } catch { return here; }
 }
 function next() {
-  const last = S.기록.find(r => r.맞춤), wish = h("textarea", { rows: 2, maxlength: 300, "aria-label": "바라는 점", placeholder: "예: 이번엔 다른 산으로 가 보고 싶어 (안 써도 돼)" }), box = h("div");
+  const last = mine()[0], wish = h("textarea", { rows: 2, maxlength: 300, "aria-label": "바라는 점", placeholder: "예: 이번엔 다른 산으로 가 보고 싶어 (안 써도 돼)" }), box = h("div");
   if (!last) return confirm();
-  show([h("h1", {}, "다음엔 어디 가지?"), say(`지난번 ${last.이름}, "${last.느낌}"이라고 했지. 거기에 맞춰 구간을 줄이거나 늘려 볼게.`), h("label", {}, "바라는 점", wish),
-    go("나에게 맞춘 코스 찾기", async e => { const 조건 = { ...S.조건, time_min: null }; const r = await wait(e.target, "맞추는 중…", () => api("/api/recommend", { 조건, 시연: S.시연, 기록: last.맞춤, 부탁: wish.value }), box); if (r?.질문) return confirm(r.질문); if (r) { S.조건 = 조건; S.결과 = r; save(); courses(); } }), box]);
+  show([h("h1", {}, "다음엔 어디 가지?"), say(`지난번 ${last.이름}, "${last.느낌}"이라고 했지. ${mine().length > 1 ? "그 전 기록도 같이 보고" : "거기에 맞춰"} 구간을 줄이거나 늘려 볼게.`), h("label", {}, "바라는 점", wish),
+    go("나에게 맞춘 코스 찾기", async e => { const 조건 = { ...S.조건, time_min: null }; const r = await wait(e.target, "맞추는 중…", async () => api("/api/recommend", { 조건, 시연: S.시연, 기록: await recent(), 부탁: wish.value }), box); if (r?.질문) return confirm(r.질문); if (r) { S.조건 = 조건; S.결과 = r; save(); courses(); } }), box]);
 }
 
-try { D = await api("/api/data"); home(); } catch (e) { app.replaceChildren(h("div.err", {}, "자료를 불러오지 못했어. " + e.message)); }
+try { D = await api("/api/data"); if (D.기록저장) DB = recordStore(D.기록저장); home(); } catch (e) { app.replaceChildren(h("div.err", {}, "자료를 불러오지 못했어. " + e.message)); }
 </script></body></html>

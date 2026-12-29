@@ -62,3 +62,21 @@ test("워치 없이 느낌만으로도 맞춘다", () => {
   assert.ok(m.readRecord({ 코스: "운봉산 둘레길", 느낌: "여유", 조건: five }, S).effort > 10);
   for (const x of [{ 느낌: "적당", 마지막구간: 9 }, { 느낌: "좋음" }]) assert.throws(() => r(x));
 });
+test("여러 기록: 지난번을 기준으로 하고 그 전 기록은 절반씩만 반영한다", () => {
+  const r = (느낌, 마지막구간 = 2, 분 = null) => ({ 코스: "일광산 2번", 느낌, 마지막구간, 왕복: true, 분, 조건: five }), read = (...l) => m.readRecords(l, S), near = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, x + " != " + y);
+  assert.deepEqual(read(r("적당")), m.readRecord(r("적당"), S), "하나면 예전과 같다");
+  const two = read(r("적당"), r("힘듦"), r("힘듦")); near(two.target, (1 + 0.75 * 0.75) / 1.75); assert.match(two.trend, /조심/); assert.equal(two.feel, "적당");
+  const bad = read(r("힘듦"), r("여유"), r("여유"), r("여유"), r("여유")); assert.equal(bad.limit, 0.9, "지난번이 힘들었으면 전에 여유 있었어도 늘리지 않는다"); assert.ok(bad.target <= 0.9 && bad.target > 0.75);
+  const down = m.candidates({ ...five, experience: "some" }, C, S, open, bad).picks; assert.ok(down.length && down.every(v => v.effort <= bad.effort * 0.9 + 1e-9));
+  assert.equal(read(r("적당"), r("여유", 1)).target, undefined, "훨씬 쉬운 코스가 여유로웠던 것은 보지 않는다");
+  assert.ok(read(r("적당", 1), r("적당")).target > 1, "더 힘든 코스도 괜찮았으면 조금 더 간다");
+  assert.equal(read(r("적당", 1), r("힘듦")).target, undefined, "훨씬 힘든 코스가 힘들었던 것은 보지 않는다");
+  const slow = m.readRecord(r("적당", 2, 200), S).factor; near(read(r("적당"), r("적당", 2, 200)).factor, slow); assert.ok(slow > 1);
+  assert.equal(read(r("적당"), { 코스: "없는 코스" }).target, undefined, "틀린 예전 기록은 뺀다"); assert.throws(() => read({ 코스: "없는 코스" }, r("적당")));
+  assert.equal(read(...Array(5).fill(r("적당")), r("힘듦")).target, 1, "5개까지만 본다");
+});
+test("여러 기록: AI에는 줄인 말만 보낸다", async () => {
+  let sent; const record = rec("여러번");
+  const x = await m.personal({ ...five, experience: "some" }, { courses: C, segments: S, control: open, record, ask: async (s, y, input) => { sent = JSON.parse(input.slice(5)); throw new Error("멈춤"); } });
+  assert.match(sent.최근흐름, /조심/); assert.equal(x.kind, "기록에 맞춘 코스"); assert.doesNotMatch(JSON.stringify(sent), /기록id|날짜|"분"/);
+});

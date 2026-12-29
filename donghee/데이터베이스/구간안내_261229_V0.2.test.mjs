@@ -70,7 +70,7 @@ test("DB: 구간안내 표를 읽고, 없으면 CSV를 쓴다. 통제 판단은 
   const get = missing => async u => { const n = t(u); if (n === "구간안내") return missing ? { ok: false, status: 404 } : { ok: true, json: async () => rows.map(r => ({ ...r, 안내번호: +r.안내번호, 코스명: undefined, 코스: { 코스명: r.코스명 } })) };
     return { ok: true, json: async () => plain(all[n]).map(r => ({ ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v?.json ?? v])), ...(n === "코스" && { 급수: "중급" }) })) }; };
   for (const missing of [false, true]) { const d = await g.loadData({ get: get(missing), set, fresh: true }); assert.equal(d.읽은곳, "DB"); assert.equal(d.구간읽은곳, missing ? "CSV" : "DB"); assert.deepEqual(d.구간, S); }
-  const down = await g.loadData({ get: async () => { throw new Error("끊김"); }, set, fresh: true }); assert.equal(down.통제("일광산 2번").ok, false); assert.deepEqual(down.구간, S);
+  const down = await g.loadData({ get: async () => { throw new Error("끊김"); }, set, fresh: true }); assert.notEqual(down.통제("일광산 2번").state, "확인됨"); assert.deepEqual(down.구간, S);
 });
 test("SQL 파일이 지금 표와 같고 기존 표를 고치지 않는다", () => {
   const f = readFileSync(new URL(encodeURI("06_구간안내_261229_V0.2.sql"), import.meta.url), "utf8").replace(/\r/g, ""); assert.equal(f, g.makeSql());

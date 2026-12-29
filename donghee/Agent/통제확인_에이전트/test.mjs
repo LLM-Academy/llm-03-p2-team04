@@ -2,10 +2,14 @@
 // AI=1 node --test   실제 AI까지 시험
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { cadence, fresh, nextCheck, officesOf } from "./주기.mjs";
+import { readAlerts, readWarnings, keeper } from "./긴급.mjs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { createServer } from "node:http";
-import { daily, verify, decide, fileLines, askClaude, report, readTable, tasks, curl } from "./agent.mjs";
+import { daily, verify, decide, fileLines, askClaude, report, readTable, tasks, curl, logged, readFolders, sawList, current, due } from "./agent.mjs";
 
 const sample = n => readFileSync(new URL(`./시험자료/${n}.txt`, import.meta.url), "utf8").split(/\r?\n/).filter(Boolean);
 const OCT = sample("해운대구_2026-10-30"), DEC = sample("해운대구_2026-12-18"), YJ = sample("연제구_2026-09-15");
@@ -50,13 +54,74 @@ test("여러 날 흐름: 통제 → 변경 고시 → 사람 확인 → 접속 �
   const ok = { ...course, 사람확인: { 고시: { 해운대구: "167" } } };
   r = await go(state, "2026-12-19", site(day2), [ok]);
   assert.equal(r.results[0].추천, true);
-  r = await go(state, "2026-12-20", async () => { throw new Error("curl 실패"); }, [ok]);
-  assert.match(r.results[0].이유, /오늘 확인하지 못함/);
+  const broken = async () => { throw new Error("curl 실패"); };
+  r = await go(state, "2026-12-20", broken, [ok]);
+  assert.equal(r.results[0].상태, "확인됨", "접속에 실패해도 14일 안이면 앞의 확인을 쓴다"); assert.equal(r.results[0].통제확인일, "2026-12-19");
   assert.match(report(r, config, "2026-12-20"), /확인 실패/);
+  r = await go(state, "2027-01-03", broken, [ok]);
+  assert.equal(r.results[0].상태, "확인 전"); assert.match(r.results[0].이유, /확인할 때가 지남\(마지막 확인 2026-12-19\)/);
 });
 test("목록이 비면 통제 없음이 아니라 확인 실패로 본다", async () => {
   const r = await go({ 구: {} }, "2026-12-18", async () => Buffer.from("<html></html>"));
-  assert.match(r.results[0].이유, /오늘 확인하지 못함/);
+  assert.match(r.results[0].이유, /아직 확인하지 못함/);
+});
+test("사람이 넣은 고시 파일을 읽고, 목록을 본 날에만 확인으로 친다", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gosi-")), state = { 구: {} }, put = (d, f, b) => { mkdirSync(join(dir, "해운대구", d), { recursive: true }); writeFileSync(join(dir, "해운대구", d, f), b); };
+  const read = () => readFolders({ dir, config, state, ask: fakeAI, log() {} }), result = day => decide(course, state, day);
+  try {
+    put("2026-10-30_제2026-142호", "고시문.hwpx", hwpx(OCT)); put("이름틀림", "a.txt", "x"); put("2026-10-31_제2026-143호", "옛글.hwp", "x");
+    let r = await read();
+    assert.equal(r.news.length, 1); assert.equal(r.problems.length, 2); assert.equal(state.구.해운대구.고시[0].폐쇄.length, 4);
+    assert.equal(result("2026-11-02").상태, "통제 중", "닫힌 곳은 파일만 넣어도 바로 뺀다");
+    const other = { ...course, 지나는구간: { 해운대구: ["대천공원~중봉"] }, 연결확인: { 사람: ["가", "나"] } }, seen = day => decide(other, state, day, { 해운대구: true });
+    assert.match(seen("2026-11-02").이유, /아직 확인하지 못함/, "파일만 넣어서는 확인한 것이 아니다");
+    sawList(state, "해운대구", "가", "2026-11-02");
+    assert.equal(seen("2026-11-09").상태, "확인됨", "11월 초에는 7일 동안 쓴다"); assert.equal(seen("2026-11-10").상태, "확인 전"); assert.equal(result("2027-04-01").상태, "통제 중", "오래돼도 닫힌 곳은 계속 뺀다");
+    assert.equal((await read()).news.length, 0, "같은 파일은 다시 읽지 않는다");
+    put("2026-10-30_제2026-142호", "지도.hwp", "x"); await read();
+    assert.equal(state.구.해운대구.고시.length, 1); assert.match(state.구.해운대구.고시[0].문제.join(), /지도\.hwp/, "파일이 늘면 다시 읽는다");
+    put("2026-12-18_제2026-167호", "고시문.txt", DEC.join("\n")); r = await read();
+    assert.equal(r.news[0].표시빠짐.length, 3); assert.equal(current(state.구.해운대구).고시번호, "고시 제2026-167호");
+    assert.throws(() => sawList(state, "연제구", "가", "2026-12-18"), /고시가 없음/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("확인 주기: 시기마다 다르고 앞날 날짜는 믿지 않는다", () => {
+  assert.deepEqual(["2026-09-15", "2026-11-10", "2026-12-29", "2026-05-15", "2026-07-01"].map(cadence), [7, 7, 14, 7, 30]);
+  assert.equal(fresh("2026-12-15", "2026-12-29"), true); assert.equal(fresh("2026-12-14", "2026-12-29"), false); assert.equal(fresh("2026-12-30", "2026-12-29"), false); assert.equal(fresh(undefined, "2026-12-29"), false);
+  assert.equal(nextCheck("2026-12-28"), "2027-01-11");
+  assert.deepEqual(due([{ 구: ["가", "나"] }, { 구: ["나"] }], { 구: { 가: { 확인일: "2026-12-28" } } }, "2026-12-29"), ["나"]);
+  assert.deepEqual(officesOf("황령산 2번").map(o => [o.이름, Boolean(o.링크)]), [["연제구", true], ["수영구", true], ["부산진구", false], ["남구", false]]);
+});
+const reply = (item, code = "00") => ({ ok: true, json: async () => ({ response: { header: { resultCode: code, resultMsg: "X" }, body: { totalCount: item.length, items: { item } } } }) });
+const NOW = Date.parse("2026-12-29T10:00:00+09:00"), W = t6 => [{ tmFc: 202612290600, t6: "o 태풍경보 : 부산" }, { tmFc: 202612290900, t6 }], F = [{ sigun: "해운대구", d4: 0, analdate: "2026-12-29 09" }, { sigun: "강서구", d4: 0, analdate: "2026-12-29 09" }, { sigun: "강서구", d4: 3, analdate: "2026-12-29 15" }, { sigun: "해운대구", d4: 5, analdate: "2026-12-30 15" }];
+const gov = (w, f) => async u => u.includes("getPwnStatus") ? w : f;
+test("기상특보: 부산 땅의 특보만 읽고, 못 읽으면 없다고 하지 않는다", () => {
+  assert.deepEqual(readWarnings("o 없음"), []); assert.deepEqual(readWarnings("o 건조경보 : 부산\no 강풍주의보 : 울산, 부산앞바다"), []);
+  assert.deepEqual(readWarnings("o 호우주의보 : 경상남도, 부산\r\no 강풍경보 : 부산(부산동부), 울산"), [{ 종류: "호우", 등급: "주의보" }, { 종류: "강풍", 등급: "경보" }]);
+  for (const t of ["", undefined, "점검 중"]) assert.throws(() => readWarnings(t));
+});
+test("긴급 정보: 태풍 · 호우면 멈추고, 실패는 null로 남긴다", async t => {
+  t.mock.method(console, "error", () => {});
+  const run = (w, f) => readAlerts("k", { get: gov(w, f), now: NOW });
+  let r = await run(reply(W("o 호우경보 : 부산")), reply(F)); assert.equal(r.멈춤, true); assert.deepEqual(r.산불, ["강서구"], "오늘 오후 예보까지 보고, 내일 것과 서구는 섞지 않는다");
+  r = await run(reply(W("o 강풍주의보 : 부산")), reply(F)); assert.equal(r.멈춤, false); assert.equal(r.특보.length, 1, "가장 새 발표만 본다");
+  for (const bad of [{ ok: false, status: 401 }, reply([], "00"), reply(W("o 없음"), "30")]) assert.equal((await run(bad, reply(F))).특보, null);
+  for (const bad of [reply([{ ...F[0], analdate: "2025-02-01 09" }]), reply([{ ...F[0], d4: undefined }]), reply([])]) assert.equal((await run(reply(W("o 없음")), bad)).산불, null, "오래되거나 빈 값은 쓰지 않는다");
+  r = await readAlerts("", { get: () => assert.fail("키가 없으면 접속하지 않는다") }); assert.equal(r.준비, false);
+  const said = []; console.error.mock.mockImplementation((...x) => said.push(x.join(" "))); await readAlerts("비밀값", { get: async u => { throw new Error("실패 " + decodeURIComponent(u)); }, now: NOW }); assert.equal(said.length, 2); assert.doesNotMatch(said.join(), /비밀값/, "인증키를 기록에 남기지 않는다");
+});
+test("긴급 정보는 30분, 실패하면 5분 뒤에 다시 읽는다", async () => {
+  let n = 0, t = 0, ok = true; const k = keeper(async () => (n++, { 준비: true, 특보: ok ? [] : null, 산불: [] }), () => t);
+  await k(); t = 29 * 60e3; await k(); assert.equal(n, 1); ok = false; t = 30 * 60e3; await k(); assert.equal(n, 2); t = 34 * 60e3; await k(); assert.equal(n, 2); t = 35 * 60e3; await k(); assert.equal(n, 3);
+});
+test("한 곳이 막히면 나머지 구에는 접속하지 않는다", async () => {
+  const two = { ...config, 구: ["haeundae", "yeonje"].map((주소, i) => ({ ...config.구[0], 주소, 이름: ["해운대구", "연제구"][i] })) };
+  for (const get of [async () => { throw new Error("curl 실패 (28)"); }, async () => Buffer.from("<html></html>")]) {
+    const lines = [], state = { 구: {} };
+    await daily({ config: two, courses: [], state, day: "2026-12-29", get: logged(get, l => lines.push(l)), ask: fakeAI, log() {}, wait: async () => {} });
+    assert.equal(lines.length, 1, "요청은 한 번뿐"); assert.match(lines[0], /haeundae/);
+    assert.match(state.구.연제구.오류, /해운대구에서 막혀/);
+  }
 });
 test("한글 검색어를 UTF-8로 보낸다", async () => {
   const s = createServer((q, r) => { let b = ""; q.on("data", d => b += d); q.on("end", () => r.end(b)); });
@@ -66,7 +131,7 @@ test("한글 검색어를 UTF-8로 보낸다", async () => {
 });
 test("검색이 안 먹어 전체 목록이 오면 확인 실패로 본다", async () => {
   const r = await go({ 구: {} }, "2026-12-18", async () => Buffer.from([1, 2, 3].map(i => `<a onclick="searchDetail('${i}')">채용 공고</a>`).join("")));
-  assert.match(r.results[0].이유, /오늘 확인하지 못함/);
+  assert.match(r.results[0].이유, /아직 확인하지 못함/);
 });
 test("AI가 지어내거나 빠뜨리면 잡는다", async () => {
   const notice = { id: "1", date: "2026-12-18", lines: DEC, unread: [] }, good = await fakeAI(DEC);

@@ -4,6 +4,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { askClaude } from "../ai.mjs";
+import { fresh } from "../통제확인_에이전트/주기.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const COURSE_CSV = join(HERE, "../../../hyeonjeong/5대산 코스정보/코스목록_261228_V0.1.csv");
@@ -72,14 +73,16 @@ export function loadCourses(csv = readFileSync(COURSE_CSV, "utf8")) {
     return c;
   });
 }
-// 통제 확인 에이전트의 결과를 읽는다. 오늘 확인한 것이 아니면 모두 확인 전으로 본다.
+// 통제 확인 에이전트의 결과를 읽는다. 통제 중만 빼고(ok: false), 확인하지 못했거나 오래된 것은 "확인 전"으로 보여 준다.
 export function loadControl(day = today(), raw = existsSync(CONTROL) ? readFileSync(CONTROL, "utf8") : null) {
   const s = raw ? JSON.parse(raw) : { 코스: [] };
   return name => {
     const c = s.코스.find(x => x.이름 === name);
-    if (!c) return { ok: false, why: "통제 확인 전" };
-    if (s.확인일 !== day) return { ok: false, why: "오늘 통제를 확인하지 못함" };
-    return { ok: c.추천 === true, why: c.이유, day };
+    if (!c) return { ok: true, state: "확인 전", why: "통제 확인 전", day: null };
+    const state = c.상태 ?? (c.추천 === true ? "확인됨" : /통제 중/.test(c.이유) ? "통제 중" : "확인 전"), last = c.통제확인일 ?? (c.추천 === true ? s.확인일 : null);
+    if (!["확인됨", "확인 전"].includes(state)) return { ok: false, state: "통제 중", why: c.이유, day: last };
+    if (state === "확인됨" && !fresh(last, day)) return { ok: true, state: "확인 전", why: `확인할 때가 지남(마지막 확인 ${last})`, day: last };
+    return { ok: true, state, why: c.이유, day: last };
   };
 }
 // 시간은 코스를 빼는 데 쓰지 않고 알려만 준다. 추정값이라 30분 단위로 올린다.
@@ -95,7 +98,7 @@ export function judge(c, i, control) {
   const minutes = Math.round(effort * 7 * (pace === "run" ? 1.15 : 1.3) + (c.fromM + c.toM) / 1000 * 15);
   const g = control(c.id);
   const drop = !g.ok ? g.why : !(ratio <= 2.3) ? "평소 거리보다 많이 힘듦" : i.experience === "first" && grade !== "초급" ? "처음에는 초급만 추천" : "";
-  return { ...c, effort, climb, grade, pace, minutes, drop, blocked: !g.ok, checked: g.day, control: g.why };
+  return { ...c, effort, climb, grade, pace, minutes, drop, blocked: !g.ok, checked: g.day, control: g.why, state: g.state };
 }
 export function recommend(i, courses, control) {
   const all = courses.map(c => judge(c, i, control));
@@ -166,12 +169,12 @@ export function render(result, assumed) {
   if (assumed) o.push("※ 시연용: 통제가 없다고 가정한 결과다. 실제로 가도 된다는 뜻이 아니다.", "");
   if (!answers.length) {
     const open = all.filter(c => !c.blocked);
-    o.push(open.length ? "지금 몸에 맞는 코스를 찾지 못했어. 평소 거리를 다시 알려 줄래?" : "오늘은 추천할 수 있는 코스가 없어. 통제 여부가 확인된 뒤에 다시 골라 보자.", "", "뺀 까닭:");
+    o.push(open.length ? "지금 몸에 맞는 코스를 찾지 못했어. 평소 거리를 다시 알려 줄래?" : "지금은 통제 중인 코스뿐이야. 풀린 뒤에 다시 골라 보자.", "", "뺀 까닭:");
     for (const c of all) o.push(`- ${c.name}: ${c.drop}`);
     return o.join("\n");
   }
   for (const { course: c, reason, by, problem } of answers) o.push(`■ ${c.name} · ${c.grade}${c.steep ? "(경사 한도 넘음)" : ""} · ${c.km}km · 오르막 약 ${c.up}m · ${hours(c.minutes)}(추정)`,
-    `  ${reason}`, `  조심할 곳: ${c.careful}`, `  ${c.from}에서 걸어서 ${c.fromM}m → ${c.to}까지 ${c.toM}m`, `  통제: ${assumed ? "확인하지 않음(가정)" : c.checked + " 확인. " + c.control} · 이유 쓴 쪽: ${by}${problem ? ` (${problem})` : ""}`, "");
+    `  ${reason}`, `  조심할 곳: ${c.careful}`, `  ${c.from}에서 걸어서 ${c.fromM}m → ${c.to}까지 ${c.toM}m`, `  통제: ${assumed ? "확인하지 않음(가정)" : c.state === "확인됨" ? c.checked + " 확인. " + c.control : `확인 전(${c.control}). 가기 전에 구청에 확인해 줘`} · 이유 쓴 쪽: ${by}${problem ? ` (${problem})` : ""}`, "");
   o.push("거리와 오르막은 추정값이야. 출발 전에 구청 공지를 꼭 확인해 줘.");
   return o.join("\n");
 }

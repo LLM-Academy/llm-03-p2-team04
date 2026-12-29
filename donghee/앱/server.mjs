@@ -10,13 +10,15 @@ import { pathToFileURL } from "node:url";
 import * as a from "../Agent/추천_에이전트/agent.mjs";
 import * as m from "../Agent/추천_에이전트/맞춤.mjs";
 import { readAnswer } from "../Agent/동행코치/answer.mjs";
-import { loadRests } from "../데이터베이스/db.mjs";
+import { loadRests, settings } from "../데이터베이스/db.mjs";
 import { loadData, moveRecord } from "../데이터베이스/구간안내_261229_V0.2.mjs";
 import { usesApi } from "../Agent/ai.mjs";
+import { readAlerts, keeper } from "../Agent/통제확인_에이전트/긴급.mjs";
+import { officesOf } from "../Agent/통제확인_에이전트/주기.mjs";
 
 const file = p => new URL(encodeURI(p), import.meta.url);
 const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
-const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/height.mjs": "고도.mjs" };
+const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/height.mjs": "고도.mjs", "/record.mjs": "기록저장.mjs" };
 for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
 
 // ---------- 날씨 (코드) ----------
@@ -36,33 +38,49 @@ export async function weather(산, get = fetch) {
   return data;
 }
 
+// ---------- 갑작스러운 통제에 대비 (코드) ----------
+const alertsNow = keeper(() => readAlerts(settings().gov));
+const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
+
 // ---------- 요청 처리 ----------
 class Bad extends Error {}
 // 화면에 필요한 값만 보낸다.
 const card = (r, segments) => {
   const v = r.course, base = v.base ?? v.id;
   return { id: base, name: v.name, mountain: v.mountain, km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: a.round30(v.minutes), from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
-    last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, checked: v.checked ?? null, control: v.control ?? null, reason: r.reason, by: r.by };
+    last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, on: today(), checked: v.checked ?? null, control: v.control ?? null, status: v.state ?? "확인 전", offices: officesOf(base), reason: r.reason, by: r.by };
 };
-export async function recommend(body, { ask = a.askClaude, control } = {}) {
+export async function recommend(body, { ask = a.askClaude, control, alerts = alertsNow } = {}) {
   const i = a.cleanConditions(body.조건 ?? {}), q = a.nextQuestion(i);
   if (q) return { 질문: q, 조건: i };
   const data = await loadData(), courses = data.코스, segments = data.구간, demo = body.시연 === true;
-  let record = null;
-  if (body.기록) { // 사용자 쪽 값이라 모양을 다시 확인한다
-    let b = body.기록;
+  const 긴급 = demo ? null : await alerts();
+  if (긴급?.멈춤) return { 조건: i, 시연: demo, 종류: "멈춤", 코스: [], 뺀코스: [], 긴급 }; // 태풍 · 호우 특보 중에는 고르지 않는다
+  // 사용자 쪽 값이라 모양을 다시 확인한다. 하나 또는 최근 것부터 적은 목록(5개까지)을 받는다
+  const readOne = b => {
+    if (!b || typeof b !== "object") throw new Bad("기록을 읽지 못함");
     if (!Object.hasOwn(segments, b.코스 ?? "")) throw new Bad("모르는 코스");
     try { b = moveRecord(b, segments); } catch (e) { throw new Bad(e.message); } // 예전 구간 번호로 남은 기록을 새 번호로 바꾼다
-    record = { 코스: b.코스, 느낌: b.느낌, 힘든구간: b.힘든구간 ?? null, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
-    try { m.readRecord(record, segments); } catch (e) { throw new Bad(e.message); }
-  }
+    const one = { 코스: b.코스, 느낌: b.느낌, 힘든구간: b.힘든구간 ?? null, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
+    try { m.readRecord(one, segments); } catch (e) { throw new Bad(e.message); }
+    return one;
+  };
+  // 가장 최근 기록이 틀리면 알리고, 그 전 기록이 틀리면 그것만 뺀다
+  const record = [body.기록 ?? []].flat().slice(0, 5).flatMap((b, n) => { try { return [readOne(b)]; } catch (e) { if (!n) throw e; return []; } });
   const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control ?? data.통제, record, wish: String(body.부탁 ?? "").slice(0, 300), ask });
-  return { 조건: i, 시연: demo, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
+  return { 조건: i, 시연: demo, 긴급, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
 }
 // 팀이 정하면 켜는 기능. 켜기.json의 false를 true로 바꾼다.
 const ON = JSON.parse(readFileSync(file("켜기.json"), "utf8"));
+// 휴대폰이 기록을 직접 넣을 주소와 공개 키. 꺼져 있거나 공개 키가 아니면 주지 않는다.
+export function recordSettings(on = ON.기록저장, set = settings()) {
+  const role = k => { try { return JSON.parse(Buffer.from(k.split(".")[1], "base64url")).role; } catch { return null; } };
+  if (on !== true || !set.url || !(set.read?.startsWith("sb_publishable_") || role(set.read ?? "") === "anon")) return null;
+  return { url: set.url, key: set.read, ids: Object.fromEntries(JSON.parse(readFileSync(file("../Agent/통제확인_에이전트/코스.json"), "utf8")).map(c => [c.이름, c.id])) };
+}
 export const routes = {
-  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 주의: d.주의, 쉬어갈곳: ON.쉬어갈곳 ? loadRests() : [], 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
+  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 주의: d.주의, 쉬어갈곳: ON.쉬어갈곳 ? loadRests() : [], 기록저장: recordSettings(), 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
+  "GET /api/alert": () => alertsNow(),
   "GET /api/weather": (_, q) => weather(q.get("산")),
   "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null); return { 조건: c, 질문: a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),
