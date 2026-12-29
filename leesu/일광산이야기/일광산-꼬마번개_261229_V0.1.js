@@ -21,7 +21,7 @@ const BOLT=(()=>{
   C.lerp(cR,ss(-.046,-.034,d)*(1-.45*m));
   if(z>0){const b=Math.exp(-(((px-385)/40)**2+((py-432)/30)**2))+Math.exp(-(((px-712)/40)**2+((py-457)/30)**2));C.lerp(cBl,.55*b)}
   return C};
- let geo;const body=()=>geo??=sculpt(F,[-.47,-.06,-.2],[.47,1.26,.2],190,col);
+ let geo;const body=()=>geo??=(()=>{const b=sculpt(F,[-.47,-.06,-.2],[.47,1.26,.2],190,col);b.userData.keep=true;return b})();
  const ink=()=>clay("#3b2e24",{bump:.5,rough:.55});
  // 몸 위의 높이: 그림의 x에서 위 가장자리 y(픽셀)
  const topY=(px,y0=0,y1=600)=>{for(let py=y0;py<y1;py+=2){const[x,y]=PX(px,py);if(S2(x,y)<0)return py}return y1};
