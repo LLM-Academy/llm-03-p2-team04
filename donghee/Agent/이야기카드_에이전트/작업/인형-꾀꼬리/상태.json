@@ -1,0 +1,136 @@
+{
+ "id": "인형-꾀꼬리",
+ "종류": "인형",
+ "인형이름": "꾀꼬리",
+ "단계": "인형",
+ "기다림": true,
+ "오류": null,
+ "남은문제": [
+  "검은 눈선이 머리에 두른 안대나 두건처럼 보인다. 옆에서는 폭이 일정한 띠이고, 위쪽 가장자리에 노란 틈이 가늘게 찢어져 있으며, 뒤에서는 천 자락처럼 끝난다. 부리 옆에서는 가늘게 시작해 눈 뒤로 갈수록 넓어지게 하고, 뒤통수에서 목덜미까지 하나의 두툼한 검은 깃 덩어리로 흘러내리게 한다. 노란 틈은 메우고, 가로 주름은 뒤아래로 흐르는 굵은 깃결로 바꾼다.",
+  "날개 편 동작에서 깃 층이 뒤섞여 있다. 크림색과 주황 깃이 남색 깃 위에 조각처럼 흩어지고, 노란 어깨는 가늘게 갈라져 몸통에 꽂힌 듯하다. 어깨에서 날개 끝까지 두툼한 노란 팔 덩어리 하나로 잇고, 그 아래로 크림색 한 줄, 주황 한 줄을 끊기지 않는 활 모양으로 놓는다. 바깥쪽 남색 깃은 더 길고 굵게 해 고른 간격으로 옆까지 펼치고, 청록 깃은 몸쪽 아래에 모은다.",
+  "눈 가리기 동작에서 날개가 손가락 달린 장갑 낀 팔처럼 보인다. 노란 끝이 좁고 길게 이마 위로 솟고, 손목에서 꺾인 자리에 덩어리가 뭉쳐 있다. 노란 깃 끝을 넓고 둥근 부채꼴로 합쳐 눈 높이에 비스듬히 덮고, 끝은 부리 위 미간 쪽으로 모은다. 손목의 뭉친 덩어리는 펴서 어깨부터 한 번에 휘는 곡선으로 만들고, 남색 깃은 더 길게 볼 바깥으로 늘어뜨린다.",
+  "노래 동작에서 날개가 가는 소매 끝에 깃 다발을 매단 사람 팔처럼 보인다. 화면 오른쪽 날개는 얇은 판처럼 서 있어 더 어색하다. 팔뚝 부분을 위아래로 넓혀 노란 덮깃이 남색 깃 뿌리를 충분히 덮게 하고, 손목 꺾임을 줄인다. 양쪽 날개의 넓은 면이 앞을 향하도록 돌려 몸 옆에서 조금만 고르게 벌린다."
+ ],
+ "시도": 16,
+ "시안": "시도/인형_15.jpg",
+ "총평": "노란 몸, 검은 눈선, 주황 부리, 큰 갈색 눈 덕분에 견본의 새로 알아볼 수 있고 귀엽다. 표면도 번들거리지 않아 점토 느낌이 난다. 갸웃 동작과 노래할 때 벌린 부리는 뜻이 잘 읽힌다. 다만 눈선이 안대처럼 보이고, 날개가 움직일 때마다 새 날개보다 사람 팔이나 조각 붙임처럼 보이는 점은 꼭 고쳐야 한다.",
+ "인형": {
+  "코드": "const open=o.날개??0, hide=o.눈가리기??0, tilt=o.갸웃??0, sing=o.노래??0;\nconst V=(x,y,z)=>new T.Vector3(x,y,z);\nconst G=(p,x,y,z)=>{const q=new T.Group();q.position.set(x,y,z);p.add(q);return q;};\nconst put=(p,geo,mat)=>{const m=new T.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;};\nconst br=o.wave(1,0), sway=o.wave(1,1.3), PI=Math.PI;\n\n// 재료. 노랑은 맑은 레몬빛. 반사를 눌러 밝은 면이 희게 뜨지 않게 하고, 그늘에는 따뜻한 노랑이 스민다\nconst warm=m=>{\n  if(m.emissive){m.emissive.set(\"#ffa600\");m.emissiveIntensity=.23;}\n  if(\"sheen\" in m)m.sheen=0;\n  if(\"clearcoat\" in m)m.clearcoat=0;\n  if(\"specularIntensity\" in m)m.specularIntensity=.06;\n  if(\"envMapIntensity\" in m)m.envMapIntensity=.6;\n  return m;\n};\nconst yel=warm(clay(\"#fbc500\",{n:.8,bump:3.1,rough:.95}));\nconst yel2=warm(clay(\"#ffcc04\",{n:.85,bump:3.1,rough:.95}));\nconst navy=clay(\"#2f3a50\",{n:1.3,bump:3.4,rough:.7});\nconst teal=clay(\"#4d7a7c\",{n:1.3,bump:3.4,rough:.7});\nconst cream=clay(\"#f8e2ae\",{n:1.2,bump:3,rough:.7});\nconst oran=clay(\"#f08a24\",{n:1.2,bump:3,rough:.7});\nconst black=clay(\"#2b2a2e\",{n:.9,bump:3.1,rough:.8});\nconst coral=clay(\"#ea7850\",{n:1,bump:2,rough:.6});\nconst foot=clay(\"#df6d3e\",{n:1.4,bump:2.8,rough:.7});\nconst mouth=clay(\"#8f2a28\",{n:1,bump:1,rough:.6});\nconst tongue=clay(\"#f08c88\",{n:1,bump:1,rough:.55});\nconst white=clay(\"#fbf1dc\",{n:.6,bump:.2,rough:.35});\nconst brown=clay(\"#5e3216\",{n:.6,bump:.2,rough:.28});\nconst dark=clay(\"#120c0a\",{n:.6,bump:.2,rough:.22});\n\nconst leaf=r=>k=>r*Math.max(.12,Math.pow(Math.max(0,Math.sin(PI*Math.pow(k*.93+.05,1.25))),.6));\n\n// 얇은 점토판 여러 장을 한 덩어리로 만드는 도구. f(u,v)=>점, c=안쪽 기준점\nconst skin=(key,make,nu,nv)=>KEEP[key]??=(()=>{\n  const P=[],U=[],I=[];\n  make().forEach(({f,c})=>{\n    const b0=P.length/3;\n    for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){\n      const q=f(i/nu,j/nv);\n      P.push(q[0],q[1],q[2]);U.push(j/nv,i/nu);\n    }\n    const at=(i,j)=>{const k=(b0+i*(nv+1)+j)*3;return V(P[k],P[k+1],P[k+2]);};\n    const i0=nu>>1,j0=nv>>1,p=at(i0,j0);\n    const n=at(i0+1,j0).sub(p).cross(at(i0,j0+1).sub(p));\n    const flip=n.dot(p.clone().sub(V(c[0],c[1],c[2])))<0;\n    for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){\n      const a=b0+i*(nv+1)+j,d=a+nv+1,e=a+1,h=d+1;\n      if(flip)I.push(a,e,d,e,h,d);else I.push(a,d,e,e,d,h);\n    }\n  });\n  const geo=new T.BufferGeometry();\n  geo.setAttribute(\"position\",new T.Float32BufferAttribute(P,3));\n  geo.setAttribute(\"uv\",new T.Float32BufferAttribute(U,2));\n  geo.setIndex(I);\n  geo.computeVertexNormals();\n  return geo;\n})();\n// 깃 너비, 깃 두께(pw가 작을수록 깃 사이 골이 깊다), 끝을 촘촘하게\nconst W0=u=>u<.6?mix(.5,1,ss(0,.6,u)):Math.sqrt(Math.max(0,1-Math.pow((u-.6)/.4,2)));\n// 가슴용 물방울꼴: 뿌리가 좁고 끝이 살짝 모인다\nconst WT=u=>u<.6?mix(.36,1,ss(0,.6,u)):Math.pow(Math.max(0,1-Math.pow((u-.6)/.4,2)),.64);\nconst lump=(u,v,h0,h1,gr,c,pw=4)=>{\n  const e=(1-Math.pow(Math.abs(v),pw))*(u<.75?1:1-Math.pow((u-.75)/.25,4));\n  return -.008+e*(.008+mix(h0,h1,u)+gr*Math.cos(v*c*PI));\n};\nconst warp=u=>1-Math.pow(1-u,1.45);\n// 한 점에서 뻗은 선이 덩어리 겉면과 만나는 거리\nconst ray=(f,ox,oy,oz,dx,dy,dz)=>{\n  let a=0,q=.9;\n  for(let k=0;k<14;k++){const m=(a+q)/2;if(f(ox+dx*m,oy+dy*m,oz+dz*m)<0)a=m;else q=m;}\n  return a;\n};\n// 손가락으로 누른 듯한 넓고 얕은 굴곡\nconst press=(x,y,z)=>.006*Math.sin(x*8+1.5*Math.sin(y*5))*Math.sin(y*7+z*6+.8);\n// 겉면을 따라 아래로 늘어지는 깃. [방위, 시작 높이, 길이, 반너비(각)]\nconst drape=(surf,list,h0,h1)=>()=>list.map(R=>({c:[0,R[1]-R[2]*.5,0],f:(u0,v0)=>{\n  const u=warp(u0), v=v0*2-1, y=R[1]-R[2]*u, az=R[0]+v*R[3]*W0(u);\n  const sx=Math.sin(az), cz=Math.cos(az);\n  const r=ray(surf,0,y,0,sx,0,cz)+lump(u,v,h0,h1,.006,3,2.6);\n  return [sx*r,y,cz*r];\n}}));\n\nconst b=G(g,0,0,0);\nb.scale.setScalar(.94);\n\n// ── 다리와 발: 굵고 큼직하게\n[-1,1].forEach(s=>{\n  const x=s*.21;\n  ball(b,x,.33,.04,.16,yel,[1,1,1]);\n  cap(b,[x,.3,.04],[x,.07,.05],.06,foot);\n  ball(b,x,.057,.06,.07,foot,[1,.8,1]);\n  [-.52,0,.52].forEach(a=>\n    taper(b,[[x,.06,.06],[x+Math.sin(a)*.12,.06,.06+Math.cos(a)*.12],[x+Math.sin(a)*.235,.036,.06+Math.cos(a)*.235]],k=>mix(.056,.035,k),foot));\n  taper(b,[[x,.06,.05],[x,.048,-.05],[x,.032,-.12]],k=>mix(.05,.03,k),foot);\n});\n\n// ── 몸통: 노래할 때 가슴이 앞으로 크게 부푼다\nconst HY=1.53;\nconst body=G(b,0,.3,.05*sing);\nbody.scale.set(1+.01*br+.05*sing,1+.006*br,1+.012*br+.23*sing);\nconst bd=G(body,0,-.3,0);\nconst bodyD=(x,y,z)=>{\n  let d=smin(ell(x,y-.7,z-.07,.52,.46,.54),ell(x,y-.98,z-.05,.4,.4,.4),.18);\n  d=smin(d,ell(x,y-1.4,z,.4,.34,.36),.18);\n  d=smin(d,ell(x,y-.55,z+.42,.2,.15,.26),.18);\n  // 등 위쪽: 뒷목을 받쳐 머리와 등이 한 곡선이 되게 한다\n  d=smin(d,ell(x,y-1.08,z+.1,.34,.36,.3),.14);\n  const bz=.07-z;\n  return d+press(x,y,z)+.007*ss(.05,.3,bz)*Math.cos(Math.atan2(x,bz)*20+1.2*Math.sin(y*6));\n};\nKEEP[\"꾀꼬리물방울몸11\"]??=sculpt(bodyD,[-.64,.14,-.82],[.64,2.02,.72],70);\nadd(bd,KEEP[\"꾀꼬리물방울몸11\"],yel);\n\n// 크기가 저마다 다른 큰 물방울 깃. 장마다 세로 손자국 골. [방위, 시작 각, 길이, 반너비, 들림, 쏠림]\nconst tiles=list=>()=>list.map(R=>({c:[0,.72,0],f:(u0,v0)=>{\n  const u=warp(u0), v=v0*2-1, el=R[1]-R[2]*u;\n  const az=R[0]+(R[5]??0)*u+v*R[3]*WT(u)/(.54*Math.max(.35,Math.cos(el)));\n  const d=[Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)];\n  const lift=(R[4]??0)*(1-v*v)*ss(0,.5,u);\n  const r=ray(bodyD,0,.72,0,d[0],d[1],d[2])+lump(u,v,.001,.038,.0095*ss(.05,.35,u),4,2.5)+lift;\n  return [d[0]*r,.72+d[1]*r,d[2]*r];\n}}));\nput(bd,skin(\"꾀꼬리배깃11가\",tiles([[-.55,.46,.66,.2,.006,-.06],[.08,.58,.72,.215,.01,.03],[.62,.5,.54,.165,0,.07],[-.4,-.2,.54,.175,.002,-.04],[.2,-.1,.66,.205,.008,.02],[.74,-.2,.5,.16,0,.05]]),18,32),yel2);\nput(bd,skin(\"꾀꼬리배깃11나\",tiles([[-.92,.24,.6,.17,0,-.06],[-.22,.16,.68,.2,.004,-.02],[.38,.26,.56,.18,.002,.04],[.9,.1,.58,.175,0,.06]]),18,32),yel);\n// 윗가슴과 어깨: 줄이 맞지 않게 높낮이를 어긋낸다\nput(bd,skin(\"꾀꼬리윗가슴깃11가\",tiles([[-1.25,.84,.58,.17],[-.8,.93,.6,.19,.006,-.04],[-.2,.84,.5,.165,0,-.02],[.34,.97,.64,.195,.008,.03],[.82,.82,.5,.16,0,.04],[1.25,.86,.58,.17]]),18,32),yel);\nput(bd,skin(\"꾀꼬리윗가슴깃11나\",tiles([[-1.02,1.1,.46,.16],[-.46,1.02,.5,.175,.005,-.03],[.04,1.14,.5,.17,.002],[.56,1.1,.42,.15,0,.03],[1.02,1.06,.48,.165]]),18,32),yel2);\n// 등: 가슴과 같은 크기의 둥근 깃을 뒷목 밑에서 꽁지까지 또렷하게 돋워 엇갈려 얹는다\nput(bd,skin(\"꾀꼬리등깃12가\",tiles([[PI-.4,.1,.5,.18,.012],[PI+.4,.1,.5,.18,.012],[PI-.35,.72,.56,.205,.016],[PI+.33,.7,.54,.2,.014]]),18,32),yel);\nput(bd,skin(\"꾀꼬리등깃12나\",tiles([[PI,.36,.52,.205,.016],[PI-.68,.4,.54,.185,.012],[PI+.68,.42,.54,.185,.012],[PI,1.08,.58,.205,.014],[PI-.64,1.02,.52,.18,.012],[PI+.64,1.02,.52,.18,.012]]),18,32),yel2);\n\n// 깃 한 장(길이 1, 반너비 1, 반두께 1): 꽁지용\nconst FE=skin(\"꾀꼬리꽁지깃5\",()=>[{c:[.5,0,0],f:(u0,v)=>{\n  const u=warp(u0), a=TAU*v, w=W0(u)*Math.min(1,Math.sqrt(u/.08)), c=Math.cos(a);\n  return [u,w*c,w*Math.sin(a)*(1+.13*Math.cos(c*4*PI))];\n}}],16,48);\n// 날개용 납작한 깃: 끝이 단 없이 얇아진다\nconst FL=skin(\"꾀꼬리날개깃11\",()=>[{c:[.5,0,0],f:(u0,v)=>{\n  const u=warp(u0), a=TAU*v, w=W0(u)*Math.min(1,Math.sqrt(u/.08)), c=Math.cos(a), n=Math.sin(a);\n  return [u,w*c,Math.pow(w,.55)*Math.sign(n)*Math.pow(Math.abs(n),.5)*(1+.06*Math.cos(c*3*PI))];\n}}],18,48);\n// 어깨 덩어리(반지름 1): 어깨에서 날개 끝 쪽으로 굵은 손자국 결이 흐른다\nconst SH=skin(\"꾀꼬리어깨결10\",()=>[{c:[0,0,0],f:(u,v)=>{\n  const a=TAU*v, q=PI*u, sn=Math.sin(q), r=sn*(1+.04*sn*Math.cos(a*11+.9*Math.sin(q*2)));\n  return [-Math.cos(q),r*Math.cos(a),r*Math.sin(a)];\n}}],28,88);\n\n// ── 꽁지\nconst tail=G(bd,0,.55,-.35);\ntail.rotation.set(0,-.4+.05*sway,0);\nconst tf=(i,y,L,r,mat,slope,fan)=>{\n  const q=put(tail,FE,mat);\n  q.position.set(-i*.035,y,-.1);\n  q.rotation.set(PI/2,PI/2+fan,-slope,\"YZX\");\n  q.scale.set(L,r,.038);\n};\n[-1.5,-.5,.5,1.5].forEach(i=>tf(i,-.03-.008*Math.abs(i),.88-.05*Math.abs(i),.095,navy,.35,i*.13));\n[-1,0,1].forEach(i=>tf(i,.045-.012*Math.abs(i),.64-.05*Math.abs(i),.11,i?yel:yel2,.36,i*.16));\n\n// ── 머리: 볼이 부푼 크고 둥근 덩어리. 노래할 때는 고개를 정면 쪽으로 돌리며 젖혀 두 눈이 다 보인다\nconst look=1-hide, REST=-.18;\nconst h=G(b,0,HY,0);\nh.rotation.set(.06*hide-.42*sing*look+.02*br,mix(REST*(1-.5*tilt),.14,sing)*look,.585*tilt*look+.02*sway*look);\nconst headD=(x,y,z)=>{\n  const ax=Math.abs(x);\n  let d=smin(ell(x,y,z,.485,.465,.475),ell(ax-.2,y+.14,z-.12,.27,.25,.27),.12);\n  // 뒷목: 아래로 갈수록 등 속으로 스며들어 가장자리가 남지 않는다\n  d=smin(d,ell(x,y+.32,z+.09,.37,.36,.3),.14);\n  return d+press(x,y,z)\n    // 뒤통수와 이마 결: 굵고 성기게\n    +.005*ss(-.05,.22,-z)*(1-ss(.3,.42,ax))*Math.cos(x*14+1.2*Math.sin(y*5))\n    +.003*ss(.14,.26,y)*ss(-.05,.15,z)*Math.cos(x*14+1.2*Math.sin(y*5))\n    // 옆머리와 뺨: 넓고 얕은 굴곡만\n    +.004*ss(.16,.32,ax)*(1-ss(.18,.32,y))*Math.cos((y-.35*z)*15+.8*Math.sin(z*6));\n};\nKEEP[\"꾀꼬리볼머리12\"]??=sculpt(headD,[-.62,-.76,-.6],[.62,.58,.62],70);\nadd(h,KEEP[\"꾀꼬리볼머리12\"],yel);\n// 머리에서 뒷목, 등으로 이어지는 한 겉면(머리 좌표)\nconst cR=Math.cos(REST), sR=Math.sin(REST);\nconst napeD=(x,y,z)=>smin(headD(x,y,z),bodyD(x*cR+z*sR,y+HY,-x*sR+z*cR),.05);\nconst on=(d,q)=>{const r=ray(headD,0,0,0,d[0],d[1],d[2])+q;return [d[0]*r,d[1]*r,d[2]*r];};\nconst hp=(az,el,q)=>on([Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)],q);\n// 옆머리를 펼친 면(가로=방위*.45, 세로=높이)의 점을 머리 겉면에 얹는다.\n// 머리 살에만 붙으므로 고개를 기울여도 들뜨지 않는다\nconst wrap=(s,X,Y,q)=>{\n  const a=s*X/.45, sx=Math.sin(a), cz=Math.cos(a), r=ray(headD,0,Y,0,sx,0,cz)+q;\n  return [sx*r,Y,cz*r];\n};\n// 뒤로 흐르는 깃, 좌우 한 쌍. [방위, 높이, 기울기, 길이, 반너비]\nconst flow=(list,h0,h1,gr=.006,gc=3)=>()=>[-1,1].flatMap(s=>list.map(R=>({c:[0,R[1],0],f:(u0,v0)=>{\n  const u=warp(u0), v=v0*2-1, w=v*R[4]*W0(u), cs=Math.cos(R[2]), sn=Math.sin(R[2]);\n  return wrap(s,R[0]*.45+cs*R[3]*u-sn*w,R[1]+sn*R[3]*u+cs*w,lump(u,v,h0,h1,gr,gc,3));\n}})));\n\n// 이마에서 뒤통수까지 빗어 넘긴 굵은 결 다섯 줄. 한 줄이 한 덩어리라 가는 골이 없다\nconst crown=list=>()=>list.map(i=>({c:[0,0,0],f:(u0,v0)=>{\n  const u=warp(u0), v=v0*2-1, ph=mix(.95+.12*Math.abs(i),2.85-.17*Math.abs(i),u);\n  const be=i*.31*(1-.1*u*u)+v*.21*W0(u);\n  return on([Math.sin(be),Math.cos(be)*Math.sin(ph),Math.cos(be)*Math.cos(ph)],lump(u,v,.002,.026,.004,1,3));\n}}));\n// 뒤통수에서 뒷목까지 겹쳐 내려오는 넓은 깃 다섯 장. 사이 골이 깊고 끝은 얇다\nput(h,skin(\"꾀꼬리뒤통수12가\",drape(napeD,[[PI,.0,.48,.3],[PI-.74,.15,.46,.25],[PI+.74,.15,.46,.25]],.001,.032),20,28),yel);\nput(h,skin(\"꾀꼬리뒤통수12나\",drape(napeD,[[PI-.32,.16,.44,.28],[PI+.32,.16,.44,.28]],.001,.042),20,28),yel2);\nput(h,skin(\"꾀꼬리정수리12가\",crown([-2,0,2]),26,24),yel);\nput(h,skin(\"꾀꼬리정수리12나\",crown([-1,1]),26,24),yel2);\n\n// 뺨: 부리 쪽에서 뒤로 비스듬히 흐르는 넓고 얕은 깃 네 장\nput(h,skin(\"꾀꼬리볼깃12가\",flow([[.42,-.24,-.35,.34,.1],[.95,-.3,-.7,.24,.09]],.001,.02,.0035,2),18,24),yel);\nput(h,skin(\"꾀꼬리볼깃12나\",flow([[.5,-.1,-.5,.31,.1],[.8,-.2,-.62,.29,.095]],.001,.025,.0035,2),18,24),yel2);\n\n// 검은 무늬: 좌우 따로 한 덩어리씩. 부리 뿌리는 가늘고, 눈 뒤에서 물방울처럼 넓어져\n// 뒷목 쪽으로 비스듬히 흐르다가 머리 안에서 짧고 둥글게, 얇게 스며들며 끝난다\nput(h,skin(\"꾀꼬리눈무늬12\",()=>{\n  const path=new T.CatmullRomCurve3([[.22,-.03],[.5,.05],[.8,.075],[1.08,.01],[1.36,-.1],[1.64,-.2],[1.9,-.3],[2.1,-.37]].map(p=>V(p[0]*.45,p[1],0)));\n  const half=q=>(mix(.018,.055,ss(0,.26,q))+.105*Math.pow(Math.min(1,Math.max(0,(q-.26)/.5)),.85))\n    *(q<.72?1:Math.sqrt(Math.max(0,1-Math.pow((q-.72)/.28,2))));\n  return [-1,1].map(s=>({c:[0,-.05,0],f:(u,v0)=>{\n    const k=v0*2-1, q=1-Math.pow(1-u,1.3);\n    const p=path.getPoint(q), d=path.getTangent(q), st=Math.sqrt(Math.min(1,q/.04));\n    const w=k*half(q)*st;\n    const e=(1-Math.pow(Math.abs(k),6))*(1-Math.pow(q,14))*st;\n    const back=ss(.28,.5,q);\n    // 머리 깃과 같은 굵은 결. 끝으로 갈수록 두께가 준다\n    const top=(.013+back*(.004+.006*Math.cos(k*3*PI+.5*Math.sin(q*9))))*(1-.7*ss(.6,1,q));\n    return wrap(s,p.x-d.y*w,p.y+d.x*w,mix(-.018,top,e));\n  }}));\n},96,40),black);\n// 검은 무늬 위에 겹친 둥근 깃: 아래로 갈수록 얇다\nput(h,skin(\"꾀꼬리검은깃12가\",flow([[1.55,-.17,-.8,.25,.085]],.01,.015,.004),20,24),black);\nput(h,skin(\"꾀꼬리검은깃12나\",flow([[1.2,-.11,-.75,.27,.08],[1.4,-.05,-.78,.27,.08]],.013,.027,.005),20,24),black);\nput(h,skin(\"꾀꼬리검은깃12다\",flow([[1.04,.02,-.68,.25,.07]],.016,.038),20,24),black);\n\n// 무늬 윗선을 따라 뒤로 흘러내리는 넓은 노란 깃\nput(h,skin(\"꾀꼬리관자깃12가\",flow([[.95,.25,-.25,.31,.1],[1.6,.17,-.75,.34,.11]],.003,.036,.006,3),18,28),yel);\nput(h,skin(\"꾀꼬리관자깃12나\",flow([[1.25,.23,-.5,.33,.105]],.003,.044,.006,3),18,28),yel2);\n\n// 눈: 가는 검은 바탕 안에 앉은 납작한 타원. 눈동자가 거의 채우고 크림빛은 눈꼬리에만 비친다\nconst blink=ss(.965,1,o.wave(1,2.4));\n[-1,1].forEach(s=>{\n  const az=s*.54, el=.19, c=hp(az,el,0);\n  const e=G(h,c[0],c[1],c[2]);\n  e.rotation.order=\"YXZ\";\n  e.rotation.set(-el,az,s*.06);\n  e.scale.set(1,mix(1,.12,Math.max(blink,ss(.55,.9,hide))),1);\n  // 눈 둘레의 검은 무늬: 머리 곡면에 붙어 앞은 부리 쪽 가는 선, 뒤는 넓은 갈래와 이어진다. 깜빡일 때 함께 감긴다\n  put(e,skin(\"꾀꼬리눈둘레12\"+(s>0?\"오\":\"왼\"),()=>{\n    const iq=new T.Quaternion().setFromEuler(new T.Euler(-el,az,s*.06,\"YXZ\")).invert();\n    return [{c:[0,0,-.4],f:(u0,v)=>{\n      const u=1-Math.pow(1-u0,1.6), a=TAU*v;\n      const p=hp(az+u*.163*Math.cos(a)/(.48*Math.cos(el)),el+u*.137*Math.sin(a)/.48,-.012+.02*(1-Math.pow(u,10)));\n      return V(p[0]-c[0],p[1]-c[1],p[2]-c[2]).applyQuaternion(iq).toArray();\n    }}];\n  },14,48),black);\n  const ix=-s*.012;\n  ball(e,0,0,-.022,.13,white,[1,.84,.46]);\n  ball(e,ix,0,.008,.1,brown,[1,1.05,.36]);\n  ball(e,ix,.002,.03,.066,dark,[1,1.06,.31]);\n  ball(e,ix+.027,.036,.043,.021,glow(\"#ffffff\"),[1,1,.5]);\n  ball(e,ix-.026,-.032,.045,.01,glow(\"#ffffff\"),[1,1,.6]);\n  // 얇은 윗눈꺼풀 선\n  taper(e,[[-s*.124,.026,.004],[-s*.076,.084,.016],[0,.104,.02],[s*.08,.084,.014],[s*.138,.02,-.004]],leaf(.014),black);\n  // 눈썹: 이마 곡면에 눌러 붙인다. 갸웃할 때 화면 오른쪽은 높이 치켜뜨고 반대쪽은 눈 가까이 내려온다\n  const up=.05*sing+tilt*(s>0?.25:-.13), sit=.016*tilt*(s>0?1:0);\n  taper(h,[hp(s*.38,.63+up,.003+sit),hp(s*.58,.71+up,.008+sit),hp(s*.8,.67+up,-.003+sit)],leaf(.022),black);\n});\n\n// 부리: 뿌리가 도톰하고 짧다. 위아래가 입꼬리 한 축에서 이어져 그 축으로만 벌어진다\nconst beak=(w,hu,hd,L,drop)=>()=>[{c:[0,0,L*.5],f:(u0,v)=>{\n  const u=1-Math.pow(1-u0,1.6), r=Math.pow(Math.max(0,1-u),.62), a=TAU*v, sn=Math.sin(a);\n  return [w*r*Math.cos(a),drop*u*u+(sn>0?hu:hd)*r*sn,L*u];\n}}];\nconst gape=mix(.14+.03*br+sing*(.64+.08*o.wave(6,0)),.01,hide);\nconst bk=G(h,0,-.05,.425);\nball(bk,0,-.01,0,.125,mouth,[1,.4,.68]);\n// 윗부리는 거의 그대로 있고, 아랫부리가 크게 내려간다\nconst ub=G(bk,0,0,0);\nub.rotation.x=-.06*gape;\nput(ub,skin(\"꾀꼬리윗부리7\",beak(.158,.142,.016,.32,-.045),18,32),coral);\nput(ub,skin(\"꾀꼬리입천장7\",beak(.13,.004,.024,.265,-.032),18,32),mouth);\nconst lb=G(bk,0,0,0);\nlb.rotation.x=(.9+.32*sing)*gape;\nput(lb,skin(\"꾀꼬리아랫부리7\",beak(.148,.012,.097,.268,.008),18,32),coral);\nput(lb,skin(\"꾀꼬리입바닥7\",beak(.122,.021,.01,.235,.006),18,32),mouth);\nball(lb,0,.016,.115,.053,tongue,[1,.34,1.5]);\n\n// ── 날개: 접기 → 펴기 → 눈 가리기. 노래할 때는 넓은 면이 앞을 보게 따로 돌린다\nconst quat=(X,Y)=>{\n  const x=X.clone().normalize(), z=x.clone().cross(Y).normalize(), y=z.clone().cross(x);\n  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));\n};\nconst op=Math.max(open,sing*(.5+.05*o.wave(6,.5)));\nconst w=1-(1-op)*(1-ss(0,.5,hide)), c=ss(.25,1,hide);\nconst pose=(f,s,v)=>mix(mix(f,s,w),v,c);\n// 깃은 팔보다 먼저 벌어져, 절반만 펴도 완만한 부채꼴이 된다\nconst fan=1-(1-w)*(1-w);\nconst pf=(f,s,v)=>mix(mix(f,s,fan),v,c);\nconst qw=quat(V(.27,-.96,.02),V(-.25,0,.97)).slerp(quat(V(.98,.2,0),V(0,1,-.1)),w)\n  .slerp(quat(V(.85,-.5,-.1),V(.5,.86,-.1)),sing*(1-open)*(1-ss(0,.5,hide)))\n  .slerp(quat(V(-.63,.66,.4),V(.6,.75,-.3)),c);\nconst dir=V(1,0,0).applyQuaternion(qw);\n// 덮깃 한 줄의 자리와 각도\nconst spot=k=>[\n  pf(.14-.06*Math.sin(PI*k),mix(.52,.14,k),mix(.3,-.02,k)),\n  pf(mix(.105,-.12,k),mix(.06,-.1,k),-.01),\n  pf(mix(.02,-.06,k),mix(.05,-1.35,k),mix(-2.2,-2.75,k))];\n[-1,1].forEach(s=>{\n  const m=G(b,0,0,0);\n  m.scale.x=s;\n  const px=pose(.43,.36,.63), py=pose(1.02,.98,1.2), pz=pose(.14,.05,.27);\n  const ry=pose(1.07,.94,1.02), r0=pose(.19,.22,.15), r1=pose(.05,.045,.07);\n  // 가슴 옆에서 날개로 이어지는 어깨: 끝으로 갈수록 가늘어져 깃 속으로 사라진다\n  taper(m,[[.2,ry,.04],[(.2+px)/2+.07*c,(ry+py)/2-.08*c,(.04+pz)/2],[px,py,pz],[px+dir.x*.22,py+dir.y*.22,pz+dir.z*.22]],k=>mix(r0,r1,k),yel);\n  const p=G(m,px,py,pz);\n  p.quaternion.copy(qw);\n  p.rotateZ((.015+.04*w)*(1-c)*o.wave(1,.6)+.012*c*o.wave(1,.6));\n  p.scale.setScalar(pose(1.05,1.02,1.25));\n  const curl=-(1-fan);\n  const fe=(x,y,z,L,r,th,mat,a,bend)=>{\n    const q=put(p,FL,mat);\n    q.position.set(x,y,z);\n    q.rotation.set(0,bend*curl,a,\"ZYX\");\n    q.scale.set(L,r,th);\n  };\n  // 남색 긴 깃: 도톰하게, 부채처럼\n  for(let i=0;i<5;i++){\n    const k=i/4;\n    fe(pf(.3,mix(.46,.4,k),mix(.3,0,k)),pf(mix(.09,-.12,k),mix(.05,-.07,k),-.02),(i%2-.5)*.01,\n      pf(.48-.07*Math.abs(k-.5),mix(.65,.48,k),mix(.5,.42,k)),pf(.074,.105,.088),pf(.036,.044,.036),navy,\n      pf(mix(.02,-.07,k),mix(.6,-.5,k),mix(-2.25,-2.75,k)),.18);\n  }\n  // 청록 깃: 편 날개 아래쪽 한 층\n  for(let i=0;i<4;i++){\n    const k=i/3;\n    fe(pf(.18,mix(.42,.1,k),mix(.28,.02,k)),pf(mix(-.03,-.12,k),mix(-.07,-.1,k),-.02),(i%2-.5)*.008,\n      pf(.38,mix(.49,.43,k),.34),pf(.066,.1,.06),pf(.03,.038,.024),teal,\n      pf(mix(-.04,-.12,k),mix(-.68,-1.4,k),mix(-2.3,-2.7,k)),.17);\n  }\n  // 주황 한 줄: 남색보다 도톰해서 위로 올라앉는다\n  for(let i=0;i<5;i++){\n    const q=spot(i/4);\n    fe(q[0],q[1],(i%2-.5)*.006,pf(.48,.35,.36),pf(.06,.088,.076),pf(.047,.068,.054),oran,q[2],.13);\n  }\n  // 크림 한 줄: 주황 사이에 엇갈려 얹는다\n  for(let i=0;i<5;i++){\n    const q=spot((i+.4)/4.8);\n    fe(q[0],q[1],(i%2-.5)*.006,pf(.395,.255,.27),pf(.06,.084,.075),pf(.057,.08,.066),cream,q[2],.11);\n  }\n  // 노란 덮깃 한 줄: 크림과 주황의 뿌리를 길게 덮는다\n  for(let i=0;i<4;i++){\n    const q=spot(i/3);\n    fe(q[0],q[1],(i%2-.5)*.006,pf(.31,.17,.17),pf(.074,.1,.088),pf(.068,.092,.076),i%2?yel:yel2,q[2],.08);\n  }\n  // 위쪽 가장자리 덮깃: 노란 팔과 남색 부채 사이를 메운다\n  for(let i=0;i<2;i++)\n    fe(pf(.1,.3+.03*i,.16),pf(.06-.1*i,.1-.08*i,.02-.03*i),(i-.5)*.006,\n      pf(.24,.37-.05*i,.3),pf(.07,.095,.06),pf(.072,.082,.056),i?yel2:yel,pf(0,.46-.26*i,0),.06);\n  // 넓은 노란 깃: 편 날개의 안쪽을 채우고, 눈을 가릴 때 끝이 눈 위에 온다\n  for(let i=0;i<4;i++){\n    const k=i/3;\n    fe(pf(.03,.06,.12),pf(mix(.07,-.085,k),mix(.11,-.11,k),mix(.07,-.035,k)),(i%2-.5)*.01,\n      pf(.33-.05*Math.abs(k-.5),mix(.52,.34,k),.56-.06*Math.abs(k-.35)/.65),pf(.07,.086,.076),pf(.077,.088,.07),i%2?yel2:yel,\n      pf(mix(.03,-.06,k),mix(.2,-.25,k),mix(.1,-.07,k)),.05);\n  }\n  // 둥근 어깨: 깃 뿌리를 모두 품고 목 옆으로 이어지며, 깃 방향으로 손자국 결이 흐른다\n  const sh=put(p,SH,yel);\n  sh.position.set(pose(.05,.1,.12),pose(-.005,-.01,0),0);\n  sh.scale.set(.2*pose(1.4,1.7,1.4),.2*pose(.96,.95,.62),.2*pose(.7,.5,.37));\n  // 어깨 밑에서 돋아나는 넓은 깃 두 겹\n  [-1,0,1].forEach(i=>fe(pf(.01,-.1,-.08),pf(-i*.08,-i*.1,-i*.06),i?-.003:.003,\n    pf(.27,.42,.36),pf(.08,.095,.07),pf(.087,.114,.084),i?yel:yel2,-i*pf(.05,.12,.04),0));\n  [-.5,.5].forEach(i=>fe(pf(.03,-.17,-.13),pf(-i*.1,-i*.12,-i*.07),i*.006,\n    pf(.19,.32,.26),pf(.08,.095,.07),pf(.1,.13,.096),i>0?yel2:yel,-i*pf(.06,.14,.05),0));\n});",
+  "동작": [
+   {
+    "이름": "날개",
+    "뜻": "몸 옆에 접은 날개를 어깨에서부터 양옆으로 활짝 편다. 남색 깃이 팔보다 조금 먼저 벌어져 절반만 펴도 완만한 부채꼴이 되고, 그 안쪽으로 청록, 주황, 크림색 깃이 층을 이루며 노란 덮깃이 뿌리를 덮는다."
+   },
+   {
+    "이름": "눈가리기",
+    "뜻": "두 날개를 비스듬히 올려 넓은 노란 깃 끝으로 좌우 눈을 하나씩 가린다. 남색과 주황 깃은 볼 바깥쪽으로 늘어지고 가운데로 다문 부리가 보인다."
+   },
+   {
+    "이름": "갸웃",
+    "뜻": "궁금한 듯 고개를 옆으로 아주 크게 기울이고, 화면 오른쪽 눈썹은 높이 치켜올리고 왼쪽 눈썹은 눈 가까이 내린다. 검은 무늬는 머리에 붙은 채 함께 기운다."
+   },
+   {
+    "이름": "노래",
+    "뜻": "고개를 정면 쪽으로 돌리며 뒤로 젖혀 두 눈을 다 보이고, 도톰한 윗부리는 거의 그대로 둔 채 아랫부리를 크게 내려 붉은 입속과 분홍 혀를 보이며 지저귄다. 가슴이 앞으로 부풀고 두 날개가 넓은 면을 앞으로 보이며 반쯤 벌어진다."
+   }
+  ]
+ },
+ "점수": {
+  "총점": 74,
+  "원점수": 74,
+  "막힘": [],
+  "항목": [
+   {
+    "항목": "원본과 닮음",
+    "배점": 30,
+    "점수": 18,
+    "수준": 3,
+    "필수": true,
+    "까닭": "노란 몸, 주황 부리와 발, 남색·청록·주황·크림색 층의 날개, 갈색 눈이 원본과 맞아 같은 새로 알아볼 수 있다. 지적받은 띠는 고쳐졌다. 4번 뒤통수가 노랗고, 3번에서 무늬가 눈 뒤로 넓어지는 좌우 두 갈래로 나뉜다. 그러나 1, 2, 5번에서는 두 눈을 같은 굵기의 검은 테가 동그랗게 두르고 부리 쪽 가는 선과 이어져 아직 안경처럼 보인다. 3번의 무늬는 뒷목까지 가지 못하고 뺨 아래에서 뭉툭하게 끊겨, 뒷목으로 흘러내리는 원본과 다르다. 노란색도 원본의 맑고 진한 노랑보다 조금 옅고 탁하다.",
+    "고칠것": [
+     {
+      "번호": 1,
+      "할일": "두 눈을 두른 동그란 검은 테에서 위쪽과 아래쪽 선을 절반 이하로 가늘게 하고, 부리 뿌리에서 눈 앞꼬리까지는 뾰족한 쐐기 모양으로 이어 안경테 느낌을 없앤다."
+     },
+     {
+      "번호": 3,
+      "할일": "뺨 아래에서 뭉툭하게 끝나는 검은 무늬를 뒤쪽으로 더 늘여 뒷목 옆까지 비스듬히 흘러내리게 하고, 끝을 깃털 두세 갈래로 뾰족하게 마무리한다. 좌우는 서로 잇지 않는다."
+     },
+     {
+      "번호": 1,
+      "할일": "머리와 몸의 노란색을 #ffd21f 쯤으로 채도를 올리고, 그늘은 회갈색이 아닌 따뜻한 주황빛 노랑으로 바꾼다."
+     },
+     {
+      "번호": 1,
+      "할일": "두 눈을 두른 검은 고리에서 위쪽과 아래쪽 테를 지금의 절반 이하로 가늘게 하고, 눈 앞쪽은 부리 뿌리로 뾰족하게 모이는 쐐기 모양으로 바꿔 안경테처럼 보이지 않게 한다."
+     },
+     {
+      "번호": 3,
+      "할일": "뺨 옆에서 뭉툭하게 끝나는 검은 무늬를 뒤쪽 아래로 더 늘여 뒷목 옆에서 깃털 끝처럼 뾰족하게 끝낸다. 좌우 갈래는 뒤에서 서로 닿지 않게 둔다."
+     },
+     {
+      "번호": 1,
+      "할일": "머리와 가슴의 뿌연 노란색을 #ffd21f에 가깝게 채도를 올리고, 표면의 희끄무레한 반사를 줄인다."
+     }
+    ]
+   },
+   {
+    "항목": "귀여운 점토",
+    "배점": 25,
+    "점수": 20,
+    "수준": 4,
+    "필수": false,
+    "까닭": "머리가 크고 몸이 둥글며, 눈은 크고 흰 반짝임이 있어 맑다. 가슴과 배의 깃은 큼직한 덩어리로 줄었고 표면에 잔잔한 손결이 보여 너무 자세하지도 매끈하지도 않다. 다만 3번의 뒤통수 윗부분과 날개 뒤 옆구리는 깃 덩어리가 거의 없어 가슴보다 밋밋하다.",
+    "고칠것": [
+     {
+      "번호": 3,
+      "할일": "뒤통수 윗부분과 날개 뒤 옆구리에 가슴 깃과 같은 크기의 넓적한 깃 덩어리를 두세 줄 얹고, 얕은 손자국 결을 넣는다."
+     },
+     {
+      "번호": 3,
+      "할일": "옆머리 위쪽과 날개 뒤 등 옆면의 밋밋한 곳에 가슴 깃과 비슷한 크기의 넓적한 깃 덩어리를 서너 개씩 얕게 얹고, 같은 손자국 결을 넣는다."
+     }
+    ]
+   },
+   {
+    "항목": "움직임",
+    "배점": 25,
+    "점수": 20,
+    "수준": 4,
+    "필수": false,
+    "까닭": "5번은 날개가 부채꼴로 활짝 펴져 색의 층이 잘 보인다. 6번은 두 날개 끝이 눈을 하나씩 가리고 가운데로 부리가 보여 뜻이 바로 읽힌다. 7번은 고개가 크게 기울고 무늬도 함께 기운다. 8번은 부리가 크게 벌어져 혀까지 보인다. 9번과 12번의 절반 동작도 어깨에서 자연스럽게 이어진다. 다만 눈가리기의 절반인 10번은 날개가 양옆으로 넓게 벌어져 날개 펴기와 비슷해 보이고, 왼쪽 깃 끝이 화면 밖으로 잘린다.",
+    "고칠것": [
+     {
+      "번호": 10,
+      "할일": "눈가리기 절반에서 날개를 옆으로 펴지 말고 팔꿈치를 굽혀 깃 끝이 뺨 앞쪽을 향하게 모은다. 벌어지는 폭을 줄여 왼쪽 깃 끝이 화면 안에 들어오게 한다."
+     },
+     {
+      "번호": 10,
+      "할일": "눈가리기 절반에서 날개를 옆으로 벌리지 말고 팔꿈치를 굽혀 날개 끝을 가슴 앞, 뺨 아래쪽으로 모아, 눈으로 올라가는 길이 보이게 한다."
+     }
+    ]
+   },
+   {
+    "항목": "이어진 몸",
+    "배점": 20,
+    "점수": 16,
+    "수준": 4,
+    "필수": false,
+    "까닭": "모든 그림에서 머리와 몸이 목 깃으로 이어지고, 날개를 펴거나 눈을 가려도 어깨가 뜨거나 뚫린 곳이 보이지 않는다. 1번과 2번의 접은 어깨도 둥글게 몸에 붙었다. 다만 3번 옆모습에서는 접은 날개가 좁고 짧은 판처럼 몸통 앞쪽에 얹혀 있고, 날개 뒤 가장자리와 옆구리의 경계가 뚝 끊겨 보인다.",
+    "고칠것": [
+     {
+      "번호": 3,
+      "할일": "접은 날개의 폭을 뒤쪽으로 약 1.3배 넓히고 깃 끝이 꼬리 쪽을 향하게 눕힌다. 날개 뒤 가장자리는 노란 덮깃 몇 장으로 옆구리에 겹쳐 경계를 부드럽게 잇는다."
+     },
+     {
+      "번호": 3,
+      "할일": "접은 날개 맨 위의 또렷한 테두리를 어깨 쪽으로 완만하게 눌러 몸과 이어 주고, 경계 위에 가슴 깃 두세 장을 겹쳐 이음매를 덮는다."
+     }
+    ]
+   }
+  ]
+ },
+ "요청": [
+  "눈가의 검은 무늬가 안대처럼 보인다. 머리를 한 바퀴 두르는 띠를 없애고, 부리 뿌리에서 눈까지는 가늘게, 눈 뒤에서 점점 넓어지며 뒷목으로 비스듬히 흘러내려 끝나는 두 갈래(왼쪽, 오른쪽)로 만든다. 정수리와 이마, 뺨은 노란색. 노란색은 원본처럼 맑은 레몬빛(#ffd21f 쯤)으로. 접은 날개의 어깨는 둥글게 몸에 이어지게."
+ ]
+}
