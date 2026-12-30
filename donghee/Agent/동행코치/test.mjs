@@ -101,3 +101,15 @@ test("기록에는 심박 숫자 대신 힘든 구간만 남는다", () => {
   assert.deepEqual(m.readRecord(r, m.loadSegments()).hard, { no: 2, way: "갈 때" });
   c.stats = { a: leg(1, 150), b: leg(2, 152) }; assert.equal(c.record("일광산 2번", "적당", { run_km: 5 }).힘든구간, null);
 });
+
+test("부정하는 말: 분명히 아니라고 하면 다시 묻고, 나머지 위험한 말은 바로 아픔이다", async () => {
+  const { readAnswer: read } = await import("./answer.mjs"), { Coach: C, makeLegs: legs, maybeDenied } = await import("./coach.mjs");
+  const say = (kind, denied) => async () => ({ kind, denied }), never = async () => { throw new Error("부르면 안 됨"); };
+  assert.equal((await read("가슴 안 아파, 괜찮아", say("ok", true))).kind, "check");
+  assert.equal((await read("어지러웠지만 이제 문제없어", say("ok", false))).kind, "hurt");
+  assert.equal((await read("다친 건 아니고 사진", never)).kind, "hurt"); // AI가 멈추면 아픔으로 본다
+  for (const t of ["가슴이 아파", "숨이 안 쉬어져", "도와줘 움직일 수 없어", "발목을 삐었어"]) { assert.equal(maybeDenied(t), false, t); assert.deepEqual(await read(t, never), { kind: "hurt", by: "코드" }); }
+  const c = new C({ legs: legs([{ no: 1, km: 1, rise: 0, up: 0, slope: 0 }], 1, false), line: [{ x: 0, y: 0, s: 0 }, { x: 1000, y: 0, s: 1000 }] });
+  c.t = 0; c.out = []; c.ask("직접 부름", "괜찮아?"); assert.match(c.reply("check")[0].say, /아픈 데는 없는 거지/); assert.equal(c.mode, "묻는 중"); assert.equal(c.since, 0);
+  c.reply("ok"); assert.equal(c.mode, "가는 중");
+});

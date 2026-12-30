@@ -25,7 +25,13 @@ export async function askApi(system, schema, input, { timeout = 90000, api } = {
 
 // ---------- Claude Code (내 컴퓨터에서 만들고 시험할 때) ----------
 // 도구를 모두 꺼서 문장 속 지시가 있어도 다른 일을 못 한다.
-function askCode(system, schema, input, { timeout = 90000 } = {}) {
+// 평가처럼 한꺼번에 많이 불러도 컴퓨터가 버티게 8개씩만 돌린다.
+let running = 0; const line = [];
+async function askCode(...args) {
+  if (running >= 8) await new Promise(go => line.push(go)); else running++;
+  try { return await runCode(...args); } finally { const next = line.shift(); if (next) next(); else running--; }
+}
+function runCode(system, schema, input, { timeout = 90000 } = {}) {
   const args = ["-p", "--model", MODEL, "--tools", "", "--strict-mcp-config", "--setting-sources", "",
     "--no-session-persistence", "--output-format", "json", "--system-prompt", system, "--json-schema", JSON.stringify(schema)];
   return new Promise((ok, fail) => {

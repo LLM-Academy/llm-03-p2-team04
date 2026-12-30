@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import * as a from "../Agent/추천_에이전트/agent.mjs";
 import * as m from "../Agent/추천_에이전트/맞춤.mjs";
 import { readAnswer } from "../Agent/동행코치/answer.mjs";
+import { answer as askSandeul } from "../Agent/질문답변_에이전트/agent.mjs";
 import { loadRests, settings } from "../데이터베이스/db.mjs";
 import { loadData, moveRecord } from "../데이터베이스/구간안내_261229_V0.2.mjs";
 import { usesApi } from "../Agent/ai.mjs";
@@ -47,7 +48,7 @@ class Bad extends Error {}
 // 화면에 필요한 값만 보낸다.
 const card = (r, segments) => {
   const v = r.course, base = v.base ?? v.id;
-  return { id: base, name: v.name, mountain: v.mountain, km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: a.round30(v.minutes), from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
+  return { id: base, name: v.name, mountain: v.mountain, areas: a.areasOf(base), km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: a.round30(v.minutes), from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
     last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, rests: ON.쉬어갈곳 ? m.restsOn(v, loadRests()) : [], on: today(), checked: v.checked ?? null, control: v.control ?? null, status: v.state ?? "확인 전", offices: officesOf(base), reason: r.reason, by: r.by };
 };
 export async function recommend(body, { ask = a.askClaude, control, alerts = alertsNow } = {}) {
@@ -60,15 +61,25 @@ export async function recommend(body, { ask = a.askClaude, control, alerts = ale
   const readOne = b => {
     if (!b || typeof b !== "object") throw new Bad("기록을 읽지 못함");
     if (!Object.hasOwn(segments, b.코스 ?? "")) throw new Bad("모르는 코스");
+    const said = { 좋았음: typeof b.좋았음 === "boolean" ? b.좋았음 : null, 다음: ["less", "same", "more"].includes(b.다음) ? b.다음 : null, 다침: b.다침 === true };
     try { b = moveRecord(b, segments); } catch (e) { throw new Bad(e.message); } // 예전 구간 번호로 남은 기록을 새 번호로 바꾼다
-    const one = { 코스: b.코스, 느낌: b.느낌, 힘든구간: b.힘든구간 ?? null, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
+    const one = { 코스: b.코스, 느낌: b.느낌, ...said, 힘든구간: b.힘든구간 ?? null, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
     try { m.readRecord(one, segments); } catch (e) { throw new Bad(e.message); }
     return one;
   };
   // 가장 최근 기록이 틀리면 알리고, 그 전 기록이 틀리면 그것만 뺀다
   const record = [body.기록 ?? []].flat().slice(0, 5).flatMap((b, n) => { try { return [readOne(b)]; } catch (e) { if (!n) throw e; return []; } });
   const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control ?? data.통제, record, wish: String(body.부탁 ?? "").slice(0, 300), rests: ON.쉬어갈곳 ? loadRests() : [], ask });
-  return { 조건: i, 시연: demo, 긴급, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
+  return { 조건: { ...i, ...a.cleanPlaces(r.조건 ?? i) }, 안내: r.안내 ?? null, 시연: demo, 긴급, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
+}
+// 자유 질문. 다른 코스를 바라면 말한 지역을 조건에 담아 돌려준다. 질문은 저장하지 않는다.
+export async function question(b, { ask = a.askClaude } = {}) {
+  const q = String(b.질문 ?? "").trim().slice(0, 300); if (!q) throw new Bad("질문이 비어 있음");
+  const r = await askSandeul(q, { data: await loadData(), picks: b.코스들, rests: ON.쉬어갈곳 ? loadRests() : [], history: b.앞대화, demo: b.시연 === true, onTrail: b.산길 === true, ask });
+  if (r.rejected) console.error("막힌 답:", r.problem);
+  const out = { 종류: r.kind, 답: r.text, 쓴쪽: r.by };
+  if (r.kind === "change") try { const known = a.cleanConditions(b.조건 ?? {}); out.조건 = await a.understand(q, { ...known, want: [], avoid: [], other: null }, null, ask); } catch {}
+  return out;
 }
 // 팀이 정하면 켜는 기능. 켜기.json의 false를 true로 바꾼다.
 const ON = JSON.parse(readFileSync(file("켜기.json"), "utf8"));
@@ -86,13 +97,15 @@ export function trail(name) {
   return { 출처: TRAILS.출처, ...TRAILS.코스[name] };
 }
 export const routes = {
-  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 주의: d.주의, 쉬어갈곳: ON.쉬어갈곳 ? loadRests() : [], 기록저장: recordSettings(), 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
+  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 주의: d.주의, 쉬어갈곳: ON.쉬어갈곳 ? loadRests() : [], 기록저장: recordSettings(), 지역: Object.fromEntries(d.코스.map(c => [c.mountain, a.areasOf(c.id)])), 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
   "GET /api/alert": () => alertsNow(),
   "GET /api/trail": (_, q) => trail(q.get("코스")),
   "GET /api/weather": (_, q) => weather(q.get("산")),
   "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null); return { 조건: c, 질문: a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),
   "POST /api/answer": b => readAnswer(b.대답),
+  "POST /api/ask": b => question(b),
+  "POST /api/words": async b => { const { 느낌, 좋았음, 다음, 다침 } = await m.readWords(String(b.말 ?? "")); return { 느낌, 좋았음, 다음, 다침 }; },
 };
 // 배포했을 때 AI 비용이 넘치지 않게 요청 수를 센다. 서버를 다시 켜면 0부터 센다.
 export function limiter({ perPerson = 20, perDay = 300, now = Date.now } = {}) {

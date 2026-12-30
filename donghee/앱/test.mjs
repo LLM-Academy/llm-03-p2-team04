@@ -150,3 +150,16 @@ test("기록 여러 개를 받고, 틀린 예전 기록만 뺀다", async () => 
   assert.deepEqual((await ask([g])).코스, (await ask(g)).코스); assert.deepEqual((await ask([g, { 코스: "없는 코스" }, null])).코스, (await ask(g)).코스);
   await assert.rejects(ask([{ 코스: "없는 코스" }, g])); assert.notEqual((await ask([])).종류, "기록에 맞춘 코스");
 });
+
+test("지역: 바라는 곳을 지키고, 없으면 빈 목록과 할 말을 준다", async () => {
+  const ask = async () => { throw new Error("멈춤"); }, control = () => ({ ok: true, day: null }), alerts = async () => null;
+  const r = await recommend({ 조건: { experience: "some", run_km: 10, want: ["기장군"] } }, { ask, control, alerts }); assert.deepEqual([...new Set(r.코스.map(c => c.mountain))], ["일광산"]); assert.deepEqual(r.코스[0].areas, ["기장군"]);
+  const n = await recommend({ 조건: { experience: "some", run_km: 10, want: ["영도구"] } }, { ask, control, alerts }); assert.equal(n.종류, "지역 없음"); assert.equal(n.코스.length, 0); assert.match(n.안내, /영도구/);
+});
+test("자유 질문: 다른 지역을 바라면 조건에 담아 돌려준다", async () => {
+  const { question } = await import("./server.mjs");
+  const ask = async (sys, schema) => schema.properties.kind ? { kind: "change", text: "가진 건 장산뿐이야", used: [] } : { experience: "some", run_km: 8, time_min: null, want: ["기장군"], avoid: [], start: null, other: null };
+  const r = await question({ 질문: "기장 쪽은 없어?", 조건: { experience: "some", run_km: 8, want: ["해운대구"] } }, { ask });
+  assert.equal(r.종류, "change"); assert.doesNotMatch(r.답, /장산뿐/); assert.deepEqual(r.조건.want, ["기장군"]);
+  await assert.rejects(question({ 질문: " " }, { ask }), /비어/);
+});

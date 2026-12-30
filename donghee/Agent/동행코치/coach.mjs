@@ -47,6 +47,8 @@ const tens = m => Math.max(10, Math.round(m / 10) * 10);
 // ---------- 대답 ----------
 // 위험한 말은 AI보다 코드가 먼저 잡는다. "안 어지러워"도 걸리지만, 놓치는 것보다 낫다.
 export const danger = t => /어지|가슴|흉통|숨.{0,6}(안|못|막)|쓰러|기절|다쳤|다친|피가|피 나|부러|삐[었끗]|접질|못 걷|못 움직|살려|도와|119/.test(t);
+// 위험한 말이 있어도 "안 아파", "다친 건 아니고"처럼 부정하는 말이 함께 있을 때만 AI에 뜻을 묻는다. 숨 이야기와 나머지는 묻지 않고 바로 아픔으로 본다.
+export const maybeDenied = t => danger(t) && !/숨|쓰러|기절|살려|도와|119/.test(t) && /안 ?(아프|아파|아픈|다쳤|다친|어지|부러|삐)|않|없|아니|아닌/.test(t);
 export const ANSWERS = ["ok", "tired", "hurt", "lost", "unclear"];
 
 const SAY = {
@@ -67,6 +69,7 @@ const SAY = {
   tired: "알겠어. 기다릴게.",
   lost: "움직이지 말고 이정표를 찾아봐. 길을 모르겠으면 119에 전화해.",
   unclear: "잘 못 알아들었어. 괜찮으면 '괜찮아', 아프면 '아파'라고 말해 줘.",
+  check: "아픈 데는 없는 거지?",
   done: "끝까지 다녀왔네, 우리 속도로.",
 };
 
@@ -185,6 +188,7 @@ export class Coach {
     else if (kind === "tired") { this.mode = "쉬는 중"; this.since = this.t; this.emit("대답: 힘듦", SAY.tired); }
     else if (kind === "hurt") { this.mode = "도움 요청"; this.emit("대답: 아픔", SAY.hurt, "위급"); }
     else if (kind === "lost") { this.mode = "도움 요청"; this.emit("대답: 길 모름", SAY.lost, "위급"); }
+    else if (kind === "check") this.emit("다시 확인", SAY.check, "확인"); // 기다리는 시간은 늘리지 않는다
     else if (this.mode === "묻는 중") { this.emit("못 알아들음", SAY.unclear, "확인"); } // 기다리는 시간은 늘리지 않는다
     return this.out;
   }

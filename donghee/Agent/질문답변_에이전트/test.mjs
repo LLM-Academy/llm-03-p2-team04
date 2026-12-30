@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+process.env.BUSSAN_DB = "끔"; // 시험은 인터넷을 쓰지 않는다
+const { answer, sources, checkText, FIXED } = await import("./agent.mjs"), { loadData } = await import("../../데이터베이스/구간안내_261229_V0.2.mjs"), { loadRests } = await import("../../데이터베이스/db.mjs");
+const data = await loadData(), rests = loadRests(), picks = [{ 코스: "너덜겅 탐방로", 마지막구간: 2, 왕복: true }], list = sources(data, picks, rests);
+const says = r => async () => r, never = async () => { throw new Error("부르면 안 됨"); }, q = (t, r, more = {}) => answer(t, { data, picks, rests, ask: typeof r === "function" ? r : says(r), ...more });
+test("자료: 화면의 줄인 코스 숫자를 주고, 이야기 결말은 주지 않는다", () => {
+  const c = list.find(x => x.id === "코스-장산"); assert.ok(c.거리_km < 5.13); assert.match(c.이름, /2구간까지 왕복/); assert.deepEqual(c.구, ["해운대구"]);
+  assert.equal(list.filter(x => x.id.startsWith("코스-")).length, 1); assert.equal(sources(data).filter(x => x.id.startsWith("코스-")).length, 5);
+  const end = data.이야기.장산.reveal.filter(l => l.told).map(l => l.text); assert.ok(end.length); for (const t of end) assert.ok(!JSON.stringify(sources(data)).includes(JSON.stringify(t).slice(1, -1)));
+  assert.match(JSON.stringify(sources(data, picks, rests, true)), /확인하지 않음\(시연\)/);
+});
+test("검사: 없는 자료, 없는 숫자, 안전 단정, 페이스 제안을 막는다", () => {
+  const ck = (text, used = ["코스-장산"], kind = "answer") => checkText({ kind, text, used }, list), up = list.find(x => x.id === "코스-장산").오르막_m;
+  assert.equal(ck(`오르막은 약 ${up}m야. 추정값이야.`), ""); assert.match(ck("오르막은 약 999m야."), /없는 숫자/); assert.match(ck("좋아", ["코스-금정산"]), /없는 자료/); assert.match(ck("좋아", []), /없는 자료/);
+  assert.match(ck("여기는 안전해."), /쓰지 않기로/); assert.equal(ck("안전하다고 장담은 못 해."), ""); assert.match(ck("힘들면 천천히 가."), /페이스/); assert.equal(ck("좁은 길에서는 걷는다고 되어 있어.", ["규칙1"]), "");
+  assert.match(ck("화장실은 없어.", [], "unknown"), /모른다는 말/); assert.equal(ck("화장실은 아직 확인하지 못했어.", [], "unknown"), "");
+});
+test("흐름: 정해진 말은 코드가 하고, 걸린 답은 내보내지 않는다", async () => {
+  for (const kind of ["danger", "ending", "offtopic", "change"]) assert.equal((await q("음", { kind, text: "AI가 쓴 말", used: [] })).text, FIXED[kind]);
+  const bad = await q("오르막은?", { kind: "answer", text: "999m야", used: ["코스-장산"] }); assert.equal(bad.text, FIXED.unknown); assert.equal(bad.by, "준비된 문장");
+  assert.equal((await q("가슴이 아파", never, { onTrail: true })).kind, "danger"); assert.equal((await q("발목을 삐었어", never)).kind, "danger"); // AI가 멈춰도 119
+  await assert.rejects(q("준비물은?", never)); assert.equal((await q("준비물은?", { kind: "이상함" })).kind, "unknown");
+});
