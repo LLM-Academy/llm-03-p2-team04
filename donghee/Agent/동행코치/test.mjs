@@ -31,7 +31,7 @@ test("쉬어도 심박이 안 내려오고 답이 없으면 도움 요청", () =
 });
 test("대답에 따라 움직인다", () => {
   const ask = () => { const c = make("일광산 2번"), r = new Runner("이상", c); while (c.mode !== "묻는 중") c.step(r.next(5)); return c; };
-  for (const [k, mode] of [["ok", "가는 중"], ["tired", "쉬는 중"], ["hurt", "도움 요청"], ["lost", "도움 요청"], ["unclear", "묻는 중"]]) { const c = ask(); assert.equal(c.reply(k).length, 1); assert.equal(c.mode, mode, k); }
+  for (const [k, mode] of [["ok", "가는 중"], ["tired", "쉬는 중"], ["quit", "쉬는 중"], ["unsafe", "쉬는 중"], ["hurt", "도움 요청"], ["lost", "도움 요청"], ["unclear", "묻는 중"]]) { const c = ask(); assert.equal(c.reply(k).length, 1); assert.equal(c.mode, mode, k); }
   const c = ask(); c.reply("unclear"); feed(c, 13, () => ({})); assert.equal(c.mode, "도움 요청", "못 알아들어도 기다리는 시간은 늘지 않는다");
 });
 test("한 번 튄 위치나 흐린 위치로는 이탈이라고 하지 않는다", () => {

@@ -16,6 +16,7 @@ export const guideRows = () => parseCsv(read(SOURCE));
 // CSV 줄과 DB 줄을 모두 받는다. old는 이전 구간표로, 안내가 없는 끝부분을 채울 때만 쓴다.
 export function loadGuides(rows = guideRows(), old = loadSegments()) {
   const by = {};
+  if (rows.some(r => !r["다른고도자료_ASTER와비교"])) throw new Error("구간 안내: 높이 자료 비교 칸이 비어 있음");
   for (const r of [...rows].sort((x, y) => x.안내번호 - y.안내번호)) {
     const w = `${r.코스명} ${r.안내번호}번`, l = by[r.코스명] ??= [], start = num(r.시작_km, w), end = num(r.끝_km, w), h0 = num(r.시작높이_m, w), h1 = num(r.끝높이_m, w);
     if (+r.안내번호 !== l.length + 1 || start !== (l.at(-1)?.end ?? 0) || !(end > start)) throw new Error("구간 안내가 이어지지 않음: " + w);
@@ -38,7 +39,7 @@ async function fromDb(get, set) {
   const headers = { apikey: set.read, ...(set.read.startsWith("eyJ") && { authorization: "Bearer " + set.read }) };
   const r = await get(`${set.url}/rest/v1/${encodeURIComponent("구간안내")}?select=*,${encodeURIComponent("코스(코스명)")}`, { headers, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error("Supabase " + r.status);
-  return (await r.json()).map(x => ({ ...x, 코스명: x.코스?.코스명 }));
+  return (await r.json()).map(x => ({ ...x, 코스명: x.코스?.코스명, 다른고도자료_ASTER와비교: x.다른고도자료_ASTER와비교 ?? x.다른고도자료_aster와비교 })); // Postgres는 따옴표 없는 칸 이름의 영어를 소문자로 바꾼다
 }
 // 통제 판단은 db.mjs 그대로다. 구간만 바꾼다. DB에 구간안내 표가 없거나 틀리면 현정의 CSV를 쓴다.
 export async function loadData(o = {}) {
@@ -72,7 +73,7 @@ export function makeSql(rows = guideRows()) {
   const ids = Object.fromEntries(JSON.parse(read("donghee/Agent/통제확인_에이전트/코스.json")).map(c => [c.이름, c.id]));
   const q = v => `'${String(v).replace(/'/g, "''")}'`, cols = ["코스id", ...NUM, ...TEXT, "출처", "확인일"];
   const values = rows.map(r => { if (!ids[r.코스명]) throw new Error("코스ID 없음: " + r.코스명); return `(${[q(ids[r.코스명]), ...NUM.map(k => num(r[k], k)), ...TEXT.map(k => q(r[k])), q(SOURCE + " | " + r.출처), q(r.확인일)].join(", ")})`; });
-  return `-- 구간안내_261229_V0.2.mjs가 만든 파일. 직접 고치지 않는다. 아직 실행하지 않았다.
+  return `-- 구간안내_261229_V0.2.mjs가 만든 파일. 직접 고치지 않는다. 2026-12-30에 Supabase에서 실행했다.
 -- 구간안내 표를 새로 만들고 현정의 구간 안내 ${rows.length}줄을 넣는다. 기존 구간 표는 건드리지 않는다. 표가 이미 있으면 멈추고 아무것도 바꾸지 않는다.
 begin;
 

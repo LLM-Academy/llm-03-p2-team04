@@ -49,7 +49,7 @@ const tens = m => Math.max(10, Math.round(m / 10) * 10);
 export const danger = t => /어지|가슴|흉통|숨.{0,6}(안|못|막)|쓰러|기절|다쳤|다친|피가|피 나|부러|삐[었끗]|접질|못 걷|못 움직|살려|도와|119/.test(t);
 // 위험한 말이 있어도 "안 아파", "다친 건 아니고"처럼 부정하는 말이 함께 있을 때만 AI에 뜻을 묻는다. 숨 이야기와 나머지는 묻지 않고 바로 아픔으로 본다.
 export const maybeDenied = t => danger(t) && !/숨|쓰러|기절|살려|도와|119/.test(t) && /안 ?(아프|아파|아픈|다쳤|다친|어지|부러|삐)|않|없|아니|아닌/.test(t);
-export const ANSWERS = ["ok", "tired", "hurt", "lost", "unclear"];
+export const ANSWERS = ["ok", "tired", "quit", "unsafe", "hurt", "lost", "unclear"];
 
 const SAY = {
   hot: "심박이 많이 높아.",
@@ -69,6 +69,8 @@ const SAY = {
   tired: "알겠어. 기다릴게.",
   lost: "움직이지 말고 이정표를 찾아봐. 길을 모르겠으면 119에 전화해.",
   unclear: "잘 못 알아들었어. 괜찮으면 '괜찮아', 아프면 '아파'라고 말해 줘.",
+  quit: "그래, 여기까지도 충분해. 왔던 길로 돌아가면 돼. 움직이기 힘들거나 길을 모르겠으면 119에 전화해.",
+  unsafe: "그럼 더 가지 않아도 돼. 왔던 길로 돌아가도 괜찮아. 움직이기 어려우면 그 자리에서 119에 전화해.",
   check: "아픈 데는 없는 거지?",
   done: "끝까지 다녀왔네, 우리 속도로.",
 };
@@ -124,7 +126,7 @@ export class Coach {
       if (was < RULE.poorHold && this.blur >= RULE.poorHold) this.emit("위치 흐림", this.off ? SAY.blind : SAY.poor, this.off ? "위급" : "안내");
       return;
     }
-    this.blur = 0;
+    this.blur = 0; this.far = Math.max(this.far ?? 0, this.s);
     let here = project(this.line, p, this.s);
     if (!here) return;
     if (this.off && this.goal !== null) { const h = project(this.line, p, this.goal, 100); if (h && h.d <= RULE.on) here = h; } // 새 길은 코스의 더 앞쪽에서 만난다
@@ -186,6 +188,8 @@ export class Coach {
     if (!["묻는 중", "도움 요청"].includes(this.mode)) return this.out;
     if (kind === "ok") { this.mode = "가는 중"; this.hot = this.still = 0; this.emit("대답: 괜찮음", SAY.ok); }
     else if (kind === "tired") { this.mode = "쉬는 중"; this.since = this.t; this.emit("대답: 힘듦", SAY.tired); }
+    else if (kind === "quit") { this.mode = "쉬는 중"; this.since = this.t; this.emit("대답: 그만 갈래", SAY.quit); }
+    else if (kind === "unsafe") { this.mode = "쉬는 중"; this.since = this.t; this.emit("대답: 상황이 나쁨", SAY.unsafe, "알림"); }
     else if (kind === "hurt") { this.mode = "도움 요청"; this.emit("대답: 아픔", SAY.hurt, "위급"); }
     else if (kind === "lost") { this.mode = "도움 요청"; this.emit("대답: 길 모름", SAY.lost, "위급"); }
     else if (kind === "check") this.emit("다시 확인", SAY.check, "확인"); // 기다리는 시간은 늘리지 않는다

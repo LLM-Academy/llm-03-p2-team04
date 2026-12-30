@@ -19,7 +19,7 @@ import { officesOf } from "../Agent/통제확인_에이전트/주기.mjs";
 
 const file = p => new URL(encodeURI(p), import.meta.url);
 const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
-const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/detour.mjs": "../Agent/동행코치/새길.mjs", "/watch.mjs": "../Agent/동행코치/워치.mjs", "/height.mjs": "고도.mjs", "/record.mjs": "기록저장.mjs" };
+const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/detour.mjs": "../Agent/동행코치/새길.mjs", "/watch.mjs": "../Agent/동행코치/워치.mjs", "/height.mjs": "고도.mjs", "/near.mjs": "가까운산.mjs", "/record.mjs": "기록저장.mjs" };
 for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
 
 // ---------- 날씨 (코드) ----------
@@ -61,7 +61,7 @@ export async function recommend(body, { ask = a.askClaude, control, alerts = ale
   const readOne = b => {
     if (!b || typeof b !== "object") throw new Bad("기록을 읽지 못함");
     if (!Object.hasOwn(segments, b.코스 ?? "")) throw new Bad("모르는 코스");
-    const said = { 좋았음: typeof b.좋았음 === "boolean" ? b.좋았음 : null, 다음: ["less", "same", "more"].includes(b.다음) ? b.다음 : null, 다침: b.다침 === true };
+    const said = { 좋았음: typeof b.좋았음 === "boolean" ? b.좋았음 : null, 중단: b.중단 === true, 까닭: m.WHY.filter(x => Array.isArray(b.까닭) && b.까닭.includes(x)), 돌아온_km: b.돌아온_km > 0 && b.돌아온_km < 100 ? +b.돌아온_km : null, 다음: ["less", "same", "more", "stop"].includes(b.다음) ? b.다음 : null, 다침: b.다침 === true };
     try { b = moveRecord(b, segments); } catch (e) { throw new Bad(e.message); } // 예전 구간 번호로 남은 기록을 새 번호로 바꾼다
     const one = { 코스: b.코스, 느낌: b.느낌, ...said, 힘든구간: b.힘든구간 ?? null, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
     try { m.readRecord(one, segments); } catch (e) { throw new Bad(e.message); }
@@ -69,8 +69,11 @@ export async function recommend(body, { ask = a.askClaude, control, alerts = ale
   };
   // 가장 최근 기록이 틀리면 알리고, 그 전 기록이 틀리면 그것만 뺀다
   const record = [body.기록 ?? []].flat().slice(0, 5).flatMap((b, n) => { try { return [readOne(b)]; } catch (e) { if (!n) throw e; return []; } });
-  const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control ?? data.통제, record, wish: String(body.부탁 ?? "").slice(0, 300), rests: ON.쉬어갈곳 ? loadRests() : [], ask });
-  return { 조건: { ...i, ...a.cleanPlaces(r.조건 ?? i) }, 안내: r.안내 ?? null, 시연: demo, 긴급, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
+  const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control ?? data.통제, record, wish: String(body.부탁 ?? "").slice(0, 300), rests: ON.쉬어갈곳 ? loadRests() : [], near: body.가까운순, ask });
+  // 바꿔 달라고 했는데 같은 코스만 나오면 그렇다고 말한다. 못 알아들은 것처럼 보이지 않게 한다
+  const key = (id, last, back) => `${id}#${last}#${back === true}`, before = new Set((Array.isArray(body.보인코스) ? body.보인코스 : []).slice(0, 3).map(x => key(x?.코스, x?.마지막구간, x?.왕복)));
+  if (before.size && r.answers.length && r.answers.every(({ course: v }) => before.has(key(v.base ?? v.id, v.last ?? segments[v.base ?? v.id].length, v.back)))) r.안내 = [r.안내, "바뀐 조건으로 다시 봤는데, 지금은 같은 코스가 가장 잘 맞아."].filter(Boolean).join(" ");
+  return { 조건: { ...i, ...a.cleanPlaces(r.조건 ?? i), 바람: a.cleanPrefs((r.조건 ?? i).바람) }, 안내: r.안내 ?? null, 시연: demo, 긴급, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
 }
 // 자유 질문. 다른 코스를 바라면 말한 지역을 조건에 담아 돌려준다. 질문은 저장하지 않는다.
 export async function question(b, { ask = a.askClaude } = {}) {
@@ -78,7 +81,17 @@ export async function question(b, { ask = a.askClaude } = {}) {
   const r = await askSandeul(q, { data: await loadData(), picks: b.코스들, rests: ON.쉬어갈곳 ? loadRests() : [], history: b.앞대화, demo: b.시연 === true, onTrail: b.산길 === true, ask });
   if (r.rejected) console.error("막힌 답:", r.problem);
   const out = { 종류: r.kind, 답: r.text, 쓴쪽: r.by };
-  if (r.kind === "change") try { const known = a.cleanConditions(b.조건 ?? {}); out.조건 = await a.understand(q, { ...known, want: [], avoid: [], other: null }, null, ask); } catch {}
+  if (r.kind === "change") try {
+    const names = (Array.isArray(b.코스들) ? b.코스들 : []).map(x => String(x?.코스 ?? "")), known = a.cleanConditions(b.조건 ?? {});
+    const { 그만, ...c } = await a.understand(q, known, null, ask, { 다녀온산: b.다녀온산, 보이는코스: (await loadData()).코스.filter(x => names.includes(x.id)).map(x => x.name), 앞대화: b.앞대화 });
+    // "더 쉬운 데"는 지금 보이는 코스와 견준다. 여럿이면 가장 쉬운(또는 가장 힘든) 것이 기준이다
+    const d0 = await loadData(), shown = (Array.isArray(b.코스들) ? b.코스들 : []).slice(0, 3).flatMap(p => { const x = d0.코스.find(k => k.id === p?.코스); return x ? m.variants(x, d0.구간[x.id]).filter(v => v.last === p.마지막구간 && v.back === (p.왕복 === true)) : []; });
+    const up = c.바람.some(p => p === "harder" || p === "longer"), edge = f => (up ? Math.max : Math.min)(...shown.map(f)); if (shown.length) c.기준 = { effort: edge(v => v.effort), km: edge(v => v.km) };
+    const like = c.바람.map(p => a.PREFS[p]).join(", ");
+    const out1 = [...c.been, ...c.avoid], where = [c.want.length && `${c.want.join(", ")} 쪽으로`, out1.length && `${out1.join(", ")}은 빼고`.replace(/([가-힣])은 빼고$/, (_, l) => l + ((l.charCodeAt(0) - 44032) % 28 ? "은" : "는") + " 빼고")].filter(Boolean).join(" ");
+    out.조건 = c; if (where || like) out.답 = `알겠어. ${[where, like && `${like}로`].filter(Boolean).join(" ")} 다시 찾아볼까?`;
+    else if (c.maybe.length) out.답 = `${c.maybe.join(", ")}도 후보로 볼까? 조건 화면에서 고르면 그쪽으로 찾아볼게.`; // 알아들은 뜻을 코드가 다시 말해 준다
+  } catch {}
   return out;
 }
 // 팀이 정하면 켜는 기능. 켜기.json의 false를 true로 바꾼다.
@@ -97,15 +110,15 @@ export function trail(name) {
   return { 출처: TRAILS.출처, ...TRAILS.코스[name] };
 }
 export const routes = {
-  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 주의: d.주의, 쉬어갈곳: ON.쉬어갈곳 ? loadRests() : [], 기록저장: recordSettings(), 지역: Object.fromEntries(d.코스.map(c => [c.mountain, a.areasOf(c.id)])), 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
+  "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 주의: d.주의, 쉬어갈곳: ON.쉬어갈곳 ? loadRests() : [], 기록저장: recordSettings(), 산좌표: d.산, 지역: Object.fromEntries(d.코스.map(c => [c.mountain, a.areasOf(c.id)])), 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
   "GET /api/alert": () => alertsNow(),
   "GET /api/trail": (_, q) => trail(q.get("코스")),
   "GET /api/weather": (_, q) => weather(q.get("산")),
-  "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null); return { 조건: c, 질문: a.nextQuestion(c) }; },
+  "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null, a.askClaude, { 다녀온산: b.다녀온산 }); if (c.그만) return { 그만: true, 답: "알겠어. 억지로 고르지 않을게. 다시 가고 싶을 때 불러 줘." }; return { 조건: c, 질문: a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),
   "POST /api/answer": b => readAnswer(b.대답),
   "POST /api/ask": b => question(b),
-  "POST /api/words": async b => { const { 느낌, 좋았음, 다음, 다침 } = await m.readWords(String(b.말 ?? "")); return { 느낌, 좋았음, 다음, 다침 }; },
+  "POST /api/words": async b => { const { 느낌, 좋았음, 다음, 중단, 까닭, 다침 } = await m.readWords(String(b.말 ?? "")); return { 느낌, 좋았음, 다음, 중단, 까닭, 다침 }; },
 };
 // 배포했을 때 AI 비용이 넘치지 않게 요청 수를 센다. 서버를 다시 켜면 0부터 센다.
 export function limiter({ perPerson = 20, perDay = 300, now = Date.now } = {}) {

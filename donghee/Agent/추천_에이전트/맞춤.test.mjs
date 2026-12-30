@@ -103,8 +103,8 @@ test("지역: 말한 곳의 산만 고르고, 없으면 바꾸지 않고 묻는�
   const not = await go2({ experience: "some", run_km: 10, want: ["해운대구"], avoid: ["장산"] }); assert.ok(not.answers.every(x => x.course.mountain === "운봉산"));
 });
 test("지역: 정해 둔 이름만 받고, 싫다고 한 곳이 먼저다", () => {
-  assert.deepEqual(a.cleanPlaces({ want: ["장산", "서울", "장산", "기장군"], avoid: ["기장군"], other: " 금정산 " }), { want: ["장산"], avoid: ["기장군"], other: "금정산" });
-  assert.deepEqual(a.cleanPlaces({}), { want: [], avoid: [], other: null });
+  assert.deepEqual(a.cleanPlaces({ want: ["장산", "서울", "장산", "기장군"], avoid: ["기장군"], other: " 금정산 " }), { want: ["장산"], avoid: ["기장군"], been: [], other: "금정산" });
+  assert.deepEqual(a.cleanPlaces({}), { want: [], avoid: [], been: [], other: null });
 });
 test("느낌: 힘들었지만 좋았으면 비슷한 데까지, 다쳤으면 무엇을 바라든 줄인다", async () => {
   assert.deepEqual(m.bound("힘듦"), { limit: 0.9, target: 0.75 }); assert.deepEqual(m.bound("힘듦", { 좋았음: true }), { limit: 1, target: 0.95 });
@@ -117,7 +117,54 @@ test("느낌: 힘들었지만 좋았으면 비슷한 데까지, 다쳤으면 무
 });
 test("부탁에 적은 말은 AI가 나누고 코드가 지킨다. 아픈 이야기는 따로 AI에 보내지 않는다", async () => {
   const rec = { 코스: "황령산 2번", 느낌: "힘듦", 조건: { run_km: 8 }, 마지막구간: 3, 왕복: true }; let seen = "";
-  const ask = async (sys, schema, input) => { if (schema.properties.effort) return { effort: "힘듦", liked: "good", next: "same", hurt: false, want: ["해운대구"], avoid: [], other: null }; seen = input; throw new Error("멈춤"); };
+  const ask = async (sys, schema, input) => { if (schema.properties.effort) return { effort: "힘듦", liked: "good", next: "same", hurt: false, quit: false, places: [{ name: "해운대구", role: "go" }], other: null }; seen = input; throw new Error("멈춤"); };
   const r = await go2({ experience: "some", run_km: 8, want: ["기장군"] }, { record: { ...rec, 다침: true }, wish: "해운대로", ask });
   assert.ok(["장산", "운봉산"].includes(r.answers[0].course.mountain)); assert.match(seen, /"마음에듦": true/); assert.doesNotMatch(seen, /다침|hurt/);
 });
+test("맥락: 이름이 나왔다고 추천하지 않는다. 가 본 산은 빼고, 다시 가고 싶다면 넣는다", async () => {
+  const say = (places, more = {}) => a.readPlaces({ places: places.map(([name, role]) => ({ name, role })), ...more }, ["일광산"]);
+  assert.deepEqual(say([["장산", "talk"]]).want, []); assert.deepEqual(say([["장산", "been"]]).been, ["장산"]); assert.deepEqual(say([["장산", "been"], ["장산", "go"]]), { want: ["장산"], avoid: [], been: [], other: null, start: null, anywhere: false, maybe: [], 바람: [], 없는자료: [], 못담음: null });
+  assert.deepEqual(say([], { new_only: true }).been, ["일광산"]);
+  const old = { ...a.EMPTY, want: ["해운대구"] }, been = a.mergePlaces(old, say([["장산", "been"]])); assert.deepEqual([been.want, been.been], [["해운대구"], ["장산"]]);
+  assert.deepEqual(a.mergePlaces(been, say([["기장군", "go"]])).want, ["기장군"]); assert.deepEqual(a.mergePlaces(been, say([["기장군", "go"]])).been, ["장산"]); assert.deepEqual(a.mergePlaces(been, say([["장산", "go"]])).been, []);
+  for (const experience of ["first", "some"]) for (const run_km of [3, 5, 10]) { const r = await go2({ experience, run_km, been: ["장산"] }); assert.ok(r.answers.length); assert.ok(r.answers.every(x => x.course.mountain !== "장산")); }
+  assert.ok((await go2({ experience: "some", run_km: 5, want: ["해운대구"], been: ["장산"] })).answers.every(x => x.course.mountain === "운봉산"));
+});
+test("중간에 돌아오면 간 데까지만 세고, 다음에 더 힘든 길을 권하지 않는다", async () => {
+  const rec = { 코스: "일광산 2번", 느낌: "힘듦", 조건: { run_km: 0 }, 마지막구간: 1, 왕복: true, 중단: true }, me = { experience: "first", run_km: 0 }, p = km => m.readRecord({ ...rec, 돌아온_km: km }, S2);
+  const full = m.readRecord({ ...rec, 중단: false }, S2); assert.equal(p(0.72).km, 1.44); assert.ok(p(0.72).effort < full.effort / 2); assert.ok(p(0.3).effort < p(0.72).effort); assert.ok(p(null).effort < full.effort); assert.ok(Math.abs(p(99).effort - full.effort) < 0.1);
+  for (const km of [0.3, 0.72, 1.5, null]) for (const 다음 of [null, "more"]) { const r = await go2(me, { record: { ...rec, 돌아온_km: km, 다음 } }); if (!r.answers.length) { assert.equal(r.kind, "맞는 코스 없음"); assert.match(r.안내, /억지로/); } for (const x of r.answers) assert.ok(x.course.effort <= r.past.effort, `${km} ${x.course.name}`); }
+});
+test("그만두겠다고 하면 코스를 고르지 않는다", async () => {
+  const ask = async (sys, schema) => { assert.ok(schema.properties.effort, "고르기 AI를 부르면 안 됨"); return { meaning: "", effort: "힘듦", liked: null, next: "stop", quit: true, hurt: false, places: [], other: null, new_only: false, anywhere: false }; };
+  const r = await go2({ experience: "first", run_km: 0 }, { record: { 코스: "일광산 2번", 느낌: "힘듦", 조건: { run_km: 0 }, 마지막구간: 1, 왕복: true }, wish: "그만둘래", ask }); assert.equal(r.kind, "쉬어 가기"); assert.equal(r.answers.length, 0);
+});
+test("자세한 분류: 역할마다 다르게 쓴다", () => {
+  const r = a.readPlaces({ places: [["장산", "again"], ["황령산", "maybe"], ["구봉산", "later"], ["일광산", "been_bad"], ["운봉산", "talk"]].map(([name, role]) => ({ name, role })), prefs: ["easier", "없는말"], no_data: ["경치"] });
+  assert.deepEqual([r.want, r.maybe, r.avoid, r.been, r.바람, r.없는자료], [["장산"], ["황령산"], ["일광산", "구봉산"], [], ["easier"], ["경치"]]);
+  assert.deepEqual(a.mergePrefs(["easier", "gentle"], ["harder"]), ["gentle", "harder"]);
+});
+test("바라는 점: 맞는 후보 안에서만 고르고, 없으면 못 지켰다고 말한다", async () => {
+  const base = { effort: 8.5, km: 5.13 }, me = { experience: "some", run_km: 8, 기준: base };
+  for (const [p, ok] of [["easier", v => v.effort < base.effort], ["shorter", v => v.km < base.km], ["harder", v => v.effort > base.effort], ["longer", v => v.km > base.km], ["gentle", v => !v.steepAny], ["no_steep_down", v => !v.steepDown]]) { const r = await go2({ ...me, 바람: [p] }); assert.ok(r.answers.length && r.answers.every(x => ok(x.course)), p); assert.equal(r.안내, null, p); }
+  const no = await go2({ ...me, want: ["황령산"], 바람: ["gentle"], 없는자료: ["경치"] }); assert.match(no.안내, /경치 자료는 아직 없어서/); assert.match(no.안내, /가파르지 않은 코스는 없어서/);
+});
+test("까닭: 힘들었던 것을 다음 코스에 반영하고, 날씨나 시간 탓이면 몸의 한계로 보지 않는다", async () => {
+  assert.deepEqual(m.fromWhy(["내리막", "거리", "날씨"]), ["no_steep_down", "shorter"]); assert.deepEqual(m.bound("힘듦", { 까닭: ["날씨"] }), { limit: 1, target: 0.95 }); assert.deepEqual(m.bound("힘듦", { 까닭: ["날씨", "오르막"] }), { limit: 0.9, target: 0.75 });
+  const rec = { 코스: "일광산 2번", 느낌: "적당", 조건: { run_km: 5 }, 마지막구간: 2, 왕복: true, 중단: true, 돌아온_km: 0.5 }, e = more => m.readRecord({ ...rec, ...more }, S2);
+  assert.ok(e({ 까닭: ["날씨"] }).effort > e({}).effort); assert.equal(e({ 까닭: ["날씨"] }).limit, 1); assert.equal(e({ 까닭: ["날씨"], 느낌: "힘듦" }).effort, e({}).effort); assert.equal(e({ 까닭: ["날씨"], 다침: true }).effort, e({}).effort);
+  const r = await go2({ experience: "some", run_km: 8 }, { record: { ...rec, 중단: false, 느낌: "힘듦", 까닭: ["내리막"] } }); assert.ok(r.answers.every(x => !x.course.steepDown));
+});
+test("위치: 비슷하게 맞을 때만 가까운 산이 먼저고, 말로 한 곳이 위치보다 먼저다", async () => {
+  const first = async (i, near) => (await go2(i, { near })).answers[0].course.mountain, me = { experience: "some", run_km: 9 };
+  const near = ["일광산", "운봉산", "장산", "황령산", "구봉산"]; assert.equal(await first(me, near), "일광산"); assert.equal(await first(me, near.toReversed()), "구봉산");
+  assert.equal(await first({ ...me, want: ["장산"] }, near), "장산"); assert.deepEqual((await go2({ ...me, start: "서구" }, { near })).answers.map(x => x.course.id), (await go2(me)).answers.map(x => x.course.id));
+  const x = (await go2({ experience: "first", run_km: 5 }, { near: ["황령산"] })).answers[0].course; assert.equal(x.grade, "초급"); // 가까워도 처음이면 초급만
+  const r = await go2({ experience: "first", run_km: 5 }, { near: ["운봉산", "일광산"] }); assert.equal(r.answers[0].course.mountain, "운봉산"); assert.match(r.안내, /가장 가까운 운봉산/);
+});
+test("마지막 검사: 말과 어긋난 코스는 어디서 잘못되었든 내보내지 않는다", () => {
+  const all = C2.flatMap(c => m.variants(c, S2[c.id])), v = (f, i, more = {}) => m.audit({ kind: "x", answers: [{ course: all.find(f) }], 조건: { ...a.EMPTY, ...i }, ...more }, S2);
+  const jang = x => x.mountain === "장산" && !x.back; assert.equal(v(jang, { been: ["장산"] }).kind, "맞는 코스 없음"); assert.equal(v(jang, { want: ["기장군"] }).answers.length, 0); assert.equal(v(jang, {}).answers.length, 1);
+  assert.equal(v(jang, { 바람: ["shorter"], 기준: { effort: 5, km: 3 } }).answers.length, 0); assert.equal(v(jang, { 바람: ["shorter"], 못지킴: ["shorter"], 기준: { effort: 5, km: 3 } }).answers.length, 1); assert.equal(v(jang, {}, { past: { effort: 5, feel: "힘듦" } }).answers.length, 0);
+});
+test("못 담은 말은 버리지 않고 알린다", async () => { const r = await go2({ experience: "some", run_km: 8, 못담음: "강아지와 같이" }); assert.match(r.안내, /강아지와 같이/); });

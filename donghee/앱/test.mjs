@@ -158,8 +158,22 @@ test("지역: 바라는 곳을 지키고, 없으면 빈 목록과 할 말을 준
 });
 test("자유 질문: 다른 지역을 바라면 조건에 담아 돌려준다", async () => {
   const { question } = await import("./server.mjs");
-  const ask = async (sys, schema) => schema.properties.kind ? { kind: "change", text: "가진 건 장산뿐이야", used: [] } : { experience: "some", run_km: 8, time_min: null, want: ["기장군"], avoid: [], start: null, other: null };
+  const ask = async (sys, schema) => schema.properties.kind ? { kind: "change", text: "가진 건 장산뿐이야", used: [] } : { experience: "some", run_km: 8, time_min: null, places: [{ name: "기장군", role: "go" }], other: null };
   const r = await question({ 질문: "기장 쪽은 없어?", 조건: { experience: "some", run_km: 8, want: ["해운대구"] } }, { ask });
-  assert.equal(r.종류, "change"); assert.doesNotMatch(r.답, /장산뿐/); assert.deepEqual(r.조건.want, ["기장군"]);
+  assert.equal(r.종류, "change"); assert.doesNotMatch(r.답, /장산뿐/); assert.deepEqual(r.조건.want, ["기장군"]); assert.match(r.답, /기장군 쪽으로/);
   await assert.rejects(question({ 질문: " " }, { ask }), /비어/);
+});
+test("구간 중간에서 돌아오면 높이와 오르막을 거리에 맞춰 나눈다", async () => {
+  const { cut } = await import("./고도.mjs"), s = [{ no: 1, km: 1, end: 1, h0: 100, h1: 200, rise: 100, up: 120 }, { no: 2, km: 1, end: 2, h0: 200, h1: 150, rise: -50, up: 10 }];
+  assert.deepEqual(cut(s, 0.5), [{ no: 1, km: 0.5, end: 0.5, h0: 100, h1: 150, rise: 50, up: 60 }]); assert.equal(cut(s, 1.5).length, 2); assert.deepEqual(cut(s, 2), s); assert.equal(vertical(cut(s, 0.5), 1, true).km, 1);
+});
+test("가까운 산: 직선 거리로 줄 세우고, 멀거나 흐리면 쓰지 않는다", async () => {
+  const { nearest, straight } = await import("./가까운산.mjs"), 산 = (await (await import("../데이터베이스/db.mjs")).loadData()).산;
+  assert.ok(Math.abs(straight({ lat: 35, lon: 129 }, { lat: 36, lon: 129 }) - 111.2) < 0.1);
+  for (const [m, p] of Object.entries(산)) assert.equal(nearest({ ...p, acc: 20 }, 산).list[0].산, m);
+  assert.match(nearest({ lat: 37.57, lon: 126.98, acc: 20 }, 산).why, /멀리/); assert.match(nearest({ ...산.장산, acc: 5000 }, 산).why, /흐려/); assert.match(nearest(null, 산).why, /읽지 못/);
+});
+test("바꿔 달라고 했는데 같은 코스면 그렇다고 말한다", async () => {
+  const o = { ask: async () => { throw new Error("멈춤"); }, control: () => ({ ok: true, day: null }), alerts: async () => null }, 조건 = { experience: "some", run_km: 8 }, one = await recommend({ 조건 }, o), 보인코스 = one.코스.map(c => ({ 코스: c.id, 마지막구간: c.last, 왕복: c.back }));
+  assert.equal(one.안내, null); assert.match((await recommend({ 조건, 보인코스 }, o)).안내, /같은 코스가 가장 잘 맞아/); assert.equal((await recommend({ 조건: { ...조건, been: one.코스.map(c => c.mountain) }, 보인코스 }, o)).안내, null);
 });
