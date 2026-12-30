@@ -19,6 +19,11 @@ test("글은 80~120자, 2~4문장, 요로 끝나야 한다", () => {
   assert.deepEqual(textFaults("가".repeat(50) + "했어요. " + "나".repeat(40) + "했어요."), []);
   assert.equal(textFaults("짧았다.").length, 3);
 });
+test("이야기의 물음표는 본문과 제목 모두 통과하지 못한다", () => {
+  const ok = { 제목: "연못", 본문: "가".repeat(50) + "했어요. " + "나".repeat(40) + "했어요." };
+  assert.ok(textFaults(ok.본문.replace("했어요.", "했을까요?")).some(x => x.includes("질문")));
+  assert.ok(lengthLevel([ok, ok, ok, { ...ok, 제목: "연못은 어디일까요?" }]).수준 < 3);
+});
 test("위험하거나 매번 달라지는 코드는 막는다", () => {
   for (const c of ["fetch('/x')", "document.title", "while(true){}", "Math.random()", "const a=;", "}); alert(1); (()=>{"]) assert.ok(codeFaults(c), c);
   assert.equal(codeFaults("const a=move(0,1);who('uisang',[0,0,0],a);"), null);
@@ -33,6 +38,11 @@ test("얼굴 밝기는 주인공 75, 조연 65로 매긴다", () => {
   assert.deepEqual([f(75, "uisang"), f(74, "uisang"), f(65, "wonhyo"), f(40, "wonhyo")], [5, 4, 5, 1]);
 });
 test("원고에서 네 장을 읽는다", () => assert.deepEqual(storyOf(read("../../brand/story/줄글이야기_261228_V0.1.md"), "장산").pages.map(x => x.n), [1, 2, 3, 4]));
+test("운봉산의 세 장 원고를 읽고 글자 수를 평가한다", () => {
+  const pages = storyOf(read("../../brand/story/줄글이야기_261228_V0.1.md"), "운봉산").pages;
+  assert.deepEqual(pages.map(x => x.n), [1, 2, 3]);
+  assert.equal(lengthLevel(pages.map(p => ({ 제목: p.title, 본문: p.text }))).수준, 5);
+});
 const CARD = read("채점표_261230_V0.1.md"), TITLES = ["1단계", "2단계", "3단계", "소품과 건물", "산신 인형"];
 test("채점표마다 배점이 100점이다", () => { for (const t of TITLES) assert.ok(readCard(CARD, t).length >= 4); assert.throws(() => readCard("## 1단계\n|가|50|나|AI|다|", "1단계"), /100/); });
 test("코드가 재는 항목은 모두 재는 법이 있다", () => {
