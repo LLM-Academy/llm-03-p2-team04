@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
-import { codeFaults, compose, cutFaults, cutsJs, dollLevel, faceLevel, lacking, lengthLevel, propsJs, stale, storyOf, textFaults, videoLevels } from "./agent.mjs";
+import { checkMe, codeFaults, compose, cutFaults, cutsJs, dollLevel, faceLevel, lacking, lengthLevel, placeOf, propsJs, stale, storyOf, textFaults, videoLevels } from "./agent.mjs";
 import { grade, readCard, todo, total } from "./채점.mjs";
 const at = f => new URL(f, import.meta.url), read = f => fs.readFileSync(at(f), "utf8");
 const cut = (o = {}) => ({ 준비: "ground();", 장면: 'who("uisang",[0,0,0],0);', 초: 2, 시간: "노을", 얼굴빛: 6, 흐림: .05, 안개: true, 달: false, 카메라: { 처음: { 자리: [0, 2.6, 11], 보는곳: [0, 2, 0], 화각: 29 }, 끝: { 자리: [0, 2.6, 10], 보는곳: [0, 2, 0], 화각: 29 }, 시작초: 0, 끝초: 2 }, ...o });
@@ -57,5 +57,12 @@ test("답 형식의 한글 이름을 영어로 보내고 한글로 되돌린다"
 test("원고가 바뀌면 알아챈다", () => {
   const p = storyOf(read("../../brand/story/줄글이야기_261228_V0.1.md"), "장산").pages, s = o => ({ 종류: "이야기", 산: "장산", 원고: p.map((x, i) => i ? x : { ...x, ...o }) });
   assert.deepEqual(stale(s({})), []); assert.deepEqual(stale(s({ text: "옛 글" })), ["1장 글"]); assert.deepEqual(stale(s({ text: "옛 글", move: "" })), ["1장 글과 그림의 움직임"]);
+});
+test("확인하는 사람의 폴더에 저장한다", () => {
+  assert.deepEqual(checkMe("이수", "leesu"), { 이름: "이수", 폴더: "leesu" });
+  for (const [n, f] of [["이수", "archive"], ["이수", "없는폴더"], ["이수", "../밖"], ["이수", undefined], ["", "leesu"]]) assert.throws(() => checkMe(n, f));
+  const mine = placeOf({ 이름: "이수", 폴더: "leesu" }), first = placeOf({ 이름: "동희", 폴더: "donghee" });
+  for (const p of Object.values(mine)) assert.match(p.replaceAll("\\", "/"), /\/leesu\/이야기카드\/[^/]+$/);
+  assert.match(first.작업.replaceAll("\\", "/"), /이야기카드_에이전트\/작업$/); assert.match(first.그림.replaceAll("\\", "/"), /donghee\/앱\/그림$/);
 });
 test("소품 코드는 문법에 맞게 붙는다", () => new Function("T", propsJs([{ 이름: "돛배", 실제높이: 4, 코드: "box(g,0,0,0,1,1,1,'#8a5638',.1);" }])));

@@ -1,6 +1,7 @@
-// 이야기카드 제작 에이전트. 산 하나의 이야기를 세 단계로 만들고 단계마다 동희가 확인한다
+// 이야기카드 제작 에이전트. 산 하나의 이야기를 세 단계로 만들고 단계마다 사람이 확인한다
 //   1단계 이야기: 네 장의 글을 풀어 쓴다   2단계 그림: 장마다 미리보기 그림을 만든다   3단계 영상: 10초 내외 영상을 만든다
 //   단계마다 채점표로 스스로 채점해 80점이 넘은 것만 보여 준다
+//   node agent.mjs 설정 이수 leesu           처음 한 번. 확인하는 사람과 저장할 폴더를 정한다
 //   node agent.mjs 시작 장산 [4] [자료.md]       이야기를 시작한다. 숫자를 적으면 그 장만 그림과 영상을 만든다(예: 3,4)
 //   node agent.mjs 인형 꾀꼬리 원본.png          산신 원본 그림을 견본으로 점토 인형을 빚는다
 //   node agent.mjs 통과 장산                    지금 단계를 통과시키고 다음 단계를 한다
@@ -16,11 +17,25 @@ import { PASS, brief, grade, todo } from "./채점.mjs";
 import { ask as askAI } from "./눈.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(HERE, "..", "..", "앱"), SRC = path.join(APP, "이야기그림_만들기");
-export const WORK = path.join(HERE, "작업"), DOLLS = path.join(HERE, "인형"), TRIES = 5, CODE_TRIES = 3;
+// 누가 확인하고 어디에 저장할지. 내설정.json은 이 컴퓨터에만 두고 올리지 않는다
+const ROOT = path.join(HERE, "..", "..", ".."), MINE = path.join(HERE, "내설정.json");
+export function checkMe(name, folder, root = ROOT) {
+  if (!/^[가-힣A-Za-z0-9]+$/.test(name ?? "") || !/^[A-Za-z0-9_-]+$/.test(folder ?? "")) throw new Error("예: node agent.mjs 설정 이수 leesu");
+  if (folder === "archive" || !fs.existsSync(path.join(root, folder))) throw new Error(`${folder} 폴더는 쓸 수 없어요. 저장소에 이미 있는 내 이름 폴더를 적어 주세요.`);
+  return { 이름: name, 폴더: folder };
+}
+// 동희는 처음부터 쓰던 자리를, 다른 사람은 내 폴더의 이야기카드/를 쓴다
+export const placeOf = me => { const b = !me || me.폴더 === "donghee" ? null : path.join(ROOT, me.폴더, "이야기카드"); return { 작업: path.join(b ?? HERE, "작업"), 인형: path.join(b ?? HERE, "인형"), 소품: path.join(b ?? HERE, "소품"), 그림: path.join(b ?? APP, "그림") }; };
+const ME = fs.existsSync(MINE) ? JSON.parse(fs.readFileSync(MINE, "utf8")) : null, AT = placeOf(ME);
+const needMe = () => { if (!ME) throw new Error("먼저 확인하는 사람과 저장할 폴더를 정해 주세요. 예: node agent.mjs 설정 이수 leesu"); };
+export const WORK = AT.작업, DOLLS = AT.인형, TRIES = 5, CODE_TRIES = 3;
 const STORY = path.join(HERE, "../../brand/story/줄글이야기_261228_V0.1.md"), LOOP = 3, TIMES = ["오후", "늦은 오후", "노을", "어스름", "밤"], CAST = ["wonhyo", "uisang", "cheonnyeo", "novice"];
 // 만드는 사람이 시험 삼아 누른 통과는 검수로 적지 않는다
-const HUMAN = process.env.CARD_TEST ? "시험(동희 검수 아님)" : process.env.CARD_FOR ? "동희(채팅으로 답함)" : "동희";
+const HUMAN = process.env.CARD_TEST ? "시험(사람 검수 아님)" : (ME?.이름 ?? "") + (process.env.CARD_FOR ? "(채팅으로 답함)" : "");
 const read = f => fs.readFileSync(f, "utf8"), write = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
+
+// 같은 이름이 있으면 내 것을 쓰고, 없으면 처음부터 들어 있던 것을 쓴다
+const parts = (...dirs) => [...new Map([...new Set(dirs)].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(f => f.endsWith(".json")).map(f => [f, path.join(d, f)]))).values()].map(f => JSON.parse(read(f)));
 
 // ---------- 바깥 프로그램 ----------
 const run = (cmd, args, cwd = HERE, okFail = false) => new Promise((ok, no) => execFile(cmd, args, { cwd, windowsHide: true, maxBuffer: 64e6, timeout: 1800000, env: { ...process.env, PYTHONIOENCODING: "utf-8" } }, (e, out, err) =>
@@ -38,7 +53,7 @@ export const list = () => fs.existsSync(WORK) ? fs.readdirSync(WORK).filter(d =>
 // ---------- 기준과 재료 ----------
 export function storyOf(md, mountain) { const s = md.split(/^## /m).find(x => x.startsWith(mountain + " ")); if (!s) return null; return { all: s, pages: [...s.matchAll(/^\|\*\*(\d)\. (.+?)\*\*\|(.+?)\|(.+?)\|/gm)].map(m => ({ n: +m[1], title: m[2], text: m[3], move: m[4] })) }; }
 export const textFaults = t => [t.length < 80 || t.length > 120 ? `글자 수 ${t.length}(기준 80~120)` : "", (n => n < 2 || n > 4 ? `문장 ${n}개(기준 2~4)` : "")((t.match(/[.?!]/g) ?? []).length), /요[.?!]$/.test(t) ? "" : '마지막이 "~요"로 끝나지 않음'].filter(Boolean);
-export const dolls = () => fs.existsSync(DOLLS) ? fs.readdirSync(DOLLS).filter(f => f.endsWith(".json")).map(f => JSON.parse(read(path.join(DOLLS, f)))) : [];
+export const dolls = () => parts(path.join(HERE, "인형"), DOLLS);
 const O = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false }), A = items => ({ type: "array", items }), Str = { type: "string" }, Num = { type: "number" }, Bool = { type: "boolean" };
 
 // 원고가 작업을 시작한 뒤에 바뀌었는지 본다. 바뀐 줄 모르고 옛 글로 만들지 않게 한다
@@ -68,8 +83,8 @@ export function compose(scene, extra) {
   return soft.replace(tail, () => extra + '\nawait fetch("/done",{method:"POST"});\n');
 }
 // 통과한 건물과 물건. 한 번 만든 것은 모든 컷과 장에서 같은 것을 다시 쓴다
-const PROPS = path.join(HERE, "소품");
-export const props = () => fs.existsSync(PROPS) ? fs.readdirSync(PROPS).filter(f => f.endsWith(".json")).map(f => JSON.parse(read(path.join(PROPS, f)))) : [];
+const PROPS = AT.소품;
+export const props = () => parts(path.join(HERE, "소품"), PROPS);
 export const propsJs = ps => `const PROPS={${ps.map(p => `${JSON.stringify(p.이름)}:{h:${p.실제높이},make:()=>{const g=new T.Group(),o={},t=0;o.wave=()=>0;${p.코드}\nreturn g}}`).join(",\n")}};\n`;
 const castJs = ds => `const CAST={${ds.map(d => `${JSON.stringify(d.이름)}:(o={})=>{const g=new T.Group(),{t=0}=o;${d.코드}\nreturn g}`).join(",\n")}};\n`;
 export function cutsJs(cuts, lead) { return "const CUTS={" + cuts.map((c, i) => { const cam = k => `{pos:${JSON.stringify(c.카메라[k].자리)},look:${JSON.stringify(c.카메라[k].보는곳)},fov:${c.카메라[k].화각}}`; return `z${i + 1}:{time:${JSON.stringify(c.시간)},sec:${c.초},loop:${i === cuts.length - 1},lead:${JSON.stringify(c.주인공 ?? lead ?? "")},fog:${!!c.안개},face:${c.얼굴빛},blur:${Math.min(.08, Math.max(0, c.흐림))},moon:${c.달 ? "[.22,.16]" : "null"},cam:{from:${cam("처음")},to:${cam("끝")},start:${c.카메라.시작초},end:${c.카메라.끝초}},\nsetup:({S,ground,hills,rock,tree,grass,house,temple,tower,stoneLantern,lanterns,prop,perch})=>{${c.준비}\n},\nact:({S,G,t,move,wave,blink,who,light,glowAt,veil,ember,fire,puppet})=>{${c.장면}\n}}`; }).join(",\n") + "};\n"; }
@@ -292,9 +307,9 @@ async function film(s, c, fix) {
   Object.assign(c, { 컷: best.컷, 점수: best.full ? best.g : { ...best.g, 총점: Math.min(79, best.g.총점) }, 영상: best.영상 });
 }
 function publish(s) {
-  const to = path.join(APP, "그림", s.산 + "이야기"), old = path.join(dirOf(s.id), "이전"); fs.mkdirSync(to, { recursive: true });
+  const to = path.join(AT.그림, s.산 + "이야기"), old = path.join(dirOf(s.id), "이전"); fs.mkdirSync(to, { recursive: true });
   for (const c of Object.values(s.장)) for (const k of ["영상.mp4", "반복.mp4", "처음.webp", "끝.webp"]) { const f = `s${c.장번호}-${k}`, t = path.join(to, f); if (fs.existsSync(t)) { fs.mkdirSync(old, { recursive: true }); fs.copyFileSync(t, path.join(old, f)); } fs.copyFileSync(path.join(boardOf(c.id), "..", "그림", s.산 + "이야기", f), t); }
-  note(s, "에이전트", `앱의 그림/${s.산}이야기에 ${s.할장.join(", ")}장을 넣음. 있던 파일은 작업 폴더의 이전/에 남김`);
+  note(s, "에이전트", `${path.relative(ROOT, to).replaceAll("\\", "/")}에 ${s.할장.join(", ")}장을 넣음. 있던 파일은 작업 폴더의 이전/에 남김`);
 }
 
 // ---------- 산신 인형 ----------
@@ -338,12 +353,18 @@ async function work(s, fix) {
   // 같은 작업을 두 곳에서 동시에 하지 않게 한다. 꺼진 프로그램이 남긴 표시는 무시한다
   const f = lockFile(s.id); if (fs.existsSync(f)) { let on = true; try { process.kill(+read(f), 0); } catch (e) { on = e.code !== "ESRCH"; } if (on) throw new Error("이 작업은 지금 하는 중이에요."); }
   write(f, String(process.pid));
-  try { s.오류 = null; save(s); await stage(s, fix); const l = lacking(s); note(s, "에이전트", l.length ? `80점이 안 돼 보여 주지 않음: ${l.join(", ")}` : "80점을 넘어 동희의 확인을 기다림"); }
+  try { s.오류 = null; save(s); await stage(s, fix); const l = lacking(s); note(s, "에이전트", l.length ? `80점이 안 돼 보여 주지 않음: ${l.join(", ")}` : "80점을 넘어 확인을 기다림"); }
   catch (e) { s.오류 = e.message; note(s, "오류", e.message); }
   finally { save(s); fs.rmSync(f, { force: true }); }
   return s;
 }
+export function setup(name, folder) {
+  const me = checkMe(name, folder); write(MINE, JSON.stringify(me)); const at = placeOf(me);
+  if (folder !== "donghee") { const g = path.join(path.dirname(at.작업), ".gitignore"); if (!fs.existsSync(g)) write(g, "작업/**/*.mp4\n작업/**/시도*/\n작업/**/일하는중\n"); }
+  console.log(`확인하는 사람: ${name}\n작업 기록: ${at.작업}\n완성한 영상: ${at.그림}`);
+}
 export async function start(mountain, ...rest) {
+  needMe();
   if (!/^[가-힣]+$/.test(mountain ?? "")) throw new Error("예: node agent.mjs 시작 장산   또는   node agent.mjs 시작 장산 4");
   const nums = rest.find(x => /^[1-4](,[1-4])*$/.test(x)), file = rest.find(x => x !== nums); if (file && !fs.existsSync(file)) throw new Error("자료 파일이 없어요: " + file);
   if (fs.existsSync(stateFile(mountain))) throw new Error(`${mountain} 작업이 이미 있어요. 통과나 고침으로 이어 가세요.`);
@@ -351,11 +372,12 @@ export async function start(mountain, ...rest) {
   const s = { id: mountain, 종류: "이야기", 산: mountain, 할장: nums ? [...new Set(nums.split(",").map(Number))].sort() : [1, 2, 3, 4], 단계: S1, 자료: (file ? read(file) + "\n\n" : "") + (st?.all ?? ""), 원고: st?.pages, 장: {} }; save(s); return work(s);
 }
 export async function startDoll(name, img) {
+  needMe();
   if (!/^[가-힣]+$/.test(name ?? "") || !img || !fs.existsSync(img)) throw new Error("예: node agent.mjs 인형 꾀꼬리 원본그림.png");
   const id = `인형-${name}`; if (fs.existsSync(stateFile(id))) throw new Error(`${id} 작업이 이미 있어요.`);
   const s = { id, 종류: "인형", 인형이름: name, 단계: "인형" }; save(s); await run("python", ["-c", "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGBA');b=Image.new('RGBA',i.size,'white');b.alpha_composite(i);b=b.convert('RGB');b.thumbnail((1000,1000));b.save(sys.argv[2],quality=90)", path.resolve(img), path.join(dirOf(id), "견본.jpg")]); return work(s);
 }
-const ready = id => { const s = load(id); if (fs.existsSync(lockFile(id))) { try { process.kill(+read(lockFile(id)), 0); throw new Error("지금 만드는 중이에요."); } catch (e) { if (e.code !== "ESRCH") throw e; } } if (s.단계 === "끝") throw new Error("이미 끝난 작업이에요."); return s; };
+const ready = id => { needMe(); const s = load(id); if (fs.existsSync(lockFile(id))) { try { process.kill(+read(lockFile(id)), 0); throw new Error("지금 만드는 중이에요."); } catch (e) { if (e.code !== "ESRCH") throw e; } } if (s.단계 === "끝") throw new Error("이미 끝난 작업이에요."); return s; };
 export async function pass(id) {
   const s = ready(id), l = lacking(s); if (s.오류) throw new Error("오류로 멈춘 단계예요. 다시 하거나 고침을 적어 주세요: " + s.오류); if (l.length) throw new Error("80점이 안 된 것이 있어 통과시킬 수 없어요: " + l.join(", "));
   if (stale(s).length) throw new Error(`원고가 그사이 바뀌었어요(${stale(s).join(", ")}). node agent.mjs 새원고 ${id} 로 새 원고를 읽어 주세요.`);
@@ -381,6 +403,6 @@ const show = s => { const l = s.단계 === "끝" ? [] : lacking(s); console.log(
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, ...a] = process.argv.slice(2), T0 = Date.now(), DO = { 시작: () => start(...a), 인형: () => startDoll(...a), 통과: () => pass(a[0]), 고침: () => fix(a[0], a.slice(1).join(" ")), 다시: () => again(a[0]), 새원고: () => reread(a[0]) };
   try {
-    if (DO[cmd]) { show(await DO[cmd]()); console.log(`${Math.round((Date.now() - T0) / 1000)}초 걸림`); } else if (cmd === "상태") list().forEach(show); else console.log(read(fileURLToPath(import.meta.url)).split("\n").filter(l => l.startsWith("//   ")).map(l => l.slice(5)).join("\n"));
+    if (cmd === "설정") setup(...a); else if (DO[cmd]) { show(await DO[cmd]()); console.log(`${Math.round((Date.now() - T0) / 1000)}초 걸림`); } else if (cmd === "상태") list().forEach(show); else console.log(read(fileURLToPath(import.meta.url)).split("\n").filter(l => l.startsWith("//   ")).map(l => l.slice(5)).join("\n"));
   } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
