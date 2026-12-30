@@ -147,20 +147,30 @@ async function addFeeling(c) {
   const r = await askAI(`점토 영상의 연기 감독이다. 컷마다 나오는 인물의 처음 감정과 끝 감정, 표정과 몸짓, 분위기를 정한다. 컷의 내용과 순서는 바꾸지 않는다.\n\n${feelings()}`, O({ 컷들: A(O({ 컷번호: Num, 표정: Face, 분위기: Str })) }), `글: ${c.글.본문}\n글 분석: ${JSON.stringify(c.분석)}\n컷 계획: ${JSON.stringify(c.컷계획)}${c.요청?.length ? `\n동희가 말한 점(꼭 지킨다): ${c.요청.join(" / ")}` : ""}`);
   for (const x of r.컷들) if (c.컷계획[x.컷번호 - 1]) Object.assign(c.컷계획[x.컷번호 - 1], { 표정: x.표정, 분위기: x.분위기 });
 }
-const guide = () => read(path.join(HERE, "장면쓰는법.md")) + "\n\n## 쓸 수 있는 인형\n" + (dolls().map(d => `- "${d.이름}": ${d.동작.map(m => `${m.이름}(${m.뜻})`).join(", ")}`).join("\n") || "없음. 산신이 나오는 장면을 만들지 않는다.") + "\n\n## 쓸 수 있는 소품(prop)\n" + (props().map(p => `- "${p.이름}": ${p.용도}. 높이 ${p.실제높이}`).join("\n") || "없음");
+const visualGuide = () => read(path.join(HERE, "그림기준.md"));
+export const mascotRefs = { 장산: "장산-노랑꾀꼬리_261228_V0.1.png", 운봉산: "운봉산-수줍은구름_261228_V0.1.png", 황령산: "황령산-꼬마불씨_261228_V0.1.png", 일광산: "일광산-꼬마번개_261228_V0.1.png", 구봉산: "구봉산-엎드린거북_261228_V0.1.png" };
+export const mascotSource = mountain => mountain === "백양산" ? path.join(HERE, "기준/백양산-두꺼비산신-부드러운질감_261230_V0.1.png") : mascotRefs[mountain] ? path.join(ROOT, "leesu/산신", mascotRefs[mountain]) : null;
+const mascotStyle = () => { const f = mascotSource("백양산"); if (!fs.existsSync(f)) throw new Error("점토 질감 기준 이미지가 없어요: " + f); return ["이미지와 영상 전반의 표면 질감 기준: 부드러운 무광 점토. 두꺼비의 생김새는 복사하지 않음", f]; };
+const referenceImages = mountain => {
+  const images = [["황령산 장면 기준", path.join(APP, "그림/황령산이야기/s1-끝.webp")], ["산들 화풍 기준", path.join(ROOT, "donghee/마스코트/산들/산들-캐릭터시트_261224_V0.1.png")], mascotStyle()];
+  if (mascotSource(mountain)) images.push(["이 산의 산신 원본: 형태와 색을 유지", mascotSource(mountain)]);
+  else images.push(["이 산의 창작 산신 기준 견본", path.join(WORK, "인형-" + mountain + "산신", "견본.jpg")]);
+  return images.filter(([, f]) => fs.existsSync(f));
+};
+const guide = () => visualGuide() + "\n\n" + read(path.join(HERE, "장면쓰는법.md")) + "\n\n## 쓸 수 있는 인형\n" + (dolls().map(d => `- "${d.이름}": ${d.동작.map(m => `${m.이름}(${m.뜻})`).join(", ")}`).join("\n") || "없음. 산신이 나오는 장면을 만들지 않는다.") + "\n\n## 쓸 수 있는 소품(prop)\n" + (props().map(p => `- "${p.이름}": ${p.용도}. 높이 ${p.실제높이}`).join("\n") || "없음");
 async function plan(s, fix) {
   const r = await askAI(`어린이 그림책 같은 점토 3D 영상의 감독이다. 이야기 한 장을 컷 2~3개로 나눈다.
 - 컷의 초를 모두 더해 5.5~7.5초. 마지막 컷 뒤에는 3초 반복이 저절로 붙어 모두 10초 안팎이 된다. 한 컷은 1.5초 이상.
 - 멀리, 중간, 가까이를 섞고 컷마다 볼 것은 하나, 큰 움직임도 하나만 둔다. 마지막 컷은 이야기의 핵심이 보이게 한다.
 - 시간은 이야기에 맞게 고른다. 원고에 적힌 시간이 있으면 따른다.
-- 쓸 수 있는 인물: 원효=wonhyo, 의상=uisang, 천녀=cheonnyeo, 동자승=novice. 그 밖의 사람이 꼭 필요하면 새인물에 적는다. 산신 동물은 쓸 수 있는 인형에 있을 때만, 꼭 필요한 한 컷에만 쓴다. 인형이 없으면 산신 없이 이야기가 전해지게 짠다.
+- 쓸 수 있는 인물: 원효=wonhyo, 의상=uisang, 천녀=cheonnyeo, 동자승=novice. 그 밖의 사람이 꼭 필요하면 새인물에 적는다. 산신은 이름이 "${s.산}산신"인 전용 인형을 각 장에서 한 컷에 자연스럽게 배치하고 해당 컷의 보여줄것에 이름을 명시한다. 다른 산신이나 임의로 만든 산신을 쓰지 않는다.
 - 글을 모르는 사람이 그림만 보고도 누가, 무엇을, 왜 하는지 말할 수 있게 짠다. 까닭은 표정, 거리, 빛, 물건처럼 눈에 보이는 것으로 바꾼다.
 - 글 분석의 마음이 바뀌는 순간은 얼굴이 잘 보이는 중간이나 가까이 컷에 둔다. 컷마다 인물의 처음 감정과 끝 감정, 분위기를 정한다.
 - 소품에는 이야기에 뜻이 있는 건물, 배, 큰 물건을 모두 적는다. 도구(house, temple, tower, stoneLantern, lanterns, kitchen, hall)나 쓸 수 있는 소품에 있으면 그 이름을 쓰고 새로만듦=false. 없으면 새로만듦=true로 하고 이름은 띄어쓰기 없는 한글로, 무엇을 하는 곳이나 물건인지, 시대와 지역, 멀리서도 알아볼 겉모습의 특징 3~5개, 인물 키 3.2에 견준 실제 높이를 적는다. 생김새의 근거가 자료에 있으면 옮기고 없으면 "상상"이라고 적는다. 새 소품은 한 장에 2개까지.
 - 앞뒤 장과 같은 장소면 같은 건물과 물건을 쓴다. 원고의 움직임 메모에 있는데 넣지 못한 인물, 물건, 동작은 뺀것에 까닭과 함께 적는다.
 - 글에 없는 사건을 더하지 않는다.`,
     O({ 새인물: A(Str), 뺀것: A(O({ 무엇: Str, 까닭: Str })), 소품: A(O({ 이름: Str, 새로만듦: Bool, 용도: Str, 시대와지역: Str, 알아볼특징: A(Str), 실제높이: Num, 근거: Str })), 컷: A(O({ 보여줄것: Str, 크기: { type: "string", enum: ["멀리", "중간", "가까이"] }, 초: Num, 시간: { type: "string", enum: TIMES }, 장소: Str, 인물: A({ type: "string", enum: CAST }), 주인공: Str, 움직임: Str, 카메라: Str, 시선이가는곳: Str, 표정: Face, 분위기: Str })) }),
-    `이야기 전체(앞뒤 흐름과 원고의 움직임 메모):\n${s.자료}\n\n이번 장의 확정된 글: ${s.글.본문}\n\n글 분석: ${JSON.stringify(s.분석)}\n\n${feelings()}\n\n${guide()}${fix ? `\n\n지금 계획: ${JSON.stringify(s.컷계획)}\n동희가 고쳐 달라고 한 점: ${fix}` : ""}`);
+    `이야기 전체(앞뒤 흐름과 원고의 움직임 메모):\n${s.자료}\n\n이번 장의 확정된 글: ${s.글.본문}\n\n글 분석: ${JSON.stringify(s.분석)}\n\n${feelings()}\n\n${guide()}${fix ? `\n\n지금 계획: ${JSON.stringify(s.컷계획)}\n동희가 고쳐 달라고 한 점: ${fix}` : ""}`, referenceImages(s.산));
   const sum = r.컷.reduce((a, c) => a + c.초, 0);
   if (r.컷.length < 2 || r.컷.length > 3) throw new Error(`컷이 ${r.컷.length}개로 나옴. 다시 해 주세요.`);
   // 길이는 코드가 맞춘다. 24장 단위로 떨어지게 한다
@@ -173,7 +183,7 @@ const BUILDER = `점토 애니메이션의 미술 감독이자 모형 제작자�
 - 만드는 차례: 1) 큰 덩어리로 실루엣을 잡는다. 2) 받침, 몸통, 지붕이나 갑판처럼 그것을 이루는 주요 부분을 모두 넣고 맞물리게 한다. 3) 쓰임을 알려 주는 표시(문, 굴뚝, 노, 짐, 등불 등)를 2~3개 크게 넣는다. 4) 같은 부분은 크기와 각도를 조금씩 다르게 한다.
 - 비율은 실제보다 조금 짧게 하되 장난감처럼 뭉툭하게 만들지 않는다. 기둥, 난간, 창살, 기왓골의 굵기와 촘촘함은 기준 그림의 절과 부엌에 맞춘다. 끝에 동그란 공을 달지 않고, 나무 면은 널빤지로 나눠 조금씩 다른 색을 쓴다. 뜻 없는 작은 무늬로 채우지 않는다.
 - 모서리는 모두 둥글린다. 모서리가 날카로운 상자, 매끈한 원통, 두께 없는 판, 허공에 뜬 부품은 쓰지 않는다. 천과 돛도 두께와 처짐이 있다.
-- 모든 면은 clay로 칠한다. 결은 n 1.2~2.4, bump 3~5. 황령산과 장산의 색을 쓴다: 나무 #8a5638 #74452c #7a5038, 벽 #eadcc0, 기와 #56646b #4d5a62, 돌 #a49c90 #8f8a84 #b3a78f, 천 #f4ead6, 절의 붉은색 #b9614a와 초록 #5c8f80. 새까만 색과 형광색은 쓰지 않는다. 강조색은 하나.
+- 모든 면은 clay로 칠한다. 표면은 부드럽게 다듬은 무광 점토, 넓고 옅은 손자국만 드물게 표현한다. 촘촘한 가는 선이나 섬유·양모 같은 결과 번들거림을 피한다. n 1, bump .7 정도에서 시작해 소품의 크기와 쓰임에 맞게 기준 그림과 비교해 조정한다. 질감을 줄여도 문, 지붕, 난간처럼 물건을 알아보는 구조는 생략하지 않는다. 황령산과 장산의 색을 쓴다: 나무 #8a5638 #74452c #7a5038, 벽 #eadcc0, 기와 #56646b #4d5a62, 돌 #a49c90 #8f8a84 #b3a78f, 천 #f4ead6, 절의 붉은색 #b9614a와 초록 #5c8f80. 새까만 색과 형광색은 쓰지 않는다. 강조색은 하나.
 - 함수의 몸통만 쓴다. \`g\`에 붙이고 return은 쓰지 않는다. 바닥은 y 0(배는 물에 잠기는 선이 y 0), 정면은 +z, 폭 2.8 이내, 높이 2.4 이내. 실제 크기는 코드가 맞춘다.
 - 도구: box(부모,x,y,z,w,h,d,"색",둥근모서리 .03~.12), ball(부모,x,y,z,반지름,재료나 색,[늘임]), cap(부모,[점],[점],굵기,색), taper(부모,[[x,y,z],...],k=>굵기,재료), lathe(부모,x,y,z,[[반지름,높이],...],재료), clay("#색",{n,bump,rough:.75}), glow("#색")(불 켜진 창), sculpt((x,y,z)=>거리,[최소],[최대],70)와 smin(a,b,.1), ell(x,y,z,a,b,c), seg(x,y,z,[A],[B],ra,rb), add(부모,덩어리,재료), lump(도형,.02,3)(손으로 눌러 고르지 않게 함). sculpt는 두 번까지.
 - 나라와 시대가 드러나는 무늬, 글자, 문장은 근거가 있을 때만 넣는다. while, import, Math.random은 쓸 수 없다(고르지 않은 값은 Math.sin(i*7)로).`;
@@ -181,12 +191,12 @@ export async function buildProp(c, spec) {
   let cur = null, best = null, list = [], pic = null; const dir = dirOf(c.id), ref = path.join(HERE, "판", "기준배경.jpg");
   if (!fs.existsSync(ref)) await py("모음", ref, "3", ...["황령산이야기/s1-끝.webp", "장산이야기/s3-처음.webp", "장산이야기/s1-끝.webp"].map(f => path.join(APP, "그림", f)));
   for (let k = 1; k <= TRIES; k++) {
-    cur = await askAI(BUILDER, O({ 코드: Str }), `만들 것: ${JSON.stringify(spec)}${cur ? `\n\n지금 코드: ${cur.코드}\n고칠 점:\n- ${list.map(f => `${f.항목}: ${f.할일}`).join("\n- ")}\n잘된 부분은 그대로 둔다.` : ""}`, [["이 물건이 들어갈 세계. 재료와 둥근 모양, 색을 맞춘다", ref], ...(cur && pic ? [["지금 만든 것(앞, 비스듬히, 옆, 뒤)", pic]] : [])]);
+    cur = await askAI(BUILDER + "\n\n" + visualGuide(), O({ 코드: Str }), `만들 것: ${JSON.stringify(spec)}${cur ? `\n\n지금 코드: ${cur.코드}\n고칠 점:\n- ${list.map(f => `${f.항목}: ${f.할일}`).join("\n- ")}\n잘된 부분은 그대로 둔다.` : ""}`, [["이 물건이 들어갈 세계. 재료와 둥근 모양, 색을 맞춘다", ref], mascotStyle(), ...(cur && pic ? [["지금 만든 것(앞, 비스듬히, 옆, 뒤)", pic]] : [])]);
     const e = codeFaults(cur.코드); if (e) { list = [{ 항목: "코드", 할일: e }]; continue; }
     try { const b = board(c.id + "/소품-" + spec.이름, propsJs([]) + castJs([{ 이름: spec.이름, 코드: cur.코드 }]) + `const CUTS={},PUPPET=${JSON.stringify({ name: spec.이름, shots: [[0, {}], [-.6, {}], [-1.45, {}], [Math.PI, {}]] })};\n`); await draw(b, "y1", "t=0,1,2,3"); pic = path.join(dir, "시도", `소품_${spec.이름}_${k}.jpg`); fs.mkdirSync(path.dirname(pic), { recursive: true }); await py("모음", pic, "4", ...[0, 1, 2, 3].map(i => path.join(b, "결과", `y1-${i}.jpg`))); await py("작게", pic, pic.replace(".jpg", "_작게.jpg")); }
     catch (x) { list = [{ 항목: "그리기 오류", 할일: x.message.slice(-700) }]; pic = null; note(c, "에이전트", `소품 ${spec.이름} 그리기 오류를 고침: ${x.message.slice(-160)}`); continue; }
     const blind = await askAI("그림만 보고 답한다. 짐작이 안 되면 모르겠다고 한다.", O({ 무엇인지: Str, 뭐하는것인지: Str, 그렇게본까닭: Str, 헷갈리는점: Str }), "점토로 빚은 모형이다. 이것은 무엇이고 뭐 하는 곳이나 물건일까?", [["작게 본 모습", pic.replace(".jpg", "_작게.jpg")], ["가까이 본 모습(앞, 비스듬히, 옆, 뒤)", pic]]);
-    const g = await grade("소품과 건물", { unit: "그림", images: [["이 물건이 들어갈 세계(기준)", ref], ["채점할 소품: 앞, 비스듬히, 옆, 뒤", pic]], text: `만들려던 것: ${JSON.stringify(spec)}\n이름을 모르는 사람이 보고 한 말: ${JSON.stringify(blind)}` });
+    const g = await grade("소품과 건물", { unit: "그림", images: [["이 물건이 들어갈 세계(기준)", ref], mascotStyle(), ["채점할 소품: 앞, 비스듬히, 옆, 뒤", pic]], text: `부드러운 점토 질감과 소품 구조의 완성도를 함께 비교한다.\n만들려던 것: ${JSON.stringify(spec)}\n이름을 모르는 사람이 보고 한 말: ${JSON.stringify(blind)}` });
     list = todo(g); note(c, "채점", `소품 ${spec.이름} ${k}번째 ${brief(g)}. 처음 본 AI: ${blind.무엇인지}`); if (!best || g.총점 > best.g.총점) best = { g, 코드: cur.코드, pic }; if (best.g.총점 >= PASS) break; cur = { 코드: best.코드 }; pic = best.pic; list = todo(best.g);
   }
   if (!best || best.g.총점 < PASS) throw new Error(`소품 "${spec.이름}"이 80점을 넘지 못했어요(${best?.g.총점 ?? 0}점). 장면에 넣지 않고 멈췄어요.`);
@@ -197,7 +207,7 @@ async function code(s, i, fix, images = []) {
   const c = s.컷계획[i], last = i === s.컷계획.length - 1; let more = fix ? `\n\n지금 코드: ${JSON.stringify(s.컷[i])}\n고칠 점:\n${fix}\n고칠 점만 고치고 잘된 부분은 그대로 둔다.` : "";
   for (let k = 0; k < CODE_TRIES; k++) {
     const r = await askAI(`점토 3D 장면을 코드로 만드는 사람이다. 설명서에 있는 기능만 써서 컷 하나를 만든다. 얼굴빛은 얼굴 보조광 세기로 보통 6, 0~14. 흐림은 .02~.075. 안개는 바깥 낮 장면이면 true. 달은 밤하늘에 달이 보여야 하면 true. 같은 장의 다른 컷과 장소, 인물 자리, 시간이 이어지게 한다. 컷 계획의 표정과 분위기를 감정표의 값으로 옮기고, 처음 감정에서 끝 감정으로 바뀌는 것이 얼굴에 보이게 한다.\n\n${feelings()}\n\n${guide()}`,
-      CutSchema, `확정된 글: ${s.글.본문}\n모든 컷 계획: ${JSON.stringify(s.컷계획)}\n쓸 건물과 물건: ${JSON.stringify(s.소품 ?? [])}\n만들 컷: ${i + 1}번째, ${c.초}초${last ? ` 뒤에 ${LOOP}초 반복(마지막 컷)` : ""}${s.컷?.[0] && i ? `\n1번째 컷의 준비 코드(같은 장소면 배경을 맞춘다): ${s.컷[0].준비}` : ""}${more}`, images);
+      CutSchema, `확정된 글: ${s.글.본문}\n이 산의 전용 산신 인형 이름: ${s.산}산신. 컷 계획에서 산신이 나오는 한 컷에 puppet(${JSON.stringify(s.산 + "산신")},...)을 쓴다. 다른 컷은 산신을 넣지 않는다.\n모든 컷 계획: ${JSON.stringify(s.컷계획)}\n쓸 건물과 물건: ${JSON.stringify(s.소품 ?? [])}\n만들 컷: ${i + 1}번째, ${c.초}초${last ? ` 뒤에 ${LOOP}초 반복(마지막 컷)` : ""}${s.컷?.[0] && i ? `\n1번째 컷의 준비 코드(같은 장소면 배경을 맞춘다): ${s.컷[0].준비}` : ""}${more}`, [...referenceImages(s.산), ...images]);
     const cut = { ...r, 초: c.초, 시간: c.시간, 주인공: c.주인공 }, e = cutFaults(cut); if (!e.length) return cut; more += `\n\n방금 코드: ${JSON.stringify(r)}\n쓸 수 없는 까닭: ${e.join(", ")}`;
   }
   throw new Error(`${i + 1}번째 컷 코드를 만들지 못함`);
@@ -217,6 +227,10 @@ export function faceLevel(files, m, cuts) {
   return { 수준: !n || !list.length ? 5 : worst > .95 ? 4 : worst > .85 ? 3 : worst > .7 ? 2 : 1, 까닭: n ? list.map(x => `${x.i + 1}컷 ${x.이름} ${x.v}(기준 ${x.min})`).join(", ") || "모두 기준 이상" : "카메라를 보는 얼굴이 없음", 고칠것: list.map(x => ({ 번호: x.i + 1, 할일: `${x.이름} 얼굴 밝기 ${x.v}를 ${x.min} 이상으로. 얼굴빛을 올리거나 앞쪽 빛을 얼굴로 옮긴다` })) };
 }
 export function dollLevel(cuts) { const n = cuts.filter(c => /\bpuppet\s*\(/.test(c.준비 + c.장면)).length; return { 수준: n <= 1 ? 5 : 1, 까닭: `산신이 나오는 컷 ${n}개, 붙인 원본 그림 없음`, 고칠것: n <= 1 ? [] : [{ 번호: 1, 할일: "산신은 가장 필요한 한 컷에만 남긴다" }] }; }
+export function mascotFault(cuts, mountain) {
+  const name = mountain + "산신", calls = cuts.map(x => [...(x.준비 + "\n" + x.장면).matchAll(/\bpuppet\s*\(\s*['"]([^'"]+)['"]/g)].map(m => m[1]));
+  return calls.filter(x => x.includes(name)).length !== 1 || calls.flat().some(x => x !== name) ? `각 장에서 ${name} 인형만 한 컷에 사용해야 해요.` : null;
+}
 const top = (c, f) => path.join(dirOf(c.id), f), pic = c => c.시안 ? [["지금 그림(한 줄이 한 컷, 왼쪽에서 오른쪽으로 시간이 흐름)", top(c, c.시안)]] : [];
 
 // 동희의 의견을 컷별 할 일로 바꿔 고친다. 내용이나 순서가 바뀌어야 하면 계획부터 다시 짠다
@@ -231,7 +245,7 @@ async function makeCuts(c) {
   if (!c.컷계획) await plan(c);
   if (c.새인물?.length) throw new Error("먼저 정해야 할 새 인물이 있어요: " + c.새인물.join(", ") + ". 고침으로 어떻게 할지 알려 주세요.");
   { const have = new Set(props().map(p => p.이름)), made = (c.소품 ?? []).filter(p => p.새로만듦 && !have.has(p.이름)); if (made.some(p => !/^[가-힣]+$/.test(p.이름) || !(p.실제높이 > .2 && p.실제높이 < 30))) throw new Error("소품의 이름이나 높이가 이상해요."); if (made.length > 2) throw new Error("새 소품이 한 장에 2개를 넘어요: " + made.map(p => p.이름).join(", ")); await each(made, p => buildProp(c, p)); }
-  c.컷 = []; try { c.컷[0] = await code(c, 0); await each(c.컷계획.slice(1), async (_, k) => { c.컷[k + 1] = await code(c, k + 1); }, 2); } catch (e) { c.컷 = null; throw e; }
+  c.컷 = []; try { c.컷[0] = await code(c, 0); await each(c.컷계획.slice(1), async (_, k) => { c.컷[k + 1] = await code(c, k + 1); }, 2); const fault = mascotFault(c.컷, c.산); if (fault) throw new Error(fault); } catch (e) { c.컷 = null; throw e; }
 }
 const fixCuts = async (c, list, images) => { const by = Map.groupBy(list.filter(f => c.컷[f.번호 - 1]), f => f.번호 - 1); await each([...by.keys()], async i => { c.컷[i] = await code(c, i, by.get(i).map(f => `- ${f.항목}: ${f.할일}`).join("\n"), images); }, 3); };
 
@@ -242,7 +256,7 @@ async function gradePicture(c, shot) {
   const m = JSON.parse(await py("재기", ...shot.pics.flat())), cutOff = shot.pics.flatMap((p, i) => p.flatMap(f => m[path.basename(f, ".jpg")].filter(x => x.잘림).map(x => `${i + 1}컷 ${x.이름}`)));
   // 글을 모르는 AI에게 그림만 보여 주고 무슨 이야기로 보이는지 듣는다
   const blind = await askAI("그림만 보고 답한다. 짐작이 안 되면 모르겠다고 한다.", O({ 누가어디서무엇을: Str, 왜그런것같은지: Str, 인물마다의마음: Str, 분위기: Str, 여기는어디이고건물과물건은무엇인지: Str, 혼자다른그림같은것: Str, 헷갈리는점: Str }), "이야기의 한 장면을 차례로 그린 그림이다. 한 줄이 한 컷이고 위에서 아래로, 왼쪽에서 오른쪽으로 시간이 흐른다. 무슨 일이 일어나고 있는지, 인물마다 어떤 마음이고 그 마음이 어떻게 바뀌는지, 분위기가 어떤지, 여기가 어디이고 건물과 물건이 각각 무엇인지, 다른 그림에서 가져온 것처럼 혼자 튀는 것이 있는지 말해 줘.", [["그림", file]]);
-  return grade("2단계", { asked: c.요청, measured: { "밝은 얼굴": faceLevel(shot.pics, m, c.컷), "산신은 최소한": dollLevel(c.컷) }, images: [["기준작(황령산). 점토 느낌, 색, 얼굴, 구도를 견준다. 시간대와 장소는 달라도 된다", ref], ["채점할 그림. 한 줄이 한 컷이고 왼쪽에서 오른쪽으로 시간이 흐른다", file]],
+  return grade("2단계", { asked: c.요청, measured: { "밝은 얼굴": faceLevel(shot.pics, m, c.컷), "산신은 최소한": dollLevel(c.컷) }, images: [["기준작(황령산). 점토 느낌, 색, 얼굴, 구도를 견준다. 시간대와 장소는 달라도 된다", ref], ...referenceImages(c.산), ["채점할 그림. 한 줄이 한 컷이고 왼쪽에서 오른쪽으로 시간이 흐른다", file]],
     text: `이 장의 글: ${c.글.본문}\n컷 계획: ${JSON.stringify(c.컷계획)}\n건물과 물건: ${JSON.stringify(c.소품 ?? [])}\n글 분석(표정과 분위기를 이것과 견준다): ${JSON.stringify(c.분석)}\n글을 모르는 사람이 그림만 보고 한 말: ${JSON.stringify(blind)}\n프로그램이 잰 것: ${cutOff.length ? "머리가 화면 밖으로 잘린 곳 " + [...new Set(cutOff)].join(", ") : "잘린 머리 없음"}\n장산과 황령산의 다른 장은 이미 있으니 이 장만 채점한다.` });
 }
 async function picture(s, c, fix) {
@@ -250,6 +264,7 @@ async function picture(s, c, fix) {
   if (!c.컷) await makeCuts(c); else if (!c.분석) { await analyze(c); await addFeeling(c); } save(s);
   let best = null;
   for (let k = 1; k <= TRIES; k++) {
+    const fault = mascotFault(c.컷, c.산); if (fault) throw new Error(fault);
     const shot = await stills(c, c.컷.map((_, i) => i));
     if (shot.errs.length) { note(c, "에이전트", `그리기 오류를 고침: ${shot.errs.map(e => `${e.컷 + 1}컷 ${e.고칠것.slice(-160)}`).join(" / ")}`); if (k < TRIES) await fixCuts(c, shot.errs.map(e => ({ 번호: e.컷 + 1, 항목: "그리기 오류", 할일: e.고칠것 })), []); continue; }
     const g = await gradePicture(c, shot), list = todo(g); note(c, "채점", `${k}번째 그림 ${brief(g)}. ${list.slice(0, 6).map(f => `${f.번호}컷 ${f.할일}`).join(" / ")}`);
@@ -270,8 +285,8 @@ export function videoLevels(v) {
 }
 async function gradeVideo(c, file, measured) {
   const sheet = top(c, "움직임.jpg"); await py("장면모음", file, sheet, "24"); const change = await py("변화", file);
-  return grade("3단계", { asked: c.요청, measured, images: [["영상에서 같은 간격으로 뽑은 24장. 왼쪽 위에서 오른쪽 아래로 시간이 흐른다", sheet]],
-    text: `이 장의 글: ${c.글.본문}\n컷 계획: ${c.컷계획.map((x, i) => `${i + 1}컷 ${x.초}초, ${x.보여줄것}, 움직임: ${x.움직임}, 표정: ${JSON.stringify(x.표정 ?? [])}`).join("\n")}\n마지막 컷 뒤 3초는 잔잔한 반복이라 거의 가만히 있는 것이 맞다.\n프로그램이 잰 화면 변화량(8분의 1초마다. 0에 가까우면 멈춤, 컷이 바뀌는 곳만 크게 튀어야 함): ${change}\n컷이 바뀌는 때: ${c.컷.slice(0, -1).reduce((a, x) => [...a, (a.at(-1) ?? 0) + x.초], []).map(t => t.toFixed(1) + "초").join(", ")}` });
+  return grade("3단계", { asked: c.요청, measured, images: [mascotStyle(), ["영상에서 같은 간격으로 뽑은 24장. 왼쪽 위에서 오른쪽 아래로 시간이 흐른다", sheet]],
+    text: `표면 질감은 기준 그림을 참고하되 피사체의 형태를 복사하지 않는다. 빽빽한 결, 섬유처럼 보이는 표면, 움직일 때 질감이 깜빡이는 곳을 확인한다.\n이 장의 글: ${c.글.본문}\n컷 계획: ${c.컷계획.map((x, i) => `${i + 1}컷 ${x.초}초, ${x.보여줄것}, 움직임: ${x.움직임}, 표정: ${JSON.stringify(x.표정 ?? [])}`).join("\n")}\n마지막 컷 뒤 3초는 잔잔한 반복이라 거의 가만히 있는 것이 맞다.\n프로그램이 잰 화면 변화량(8분의 1초마다. 0에 가까우면 멈춤, 컷이 바뀌는 곳만 크게 튀어야 함): ${change}\n컷이 바뀌는 때: ${c.컷.slice(0, -1).reduce((a, x) => [...a, (a.at(-1) ?? 0) + x.초], []).map(t => t.toFixed(1) + "초").join(", ")}` });
 }
 async function preview(c) {
   const b = board4(c), n = c.컷.length, last = c.컷[n - 1], file = top(c, "미리보기.mp4"); await each(c.컷, (x, i) => draw(b, `z${i + 1}`, `미리=0,${x.초 + (i === n - 1 ? LOOP : 0)}`));
@@ -314,24 +329,53 @@ function publish(s) {
 
 // ---------- 산신 인형 ----------
 const SCULPTOR = `점토 인형을 코드로 빚는 사람이다. 견본 그림의 산신을 관절 있는 3D 점토 인형으로 새로 빚는다. 견본의 색, 무늬, 표정, 몸의 비율을 따르되 단순하고 귀엽게 한다.
-- 생물만 빚고 바위, 나무, 받침은 빚지 않는다. 큰 머리, 둥근 몸, 맑고 큰 갈색 눈. 눈에 흰 테나 고리를 두르지 않는다. 털과 깃털은 큼직한 덩어리로 줄이고, 도구로 빗은 굵고 얕은 결은 clay의 n과 bump로 남긴다.
+- 견본의 실루엣과 색, 눈, 특징적인 소품을 보존한다. 산신은 동물뿐 아니라 구름, 불씨, 번개일 수도 있다. 받침은 빚지 않는다. 표면은 백양산 질감 기준처럼 부드럽게 다듬은 무광 점토로 만들고 드문 넓고 얕은 손자국만 남긴다. 빽빽한 가는 선, 털·나뭇결·섬유·양모 같은 결, 강한 범프와 번들거리는 플라스틱은 피한다. 털과 깃털은 큼직한 형태로 표현한다. 다른 산의 고유한 디자인을 두꺼비로 바꾸지 않는다.
 - 함수의 몸통만 쓴다. \`g\`에 붙이고 return은 쓰지 않는다. 받는 값: \`o\`(동작 값 0~1), \`t\`(초), \`o.wave(n,ph)\`(3초마다 이어지는 -1~1 흔들림). 숨쉬기처럼 작은 움직임은 wave로 늘 넣는다.
 - 키 약 2, 발바닥 y 0, 정면은 +z(카메라 쪽), 폭 2.6 이내. 날개, 머리, 팔은 저마다 관절 자리에 둔 \`new T.Group()\`에 붙여 돌린다. 눈과 부리는 머리 그룹에 붙인다. 동작 값은 안 주면 0으로 읽는다: \`const a=o.날개??0\`.
-- 도구: ball(부모,x,y,z,반지름,재료,[늘임]), taper(부모,[[x,y,z],...],k=>굵기,재료,{flat:new T.Vector3(1,1,.4)}), lathe(부모,x,y,z,[[반지름,높이],...],재료), cap(부모,[점],[점],굵기,재료), clay("#색",{n:1.2,bump:3.4,rough:.7}), glow("#색"), mix, ss(a,b,x), TAU. sculpt((x,y,z)=>거리,[최소],[최대],70)와 smin(a,b,.1), ell(x,y,z,a,b,c), seg(x,y,z,[A],[B],ra,rb)로 이음매 없는 덩어리를 만들고 add(부모,덩어리,재료). sculpt는 무거우니 KEEP["이름"]??=sculpt(...)로 한 번만 만들고 세 번까지만 쓴다.
+- 도구: ball(부모,x,y,z,반지름,재료,[늘임]), taper(부모,[[x,y,z],...],k=>굵기,재료,{flat:new T.Vector3(1,1,.4)}), lathe(부모,x,y,z,[[반지름,높이],...],재료), cap(부모,[점],[점],굵기,재료), clay("#색",{n:1,bump:.7,rough:.8}), glow("#색"), mix, ss(a,b,x), TAU. 몸과 얼굴의 질감은 이 낮은 bump에서 시작해 기준 그림과 비교한다. sculpt((x,y,z)=>거리,[최소],[최대],70)와 smin(a,b,.1), ell(x,y,z,a,b,c), seg(x,y,z,[A],[B],ra,rb)로 이음매 없는 덩어리를 만들고 add(부모,덩어리,재료). sculpt는 무거우니 KEEP["이름"]??=sculpt(...)로 한 번만 만들고 세 번까지만 쓴다.
 - 동작은 2~4개. 이야기에 쓸모 있는 것(날개 펴기, 눈 가리기, 갸웃하기 등)으로 하고 0에서 1로 부드럽게 바뀌게 한다. while, import, Math.random은 쓸 수 없다.`;
 async function doll(s, fix) {
   if (fix) s.요청 = [...(s.요청 ?? []), fix]; const ref = path.join(dirOf(s.id), "견본.jpg"); let best = null, cur = s.인형, list = fix ? [{ 항목: "동희", 할일: fix }] : s.점수 ? todo(s.점수) : [], pic = s.시안;
   for (let k = 1; k <= TRIES; k++) {
-    if (!cur || list.length) cur = await askAI(SCULPTOR, O({ 코드: Str, 동작: A(O({ 이름: Str, 뜻: Str })) }), `이름: ${s.인형이름}. 첫 그림이 견본이다.${s.요청?.length ? `\n동희가 말한 점(꼭 지킨다): ${s.요청.join(" / ")}` : ""}${cur ? `\n\n지금 코드: ${JSON.stringify(cur)}\n고칠 점:\n- ${list.map(f => `${f.항목}: ${f.할일}`).join("\n- ")}\n잘된 부분은 그대로 둔다.` : ""}`, [["견본", ref], ...(cur && pic ? [["지금 인형(앞, 비스듬히, 옆, 뒤, 그다음은 동작마다 1일 때)", path.join(dirOf(s.id), pic)]] : [])]);
+    if (!cur || list.length) cur = await askAI(SCULPTOR, O({ 코드: Str, 동작: A(O({ 이름: Str, 뜻: Str })) }), `이름: ${s.인형이름}. 첫 그림은 이 산의 형태 견본, 두 번째 그림은 표면 질감만의 기준이다.${s.요청?.length ? `\n동희가 말한 점(꼭 지킨다): ${s.요청.join(" / ")}` : ""}${cur ? `\n\n지금 코드: ${JSON.stringify(cur)}\n고칠 점:\n- ${list.map(f => `${f.항목}: ${f.할일}`).join("\n- ")}\n잘된 부분은 그대로 둔다.` : ""}`, [["이 산의 캐릭터 견본", ref], mascotStyle(), ...(cur && pic ? [["지금 인형(앞, 비스듬히, 옆, 뒤, 그다음은 동작마다 1일 때)", path.join(dirOf(s.id), pic)]] : [])]);
     const e = [codeFaults(cur.코드), cur.동작.length < 1 || cur.동작.length > 4 ? "동작은 1~4개" : "", cur.동작.some(m => !/^[가-힣A-Za-z]+$/.test(m.이름)) ? "동작 이름은 띄어쓰기 없는 글자만" : ""].filter(Boolean);
     if (e.length) { list = e.map(x => ({ 항목: "코드", 할일: x })); note(s, "에이전트", "코드를 다시 씀: " + e.join(", ")); continue; }
     const shots = [[0, {}], [-.6, {}], [-1.45, {}], [Math.PI, {}], ...cur.동작.map(m => [-.3, { [m.이름]: 1 }]), ...cur.동작.map(m => [-.3, { [m.이름]: .5 }])];
     try { const b = board(s.id, propsJs([]) + castJs([{ 이름: s.인형이름, ...cur }]) + `const CUTS={},PUPPET=${JSON.stringify({ name: s.인형이름, shots })};\n`); await draw(b, "y1", "t=" + shots.map((_, i) => i).join(",")); s.시도 = (s.시도 ?? 0) + 1; pic = `시도/인형_${s.시도}.jpg`; fs.mkdirSync(path.join(dirOf(s.id), "시도"), { recursive: true }); await py("모음", path.join(dirOf(s.id), pic), "4", ...shots.map((_, i) => path.join(b, "결과", `y1-${i}.jpg`))); }
     catch (x) { list = [{ 항목: "그리기 오류", 할일: x.message.slice(-700) }]; note(s, "에이전트", "그리기 오류를 고침: " + x.message.slice(-160)); continue; }
-    const g = await grade("산신 인형", { unit: "그림", asked: s.요청, images: [["이수의 원본(견본)", ref], ["채점할 인형", path.join(dirOf(s.id), pic)]], text: `인형 그림 순서: 1 앞, 2 비스듬히, 3 옆, 4 뒤, 그다음 동작마다 끝까지 했을 때(${cur.동작.map(m => `${m.이름}: ${m.뜻}`).join(", ")}), 그다음 같은 동작의 절반. 받침이 없는 것은 문제가 아니다.` });
+    const g = await grade("산신 인형", { unit: "그림", asked: s.요청, images: [["이 산의 원본 또는 창작 견본: 캐릭터 형태 비교", ref], mascotStyle(), ["채점할 인형", path.join(dirOf(s.id), pic)]], text: `형태는 이 산의 견본과, 표면 질감은 백양산 기준과 비교한다. 빽빽한 선이나 섬유 같은 질감은 감점한다. 인형 그림 순서: 1 앞, 2 비스듬히, 3 옆, 4 뒤, 그다음 동작마다 끝까지 했을 때(${cur.동작.map(m => `${m.이름}: ${m.뜻}`).join(", ")}), 그다음 같은 동작의 절반. 받침이 없는 것은 문제가 아니다.` });
     note(s, "채점", `${k}번째 인형 ${brief(g)}. ${todo(g).slice(0, 5).map(f => f.할일).join(" / ")}`); if (!best || g.총점 > best.g.총점) best = { g, 인형: structuredClone(cur), 시안: pic }; if (best.g.총점 >= PASS) break; cur = structuredClone(best.인형); pic = best.시안; list = todo(best.g);
   }
   if (!best) throw new Error("인형을 그리지 못했어요. 기록.md를 봐 주세요."); Object.assign(s, { 인형: best.인형, 시안: best.시안, 점수: best.g });
+}
+
+// 그림을 그리기 전에 산마다 하나의 기준 인형을 준비한다. 새 산신의 견본도 작업 폴더에 남긴다.
+async function prepareMascot(s) {
+  const name = s.산 + "산신", id = "인형-" + name, target = path.join(DOLLS, name + ".json");
+  if (fs.existsSync(target)) { const d = JSON.parse(read(target)), source = mascotSource(s.산), expected = source && path.relative(ROOT, source).replaceAll("\\", "/"); if (d.산 === s.산 && d.기준 && (!expected || d.기준 === expected)) return; throw new Error(`${target}의 산신 기준이 현재 원본과 달라 자동으로 덮어쓰지 않아요. 기존 인형과 산신 원본을 확인해 주세요.`); }
+  const d = fs.existsSync(stateFile(id)) ? load(id) : { id, 종류: "인형", 인형이름: name, 단계: "인형" };
+  const ref = path.join(dirOf(id), "견본.jpg"), original = mascotSource(s.산);
+  if (original && !fs.existsSync(original)) throw new Error(`기존 산신 원본을 찾을 수 없어요: ${original}`);
+  fs.mkdirSync(dirOf(id), { recursive: true });
+  if (!fs.existsSync(ref)) {
+    if (original && fs.existsSync(original)) {
+      await run("python", ["-c", "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGBA');b=Image.new('RGBA',i.size,'white');b.alpha_composite(i);b=b.convert('RGB');b.thumbnail((1000,1000));b.save(sys.argv[2],quality=90)", original, ref]);
+      d.기준 = path.relative(ROOT, original).replaceAll("\\", "/");
+    } else {
+      const concept = await askAI(`부산 산의 이야기에서 착안한 창작 산신 하나를 설계한다. 실제 설화의 등장인물로 단정하지 않는다.\n${visualGuide()}\n\n${SCULPTOR.replace("견본 그림의 산신을 관절 있는 3D 점토 인형으로 새로 빚는다.", "새 산신을 관절 있는 3D 점토 인형으로 빚는다.")}`, O({ 설명: Str, 코드: Str, 동작: A(O({ 이름: Str, 뜻: Str })) }), `산: ${s.산}\n이야기 자료: ${s.자료}\n산들 화풍을 참고해 독특한 실루엣과 색, 얼굴, 이야기 단서를 정한다.`, referenceImages(s.산));
+      const fault = codeFaults(concept.코드); if (fault) throw new Error("새 산신 견본 코드 오류: " + fault);
+      const b = board(id, propsJs([]) + castJs([{ 이름: name, ...concept }]) + `const CUTS={},PUPPET=${JSON.stringify({ name, shots: [[0, {}]] })};\n`);
+      await draw(b, "y1", "t=0"); fs.copyFileSync(path.join(b, "결과", "y1-0.jpg"), ref);
+      d.기준 = "새로 만든 창작 산신 견본"; d.창작설명 = concept.설명; d.인형 = { 코드: concept.코드, 동작: concept.동작 };
+    }
+    save(d);
+  }
+  if (!d.기준) throw new Error("산신 견본의 출처가 기록되지 않아 멈췄어요.");
+  if (original && d.기준 !== path.relative(ROOT, original).replaceAll("\\", "/")) throw new Error("기존 산신 작업의 견본이 현재 산신 원본과 달라 멈췄어요. 기존 작업을 확인해 주세요.");
+  if ((d.점수?.총점 ?? 0) < PASS) { await doll(d); save(d); }
+  if ((d.점수?.총점 ?? 0) < PASS) throw new Error(`산신 인형이 80점 미만이에요(${d.점수?.총점 ?? 0}점). ${id} 기록과 견본을 확인해 주세요.`);
+  write(target, JSON.stringify({ 이름: name, 산: s.산, 기준: d.기준, 창작설명: d.창작설명, ...d.인형 }, null, 1));
+  note(s, "에이전트", `${name} 준비: ${d.기준}, ${d.점수.총점}점. 모든 장에서 같은 인형을 사용함`);
 }
 
 // ---------- 단계와 확인 ----------
@@ -346,6 +390,14 @@ async function split(s, fix) {
 }
 async function stage(s, fix) {
   if (s.종류 === "인형") return doll(s, fix); if (s.단계 === S1) return story(s, fix);
+  if (s.단계 === S2) {
+    await prepareMascot(s);
+    if (!s.산신기준적용) {
+      write(path.join(dirOf(s.id), `이전그림상태-${Date.now()}.json`), JSON.stringify(s.장, null, 1));
+      for (const c of Object.values(s.장)) for (const k of ["컷", "컷계획", "새인물", "소품", "점수", "단계점수", "오류"]) delete c[k];
+      s.산신기준적용 = true; save(s);
+    }
+  }
   const f = fix ? await split(s, fix) : null, make = s.단계 === S2 ? picture : film, pages = f ? Object.keys(f).map(Number) : s.할장.filter(n => s.장[n]?.단계점수 !== s.단계 || (s.장[n].점수?.총점 ?? 0) < PASS || s.장[n].오류);
   await each(pages, async n => { const c = page(s, n); c.오류 = null; try { await make(s, c, f?.[n]); c.단계점수 = s.단계; } catch (e) { c.오류 = e.message; note(c, "오류", e.message); } save(s); }, 2);
 }
@@ -377,7 +429,7 @@ export async function startDoll(name, img) {
   const id = `인형-${name}`; if (fs.existsSync(stateFile(id))) throw new Error(`${id} 작업이 이미 있어요.`);
   const s = { id, 종류: "인형", 인형이름: name, 단계: "인형" }; save(s); await run("python", ["-c", "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGBA');b=Image.new('RGBA',i.size,'white');b.alpha_composite(i);b=b.convert('RGB');b.thumbnail((1000,1000));b.save(sys.argv[2],quality=90)", path.resolve(img), path.join(dirOf(id), "견본.jpg")]); return work(s);
 }
-const ready = id => { needMe(); const s = load(id); if (fs.existsSync(lockFile(id))) { try { process.kill(+read(lockFile(id)), 0); throw new Error("지금 만드는 중이에요."); } catch (e) { if (e.code !== "ESRCH") throw e; } } if (s.단계 === "끝") throw new Error("이미 끝난 작업이에요."); return s; };
+const ready = (id, allowFinished = false) => { needMe(); const s = load(id); if (fs.existsSync(lockFile(id))) { try { process.kill(+read(lockFile(id)), 0); throw new Error("지금 만드는 중이에요."); } catch (e) { if (e.code !== "ESRCH") throw e; } } if (s.단계 === "끝" && !allowFinished) throw new Error("이미 끝난 작업이에요."); return s; };
 export async function pass(id) {
   const s = ready(id), l = lacking(s); if (s.오류) throw new Error("오류로 멈춘 단계예요. 다시 하거나 고침을 적어 주세요: " + s.오류); if (l.length) throw new Error("80점이 안 된 것이 있어 통과시킬 수 없어요: " + l.join(", "));
   if (stale(s).length) throw new Error(`원고가 그사이 바뀌었어요(${stale(s).join(", ")}). node agent.mjs 새원고 ${id} 로 새 원고를 읽어 주세요.`);
@@ -398,10 +450,15 @@ export async function reread(id) {
 }
 // 오류나 점수 미달로 멈춘 단계를 이어서 한다
 export async function again(id) { const s = ready(id); if (!s.오류 && !lacking(s).length) throw new Error("확인을 기다리는 작업이에요. 통과나 고침을 해 주세요."); note(s, HUMAN, "다시 하기"); return work(s); }
+export async function redraw(id) {
+  const s = ready(id, true); if (s.종류 !== "이야기" || s.단계 === S1) throw new Error("글을 확인한 이야기의 그림부터 다시 만들 수 있어요.");
+  write(path.join(dirOf(s.id), `그림다시-이전상태-${Date.now()}.json`), JSON.stringify(s, null, 1));
+  s.단계 = S2; s.산신기준적용 = false; s.오류 = null; note(s, HUMAN, "확정된 글을 유지하고 그림부터 다시 만들기"); save(s); return work(s);
+}
 const show = s => { const l = s.단계 === "끝" ? [] : lacking(s); console.log(`\n${s.id}: ${s.단계 === "끝" ? "끝남" : s.오류 ? `${s.단계}에서 멈춤. ${s.오류}` : l.length ? `${s.단계}에서 80점을 넘지 못함(${l.join(", ")})` : `${s.단계} 확인을 기다려요`}\n폴더: ${dirOf(s.id)}`); };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [cmd, ...a] = process.argv.slice(2), T0 = Date.now(), DO = { 시작: () => start(...a), 인형: () => startDoll(...a), 통과: () => pass(a[0]), 고침: () => fix(a[0], a.slice(1).join(" ")), 다시: () => again(a[0]), 새원고: () => reread(a[0]) };
+  const [cmd, ...a] = process.argv.slice(2), T0 = Date.now(), DO = { 시작: () => start(...a), 인형: () => startDoll(...a), 통과: () => pass(a[0]), 고침: () => fix(a[0], a.slice(1).join(" ")), 다시: () => again(a[0]), 그림다시: () => redraw(a[0]), 새원고: () => reread(a[0]) };
   try {
     if (cmd === "설정") setup(...a); else if (DO[cmd]) { show(await DO[cmd]()); console.log(`${Math.round((Date.now() - T0) / 1000)}초 걸림`); } else if (cmd === "상태") list().forEach(show); else console.log(read(fileURLToPath(import.meta.url)).split("\n").filter(l => l.startsWith("//   ")).map(l => l.slice(5)).join("\n"));
   } catch (e) { console.error(e.message); process.exitCode = 1; }

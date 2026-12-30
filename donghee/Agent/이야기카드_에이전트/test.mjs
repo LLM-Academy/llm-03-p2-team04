@@ -1,8 +1,20 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
-import { checkMe, codeFaults, compose, cutFaults, cutsJs, dollLevel, faceLevel, lacking, lengthLevel, placeOf, propsJs, stale, storyOf, textFaults, videoLevels } from "./agent.mjs";
+import { checkMe, codeFaults, compose, cutFaults, cutsJs, dollLevel, faceLevel, lacking, lengthLevel, mascotFault, mascotRefs, mascotSource, placeOf, propsJs, stale, storyOf, textFaults, videoLevels } from "./agent.mjs";
 import { grade, readCard, todo, total } from "./채점.mjs";
 const at = f => new URL(f, import.meta.url), read = f => fs.readFileSync(at(f), "utf8");
 const cut = (o = {}) => ({ 준비: "ground();", 장면: 'who("uisang",[0,0,0],0);', 초: 2, 시간: "노을", 얼굴빛: 6, 흐림: .05, 안개: true, 달: false, 카메라: { 처음: { 자리: [0, 2.6, 11], 보는곳: [0, 2, 0], 화각: 29 }, 끝: { 자리: [0, 2.6, 10], 보는곳: [0, 2, 0], 화각: 29 }, 시작초: 0, 끝초: 2 }, ...o });
+test("산마다 원본 파일이 있고 해당 산신만 한 컷에 쓴다", () => {
+  for (const file of Object.values(mascotRefs)) assert.ok(fs.existsSync(at('../../../leesu/산신/' + file)));
+  assert.ok(fs.existsSync(mascotSource("백양산")));
+  assert.equal(mascotSource("새로운산"), null);
+  assert.match(read("그림기준.md"), /섬유·양모/);
+  assert.ok(readCard(read("채점표_261230_V0.1.md"), "산신 인형").find(x => x.항목 === "귀여운 점토").필수);
+  const bird = cut({ 장면: `puppet ( "장산산신", [0,0,0], 0);` });
+  assert.equal(mascotFault([cut(), bird], "장산"), null);
+  assert.ok(mascotFault([cut()], "장산"));
+  assert.ok(mascotFault([bird, bird], "장산"));
+  assert.ok(mascotFault([bird, cut({ 장면: `puppet('구봉산산신', [0,0,0], 0)` })], "장산"));
+});
 test("글은 80~120자, 2~4문장, 요로 끝나야 한다", () => {
   assert.deepEqual(textFaults("가".repeat(50) + "했어요. " + "나".repeat(40) + "했어요."), []);
   assert.equal(textFaults("짧았다.").length, 3);

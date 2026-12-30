@@ -1,6 +1,7 @@
 // AI에게 글과 그림을 함께 보여 주고 정해진 형식으로 답을 받는다
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import { tmpdir } from "node:os";
 import { askApi, usesApi } from "../ai.mjs";
 
@@ -13,7 +14,7 @@ export function english(schema) {
   return { schema: go(schema), back };
 }
 export async function ask(system, schema, text, images = [], timeout = 900000) {
-  const e = english(schema), content = [...images.flatMap(([name, f]) => [{ type: "text", text: name }, { type: "image", source: { type: "base64", media_type: "image/jpeg", data: fs.readFileSync(f).toString("base64") } }]), { type: "text", text }];
+  const e = english(schema), content = [...images.flatMap(([name, f]) => [{ type: "text", text: name }, { type: "image", source: { type: "base64", media_type: ({ ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" })[path.extname(f).toLowerCase()] ?? "image/jpeg", data: fs.readFileSync(f).toString("base64") } }]), { type: "text", text }];
   return e.back(await (usesApi() ? askApi(system, e.schema, content, { timeout }) : askCode(system, e.schema, content, timeout)));
 }
 function askCode(system, schema, content, timeout) {
