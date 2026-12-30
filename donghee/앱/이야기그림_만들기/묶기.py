@@ -9,9 +9,9 @@ HERE = Path(__file__).parent
 # 장: (앞부분에 이어 붙일 컷, 마지막 컷, 마지막 컷에서 앞부분에 넣을 장 수). 반복은 3초(72장)
 STORY = {"황령산": {1: (["f1", "f2"], "f3", 0), 2: (["c1", "c2"], "c3", 58), 3: (["d1", "d2"], "d3", 0), 4: (["e1", "e2"], "e3", 24)},
          "구봉산": {1: (["g1"], "g3", 0), 2: (["h1"], "h3", 0), 3: (["i1", "k1", "i2"], "i3", 0), 4: (["j1", "j2"], "j3", 0)},
-         "장산": {1: (["l4", "l5"], "l6", 36), 2: (["m1"], "m4", 108), 3: (["o4"], "o6", 108), 4: (["o5"], "o3", 72)}}
+         "장산": {1: (["l4", "l5"], "l6", 54), 2: (["m1"], "m4", 108), 3: (["o4"], "o6", 108), 4: (["o5"], "o3", 72)}}
 # 컷이 바뀌는 곳을 겹쳐 넘길 장 수(12장이 0.5초). 겹친 만큼 영상이 짧아진다
-MELT = {"구봉산": 12, "장산": 12}
+MELT = {"구봉산": 12, "장산": 12, ("장산", 1): 19}
 # 고개를 돌리듯 화면을 옆으로 휙 돌려 넘기는 곳. (이야기, 장, 몇 번째 이음)
 PAN = set()
 name = sys.argv[1] if len(sys.argv) > 1 else "황령산"
@@ -28,7 +28,7 @@ def over(a, b, k, pan):
     ease = lambda x: (lambda x: x * x * x * (x * (6 * x - 15) + 10))(min(1, max(0, x))); s = .5 / 13; xs = [3 * w * ease(k - s + 2 * s * i / 47) for i in range(48)]
     return Image.fromarray((sum(strip[:, int(x):int(x) + w] for x in xs) / 48).round().astype("uint8"))
 for n in pages:
-    front, last, k = STORY[name][n]; end = cut(last); head = []; loop = end[k:]; melt = MELT.get(name, 0)
+    front, last, k = STORY[name][n]; end = cut(last); head = []; loop = end[k:]; melt = MELT.get((name, n), MELT.get(name, 0))
     for j, fs in enumerate([cut(c) for c in front] + ([end[:k]] if k else [])):
         m = melt if head else 0
         mixed = [over(a, b, (i + 1) / (m + 1), (name, n, j) in PAN) for i, (a, b) in enumerate(zip(head[-m:], fs[:m]))] if m else []
