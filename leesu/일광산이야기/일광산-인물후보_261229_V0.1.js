@@ -15,7 +15,7 @@ for(const[k,P]of Object.entries(IL)){LOOKS[k]={hs:P.hs,lobe:0,blush:P.blush,eye:
 // 얼굴 살: 동자승의 머리 모양에서 깎은 머리 빛만 뺐다
 const ilHeads={};const ilHeadGeo=k=>ilHeads[k]??=(()=>{const F=faces[k],P=IL[k];return sculpt(F,[-.88,-1,-.8],[.88,.85,.85],122,(x,y,z)=>{const s=Math.abs(x),c=cS.clone(),b=Math.exp(-(((s-.36)/.15)**2+((y+.18)/.105)**2))*(z>.1?1:0);c.lerp(cBl,P.blush*b);c.lerp(cBl,.22*Math.exp(-((x/.075)**2+((y+.075)/.06)**2))*(z>.6?1:0));c.lerp(cBl,.22*ss(.66,.76,s)*(1-ss(.1,.25,y)));return c})})();
 // 머리카락: 머리를 조금 부풀린 껍질을 이마선 위만 남긴다. 가운데 가르마, 뒤로 빗어 넘긴 결
-const hairF=(k)=>{const F=faces[k],P=IL[k];return(x,y,z)=>{const b=Math.atan2(x,z),back=(1-Math.cos(b))/2;
+const ilHairF=(k)=>{const F=faces[k],P=IL[k];return(x,y,z)=>{const b=Math.atan2(x,z),back=(1-Math.cos(b))/2;
  const hl=mix(.5,-.44,back**1.1)+.1*Math.exp(-(((back-.5)/.18)**2))-.05*Math.exp(-((x/.12)**2))*ss(-.1,.3,z)+.03*Math.exp(-(((Math.abs(x)-.3)/.15)**2))*ss(0,.3,z);
  let d=smax(F(x,y,z)-.045,hl-y,.05);
  d=smin(d,smax(ell(x,y-.06,z+.24,.6,.62,.55),hl-y-.02,.05),.08); // 뒤통수 부피
@@ -24,7 +24,7 @@ const hairF=(k)=>{const F=faces[k],P=IL[k];return(x,y,z)=>{const b=Math.atan2(x,
  d+=.018*Math.exp(-((x/.028)**2))*ss(.3,.55,y)*ss(-.15,.25,z); // 가르마는 얕게 눌러 둔다
  const comb=z>0?mix(.006*Math.sin(Math.atan2(y+.1,x)*30),.006*Math.sin(z*34+Math.abs(x)*26),ss(.25,.45,y)):.006*Math.sin(Math.atan2(y+.1,x)*30);
  return d+comb*ss(-.2,.25,y+z*.2)*(1-.7*ss(.05,0,y-hl))}};
-const ilHair={};const ilHairGeo=k=>ilHair[k]??=sculpt(hairF(k),[-.95,-.75,-.95],[.95,1.05,.95],120);
+const ilHair={};const ilHairGeo=k=>ilHair[k]??=sculpt(ilHairF(k),[-.95,-.75,-.95],[.95,1.05,.95],120);
 // 땋은 머리: 좌우로 엇갈린 매듭을 줄줄이 붙인다
 const braidGeo=(()=>{const c={};return(pts,n=13,r0=.085)=>c[n+":"+r0]??=(()=>{const C=new T.CatmullRomCurve3(pts.map(a=>Vx(...a))),L=[];for(let i=0;i<n;i++){const t=(i+.5)/n,p=C.getPointAt(t);L.push([p.x+(i%2?.028:-.028),p.y,p.z,r0*(1-.32*t)])}
  return sculpt((x,y,z)=>{let d=9;for(const[cx,cy,cz,r]of L)d=smin(d,ell(x-cx,y-cy,z-cz,r*1.05,r*.95,r*.85),.035);return d+.004*Math.sin(y*80)},[-.25,pts.at(-1)[1]-.2,-1.0],[.25,pts[0][1]+.15,0],90)})()})();
