@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync, ren
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { askClaude as askAI } from "../ai.mjs";
-import { cadence, fresh, nextCheck } from "./주기.mjs";
+import { fresh, nextCheck } from "./주기.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "결과");
@@ -347,7 +347,7 @@ export function sawList(state, gu, who, day) {
   return n;
 }
 export function report({ state, news, results }, config, day) {
-  const o = [`# 오늘의 통제 확인`, "", `- **정리일:** ${day} · 지금은 ${cadence(day)}일마다 확인한다`, "- 에이전트가 만든 문서다. 폐쇄 표시가 없다고 열려 있거나 안전하다는 뜻은 아니다. 출발 전 구청 공지를 확인한다.", "",
+  const o = [`# 오늘의 통제 확인`, "", `- **정리일:** ${day} · 1년에 6번 확인한다(3/1, 5/16, 9/25, 10/5, 11/5, 12/20)`, "- 에이전트가 만든 문서다. 폐쇄 표시가 없다고 열려 있거나 안전하다는 뜻은 아니다. 출발 전 구청 공지를 확인한다.", "",
     "## 코스", "", "|코스|통제|앱에서|이유|", "|---|---|---|---|", ...results.map(r => `|${r.이름}|${r.상태}${r.추천 ? ` (${r.통제확인일})` : ""}|${r.상태 === "통제 중" ? "뺌" : r.추천 ? "확인일과 함께 보여 줌" : "확인 전이라고 알리고 구청 링크를 보여 줌"}|${r.이유}|`), "",
     "## 구청별 확인", "", "|구|마지막 확인|다음 확인|고시 화면|", "|---|---|---|---|", ...[...new Set(results.flatMap(r => r.구))].map(g => { const last = state.구[g]?.확인일, url = config.구.find(x => x.이름 === g)?.공지; return `|${g}|${last ?? "없음"}|${fresh(last, day) ? nextCheck(last) : "**지금**"}|${url ? `[열기](${url})` : "[확인 필요]"}|`; }), "", "## 새로 나온 고시", ""];
   if (!news.length) o.push("없음");
@@ -429,7 +429,7 @@ async function main([cmd, id, ...memo]) {
   }
   if (cmd === "할일") { // 구청에 접속하지 않고 확인할 때가 된 구를 알려 준다
     const list = due(courses, state, day);
-    console.log(list.length ? `확인할 때가 된 구 ${list.length}곳 (지금은 ${cadence(day)}일마다):` : "지금 확인할 구가 없음");
+    console.log(list.length ? `확인할 때가 된 구 ${list.length}곳 (1년에 6번 확인):` : "지금 확인할 구가 없음");
     for (const g of list) console.log(`- ${g}: ${config.구.find(x => x.이름 === g)?.공지 ?? "주소 [확인 필요]"}`);
     return finish({ state, news: [], results: evaluate() }, config, day);
   }

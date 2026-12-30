@@ -77,10 +77,14 @@ test("날씨 값이 비면 지어내지 않고 실패한다", async () => {
 });
 const serve = async (key, f) => { const s = app(key).listen(0, "127.0.0.1"); await new Promise(r => s.once("listening", r)); try { await f(`http://127.0.0.1:${s.address().port}`); } finally { s.closeAllConnections(); s.close(); } };
 test("서버: 정해 둔 파일만 주고 이상한 요청을 막는다", () => serve(null, async u => {
-  for (const p of ["/", "/coach.mjs", "/guide.mjs", "/runner.mjs", "/place.mjs", "/height.mjs", "/record.mjs", "/그림/산들.webp", "/api/data", "/api/alert"]) assert.equal((await fetch(u + p)).status, 200, p);
+  for (const p of ["/", "/coach.mjs", "/guide.mjs", "/runner.mjs", "/place.mjs", "/detour.mjs", "/watch.mjs", "/height.mjs", "/record.mjs", "/그림/산들.webp", "/api/data", "/api/alert"]) assert.equal((await fetch(u + p)).status, 200, p);
   for (const p of ["/server.mjs", "/..%2f..%2fCLAUDE.md", "/api/none", "/__proto__"]) assert.equal((await fetch(u + p)).status, 404, p);
   assert.equal((await fetch(u + "/api/recommend", { method: "POST", body: "{}" })).status, 415);
   assert.equal((await fetch(u + "/api/recommend", { method: "POST", headers: { "content-type": "application/json" }, body: "null" })).status, 400);
+}));
+test("코스 선과 둘레의 길을 준다", () => serve(null, async u => {
+  for (const c of loadCourses()) { const r = await (await fetch(u + "/api/trail?" + new URLSearchParams({ 코스: c.id }))).json(); assert.ok(r.선.length > 100 && r.이음.length > 1000, c.id); assert.match(r.출처, /OpenStreetMap/); }
+  assert.equal((await fetch(u + "/api/trail?" + new URLSearchParams({ 코스: "한라산" }))).status, 400);
 }));
 test("휴대폰용 주소는 열쇠가 있어야 열린다", () => serve("abc", async u => {
   assert.equal((await fetch(u + "/")).status, 403); assert.equal((await fetch(u + "/?key=x")).status, 403);

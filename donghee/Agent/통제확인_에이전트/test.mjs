@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { cadence, fresh, nextCheck, officesOf } from "./주기.mjs";
+import { turnOf, fresh, nextCheck, officesOf } from "./주기.mjs";
 import { readAlerts, readWarnings, keeper } from "./긴급.mjs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,14 +52,14 @@ test("여러 날 흐름: 통제 → 변경 고시 → 사람 확인 → 접속 �
   assert.equal(r.news.length, 1); assert.equal(r.news[0].표시빠짐.length, 3); assert.equal(r.news[0].새로닫힘.length, 0);
   assert.equal(r.results[0].추천, false, "풀렸다는 고시만으로 다시 열지 않는다");
   const ok = { ...course, 사람확인: { 고시: { 해운대구: "167" } } };
-  r = await go(state, "2026-12-19", site(day2), [ok]);
+  r = await go(state, "2026-12-21", site(day2), [ok]);
   assert.equal(r.results[0].추천, true);
   const broken = async () => { throw new Error("curl 실패"); };
-  r = await go(state, "2026-12-20", broken, [ok]);
-  assert.equal(r.results[0].상태, "확인됨", "접속에 실패해도 14일 안이면 앞의 확인을 쓴다"); assert.equal(r.results[0].통제확인일, "2026-12-19");
-  assert.match(report(r, config, "2026-12-20"), /확인 실패/);
-  r = await go(state, "2027-01-03", broken, [ok]);
-  assert.equal(r.results[0].상태, "확인 전"); assert.match(r.results[0].이유, /확인할 때가 지남\(마지막 확인 2026-12-19\)/);
+  r = await go(state, "2026-12-22", broken, [ok]);
+  assert.equal(r.results[0].상태, "확인됨", "접속에 실패해도 다음 확인 날 전이면 앞의 확인을 쓴다"); assert.equal(r.results[0].통제확인일, "2026-12-21");
+  assert.match(report(r, config, "2026-12-22"), /확인 실패/);
+  r = await go(state, "2027-03-01", broken, [ok]);
+  assert.equal(r.results[0].상태, "확인 전"); assert.match(r.results[0].이유, /확인할 때가 지남\(마지막 확인 2026-12-21\)/);
 });
 test("목록이 비면 통제 없음이 아니라 확인 실패로 본다", async () => {
   const r = await go({ 구: {} }, "2026-12-18", async () => Buffer.from("<html></html>"));
@@ -76,7 +76,7 @@ test("사람이 넣은 고시 파일을 읽고, 목록을 본 날에만 확인�
     const other = { ...course, 지나는구간: { 해운대구: ["대천공원~중봉"] }, 연결확인: { 사람: ["가", "나"] } }, seen = day => decide(other, state, day, { 해운대구: true });
     assert.match(seen("2026-11-02").이유, /아직 확인하지 못함/, "파일만 넣어서는 확인한 것이 아니다");
     sawList(state, "해운대구", "가", "2026-11-02");
-    assert.equal(seen("2026-11-09").상태, "확인됨", "11월 초에는 7일 동안 쓴다"); assert.equal(seen("2026-11-10").상태, "확인 전"); assert.equal(result("2027-04-01").상태, "통제 중", "오래돼도 닫힌 곳은 계속 뺀다");
+    assert.equal(seen("2026-11-04").상태, "확인됨", "다음 확인 날 전까지 쓴다"); assert.equal(seen("2026-11-05").상태, "확인 전"); assert.equal(result("2027-04-01").상태, "통제 중", "오래돼도 닫힌 곳은 계속 뺀다");
     assert.equal((await read()).news.length, 0, "같은 파일은 다시 읽지 않는다");
     put("2026-10-30_제2026-142호", "지도.hwp", "x"); await read();
     assert.equal(state.구.해운대구.고시.length, 1); assert.match(state.구.해운대구.고시[0].문제.join(), /지도\.hwp/, "파일이 늘면 다시 읽는다");
@@ -85,10 +85,10 @@ test("사람이 넣은 고시 파일을 읽고, 목록을 본 날에만 확인�
     assert.throws(() => sawList(state, "연제구", "가", "2026-12-18"), /고시가 없음/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
-test("확인 주기: 시기마다 다르고 앞날 날짜는 믿지 않는다", () => {
-  assert.deepEqual(["2026-09-15", "2026-11-10", "2026-12-29", "2026-05-15", "2026-07-01"].map(cadence), [7, 7, 14, 7, 30]);
-  assert.equal(fresh("2026-12-15", "2026-12-29"), true); assert.equal(fresh("2026-12-14", "2026-12-29"), false); assert.equal(fresh("2026-12-30", "2026-12-29"), false); assert.equal(fresh(undefined, "2026-12-29"), false);
-  assert.equal(nextCheck("2026-12-28"), "2027-01-11");
+test("확인 주기: 1년에 6번이고 앞날 날짜는 믿지 않는다", () => {
+  assert.deepEqual(["2027-01-01", "2027-03-01", "2027-09-24", "2026-12-31"].map(turnOf), ["2026-12-20", "2027-03-01", "2027-05-16", "2026-12-20"]);
+  assert.equal(fresh("2026-12-20", "2027-02-28"), true); assert.equal(fresh("2026-12-19", "2026-12-20"), false); assert.equal(fresh("2027-02-28", "2027-03-01"), false); assert.equal(fresh("2025-12-29", "2026-12-29"), false); assert.equal(fresh("2026-12-30", "2026-12-29"), false); assert.equal(fresh(undefined, "2026-12-29"), false);
+  assert.equal(nextCheck("2026-12-28"), "2027-03-01"); assert.equal(nextCheck("2027-03-01"), "2027-05-16"); assert.equal(nextCheck("2027-10-01"), "2027-10-05");
   assert.deepEqual(due([{ 구: ["가", "나"] }, { 구: ["나"] }], { 구: { 가: { 확인일: "2026-12-28" } } }, "2026-12-29"), ["나"]);
   assert.deepEqual(officesOf("황령산 2번").map(o => [o.이름, Boolean(o.링크)]), [["연제구", true], ["수영구", true], ["부산진구", false], ["남구", false]]);
 });

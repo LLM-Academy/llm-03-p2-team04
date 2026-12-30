@@ -23,16 +23,16 @@ test("DB가 안 열리거나 표가 비면 파일을 쓰고 통제는 확인 전
 test("통제: DB와 이 컴퓨터 중 더 조심스러운 쪽을 쓴다", () => {
   const s = (확인일, 추천) => ({ 확인일, 코스: [{ 이름: "가", 추천, 이유: "까닭" }] }), d = "2026-12-29";
   const closed = day => ({ 확인일: day, 코스: [{ 이름: "가", 상태: "통제 중", 추천: false, 이유: "통제 중" }] }), st = (x, y) => strict(x, y, d)("가").state;
-  assert.equal(st(s(d, true), null), "확인됨"); assert.equal(st(s("2026-12-01", true), null), "확인 전"); assert.equal(st(s(d, true), s(d, false)), "확인 전"); assert.equal(st(s(d, true), closed(d)), "통제 중");
+  assert.equal(st(s(d, true), null), "확인됨"); assert.equal(st(s("2026-09-30", true), null), "확인 전"); assert.equal(st(s(d, true), s(d, false)), "확인 전"); assert.equal(st(s(d, true), closed(d)), "통제 중");
   assert.equal(st(s(d, true), closed("2026-12-28")), "확인됨", "더 오래된 결과는 쓰지 않는다"); assert.equal(st(closed(d), s(d, true)), "통제 중"); assert.equal(st({ 확인일: null, 코스: [] }, null), "확인 전");
 });
 test("구청을 확인한 날과 상태가 DB를 거쳐도 그대로다", async () => {
   const ago = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), ids = rows("코스").map(r => [r.코스id, r.코스명]); let saved;
-  const 코스 = ids.map(([id, 이름], i) => ({ id, 이름, 상태: ["확인됨", "확인됨", "확인 전", "통제 중", "확인 전"][i], 추천: i < 2, 이유: "까닭" + i, 통제확인일: i === 1 ? ago(60) : ago(3) }));
+  const 코스 = ids.map(([id, 이름], i) => ({ id, 이름, 상태: ["확인됨", "확인됨", "확인 전", "통제 중", "확인 전"][i], 추천: i < 2, 이유: "까닭" + i, 통제확인일: i === 1 ? ago(200) : ago(3) }));
   await saveStatus({ 확인일: ago(0), 코스 }, { set, get: async (u, o) => { saved = JSON.parse(o.body); return { ok: true }; } });
   const old = saved.map(r => ({ ...r, 자동확인일: ago(9), 통제상태: "통제 중", 추천가능: false })), g = await loadData({ set, fresh: true, get: async u => table(u) === "코스상태" ? { ok: true, json: async () => [...old, ...saved] } : fake(u) });
   // 이 컴퓨터의 결과가 더 조심스러우면 그것을 쓰므로 확인됨은 확인 전이 될 수 있다
-  assert.equal(g.통제(ids[1][1]).state, "확인 전", "60일 전 확인은 쓰지 않는다"); assert.equal(g.통제(ids[2][1]).why, "까닭2"); assert.equal(g.통제(ids[3][1]).ok, false);
+  assert.equal(g.통제(ids[1][1]).state, "확인 전", "확인 날이 지난 확인은 쓰지 않는다"); assert.equal(g.통제(ids[2][1]).why, "까닭2"); assert.equal(g.통제(ids[3][1]).ok, false);
 });
 test("코스 상태는 비밀 키가 있을 때만 쓰고, 읽기에는 공개 키만 쓴다", async () => {
   const s = { 확인일: "2026-12-29", 코스: [{ id: "JS1", 추천: false, 이유: "해운대구: 통제 중" }, { id: "UB1", 추천: true, 이유: "" }] }; let sent;

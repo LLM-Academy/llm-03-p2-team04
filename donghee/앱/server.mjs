@@ -18,7 +18,7 @@ import { officesOf } from "../Agent/통제확인_에이전트/주기.mjs";
 
 const file = p => new URL(encodeURI(p), import.meta.url);
 const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
-const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/height.mjs": "고도.mjs", "/record.mjs": "기록저장.mjs" };
+const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/detour.mjs": "../Agent/동행코치/새길.mjs", "/watch.mjs": "../Agent/동행코치/워치.mjs", "/height.mjs": "고도.mjs", "/record.mjs": "기록저장.mjs" };
 for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
 
 // ---------- 날씨 (코드) ----------
@@ -48,7 +48,7 @@ class Bad extends Error {}
 const card = (r, segments) => {
   const v = r.course, base = v.base ?? v.id;
   return { id: base, name: v.name, mountain: v.mountain, km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: a.round30(v.minutes), from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
-    last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, on: today(), checked: v.checked ?? null, control: v.control ?? null, status: v.state ?? "확인 전", offices: officesOf(base), reason: r.reason, by: r.by };
+    last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, rests: ON.쉬어갈곳 ? m.restsOn(v, loadRests()) : [], on: today(), checked: v.checked ?? null, control: v.control ?? null, status: v.state ?? "확인 전", offices: officesOf(base), reason: r.reason, by: r.by };
 };
 export async function recommend(body, { ask = a.askClaude, control, alerts = alertsNow } = {}) {
   const i = a.cleanConditions(body.조건 ?? {}), q = a.nextQuestion(i);
@@ -67,7 +67,7 @@ export async function recommend(body, { ask = a.askClaude, control, alerts = ale
   };
   // 가장 최근 기록이 틀리면 알리고, 그 전 기록이 틀리면 그것만 뺀다
   const record = [body.기록 ?? []].flat().slice(0, 5).flatMap((b, n) => { try { return [readOne(b)]; } catch (e) { if (!n) throw e; return []; } });
-  const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control ?? data.통제, record, wish: String(body.부탁 ?? "").slice(0, 300), ask });
+  const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : control ?? data.통제, record, wish: String(body.부탁 ?? "").slice(0, 300), rests: ON.쉬어갈곳 ? loadRests() : [], ask });
   return { 조건: i, 시연: demo, 긴급, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
 }
 // 팀이 정하면 켜는 기능. 켜기.json의 false를 true로 바꾼다.
@@ -78,9 +78,17 @@ export function recordSettings(on = ON.기록저장, set = settings()) {
   if (on !== true || !set.url || !(set.read?.startsWith("sb_publishable_") || role(set.read ?? "") === "anon")) return null;
   return { url: set.url, key: set.read, ids: Object.fromEntries(JSON.parse(readFileSync(file("../Agent/통제확인_에이전트/코스.json"), "utf8")).map(c => [c.이름, c.id])) };
 }
+// 코스 선과 그 둘레의 길(OpenStreetMap). 실제 위치로 코스를 따라갈 때만 받는다.
+let TRAILS = null;
+export function trail(name) {
+  TRAILS ??= JSON.parse(readFileSync(file("../Agent/동행코치/길자료.json"), "utf8"));
+  if (!Object.hasOwn(TRAILS.코스, name ?? "")) throw new Bad("모르는 코스");
+  return { 출처: TRAILS.출처, ...TRAILS.코스[name] };
+}
 export const routes = {
   "GET /api/data": async () => { const d = await loadData(); return { 이야기: d.이야기, 규칙: d.규칙, 콘텐츠: d.콘텐츠, 주의: d.주의, 쉬어갈곳: ON.쉬어갈곳 ? loadRests() : [], 기록저장: recordSettings(), 코스: d.코스.map(c => ({ name: c.name, km: c.km, up: c.up })), 구간: d.구간 }; },
   "GET /api/alert": () => alertsNow(),
+  "GET /api/trail": (_, q) => trail(q.get("코스")),
   "GET /api/weather": (_, q) => weather(q.get("산")),
   "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null); return { 조건: c, 질문: a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),

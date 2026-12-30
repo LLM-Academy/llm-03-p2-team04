@@ -19,8 +19,8 @@ test("코스 고르기: 힘든 정도와 경험으로만 거른다", () => {
 test("통제 중만 빼고, 확인하지 못했거나 오래된 것은 확인 전으로 알린다", () => {
   const raw = o => JSON.stringify({ 확인일: "2026-12-28", 코스: [{ 이름: "운봉산 둘레길", 이유: "이유", ...o }] }), get = (day, r) => a.loadControl(day, r)("운봉산 둘레길");
   const good = raw({ 상태: "확인됨", 추천: true, 통제확인일: "2026-12-20" });
-  assert.deepEqual(get("2027-01-03", good), { ok: true, state: "확인됨", why: "이유", day: "2026-12-20" });
-  assert.equal(get("2027-01-04", good).state, "확인 전", "에이전트를 돌린 날이 아니라 구청을 확인한 날부터 센다");
+  assert.deepEqual(get("2026-12-31", good), { ok: true, state: "확인됨", why: "이유", day: "2026-12-20" });
+  assert.equal(get("2027-03-01", good).state, "확인 전", "확인 날이 오면 다시 확인한다");
   assert.equal(get("2026-12-28", raw({ 상태: "확인 전", 추천: false })).state, "확인 전"); assert.equal(get("2026-12-28", null).state, "확인 전");
   for (const o of [{ 상태: "통제 중", 추천: false }, { 추천: false, 이유: "해운대구: 통제 중" }, { 상태: "모르는 값", 추천: true }]) assert.equal(get("2027-04-01", raw(o)).ok, false);
   const closed = a.loadControl("2026-12-28", JSON.stringify({ 확인일: "2026-12-28", 코스: C.map(c => ({ 이름: c.id, 상태: "통제 중", 추천: false, 이유: "통제 중" })) })), r = a.recommend(me, C, closed);

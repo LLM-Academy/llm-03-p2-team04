@@ -1,0 +1,7 @@
+[out:json][timeout:120];
+(
+nwr["name"~"약수암|중봉|마하사|송신탑|보리암|함박골|재송고개|옥녀봉"](35.10,129.00,35.25,129.17);
+);
+out center tags;
+rel["boundary"="administrative"]["admin_level"="6"]["name"~"^(연제구|동구)$"](35.10,129.00,35.20,129.12);
+out geom;

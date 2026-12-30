@@ -57,6 +57,8 @@ const SAY = {
   hurt: "움직이지 말고 119에 전화해. 가까운 이정표 번호를 같이 알려 줘.",
   off: "잠깐, 코스에서 벗어난 것 같아. 우선 멈춰 줘.",
   wrong: "돌아가는 길에서 멀어지고 있어. 멈추고 방향을 다시 보자.",
+  detour: (way, m) => `지도에 이어지는 다른 길이 있어. ${way}쪽 길로 약 ${m}m 가면 코스와 다시 만나. 이정표가 다르거나 막혀 있으면 왔던 길로 돌아가 줘.`,
+  fork: way => `갈림길이야. ${way}쪽 길이 코스로 이어져. 이정표도 같이 봐 줘.`,
   backOn: "다시 코스로 들어왔어. 페이스 유지 화이팅!",
   blind: "위치가 흐려서 길을 말해 줄 수 없어. 움직이지 말고 이정표를 찾아봐. 길을 모르겠으면 119에 전화해.",
   poor: "위치가 흐려. 갈림길에서는 이정표를 보고 가자.",
@@ -69,9 +71,9 @@ const SAY = {
 };
 
 export class Coach {
-  // sunset: 출발한 때부터 해 질 때까지 남은 초. 모르면 null
-  constructor({ legs, line, age = null, sunset = null }) {
-    Object.assign(this, { legs, line, max: maxHeart(age), sunset });
+  // sunset: 출발한 때부터 해 질 때까지 남은 초. 모르면 null. trails: 새길.mjs의 Trails. 없으면 왔던 길로만 안내한다
+  constructor({ legs, line, age = null, sunset = null, trails = null }) {
+    Object.assign(this, { legs, line, max: maxHeart(age), sunset, trails, goal: null });
     Object.assign(this, { mode: "가는 중", off: false, s: 0, t: null, hot: 0, high: false, still: 0, away: 0, blur: 0, since: 0, told: new Set(), track: [], stats: {}, moving: 0, log: [] });
     this.total = legs.at(-1).to;
   }
@@ -120,8 +122,9 @@ export class Coach {
       return;
     }
     this.blur = 0;
-    const here = project(this.line, p, this.s);
+    let here = project(this.line, p, this.s);
     if (!here) return;
+    if (this.off && this.goal !== null) { const h = project(this.line, p, this.goal, 100); if (h && h.d <= RULE.on) here = h; } // 새 길은 코스의 더 앞쪽에서 만난다
     if (!this.off) {
       if (here.d <= RULE.off) {
         this.s = here.s; this.away = 0;
@@ -132,18 +135,28 @@ export class Coach {
       this.away += dt; this.track.push({ x: p.x, y: p.y });
       if (this.away < RULE.offHold) return;
       this.off = true; this.emit("이탈", SAY.off, "행동");
-      this.back = measure(this.track.toReversed()); // 지나온 자국을 거꾸로. 길 없는 숲을 가로지르는 직선은 안내하지 않는다
-      this.left = this.nearest = this.back.at(-1).s + this.gap;
-      const mark = this.back.find(q => q.s >= 20) ?? this.back.at(-1);
-      this.emit("길 안내", this.left ? `왔던 길로 ${compass(p, mark)}쪽, 약 ${tens(this.left)}m 돌아가자. 코스에 들어오면 알려 줄게.` : SAY.blind, "행동");
+      this.plan(p);
       return;
     }
-    if (here.d <= RULE.on) { this.off = false; this.away = 0; this.s = here.s; this.track = [{ x: p.x, y: p.y }]; this.gap = here.d; this.emit("복귀", SAY.backOn); return; }
+    if (here.d <= RULE.on) { this.off = false; this.goal = null; this.away = 0; this.s = here.s; this.track = [{ x: p.x, y: p.y }]; this.gap = here.d; this.emit("복귀", SAY.backOn); return; }
+    if (this.trails) this.track.push({ x: p.x, y: p.y });
     const on = project(this.back, p);
     if (!on) return;
-    this.left = this.back.at(-1).s - on.s + on.d + this.gap;
+    this.left = this.back.at(-1).s - on.s + on.d + (this.goal === null ? this.gap : this.joinGap);
     this.nearest = Math.min(this.nearest, this.left);
-    if (this.left > this.nearest + 30) { this.nearest = this.left; this.emit("반대 방향", SAY.wrong, "행동"); }
+    if (this.left > this.nearest + 30) { this.nearest = this.left; this.emit("반대 방향", SAY.wrong, "행동"); if (this.trails) this.plan(p); return; }
+    // 새 길의 갈림길 25m 앞에서 한 번씩 방향을 말한다
+    const fork = this.goal === null ? -1 : this.back.findIndex((q, i) => q.fork && i > this.forked && i < this.back.length - 1 && q.s >= on.s - 5 && q.s - on.s <= 25);
+    if (fork > 0) { this.forked = fork; this.emit("갈림길", SAY.fork(compass(this.back[fork], this.back.find(q => q.s >= this.back[fork].s + 15) ?? this.back.at(-1))), "행동"); }
+  }
+  // 돌아갈 길을 정한다. 지도에 더 짧게 이어지는 길이 있으면 그 길, 없으면 지나온 자국을 거꾸로. 길 없는 숲을 가로지르는 직선은 안내하지 않는다
+  plan(p) {
+    const back = measure(this.track.toReversed()), left = back.at(-1).s + this.gap;
+    const way = left ? this.trails?.find({ p, line: this.line, s: this.s, total: this.total, left }) : null;
+    this.back = way ? measure(way.points) : back; this.goal = way?.to ?? null; this.joinGap = way?.gap ?? 0; this.forked = 0;
+    this.left = this.nearest = way ? this.back.at(-1).s + way.gap : left;
+    const dir = compass(p, this.back.find(q => q.s >= 20) ?? this.back.at(-1));
+    this.emit(way ? "새 길 안내" : "길 안내", way ? SAY.detour(dir, tens(this.left)) : this.left ? `왔던 길로 ${dir}쪽, 약 ${tens(this.left)}m 돌아가자. 코스에 들어오면 알려 줄게.` : SAY.blind, "행동");
   }
   // 구간별 시간과 심박. 쉬거나 헤맨 시간은 뺀다.
   note(p, heat, dt) {

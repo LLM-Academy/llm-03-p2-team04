@@ -80,3 +80,12 @@ test("여러 기록: AI에는 줄인 말만 보낸다", async () => {
   const x = await m.personal({ ...five, experience: "some" }, { courses: C, segments: S, control: open, record, ask: async (s, y, input) => { sent = JSON.parse(input.slice(5)); throw new Error("멈춤"); } });
   assert.match(sent.최근흐름, /조심/); assert.equal(x.kind, "기록에 맞춘 코스"); assert.doesNotMatch(JSON.stringify(sent), /기록id|날짜|"분"/);
 });
+test("쉬어 갈 곳: 지나는 곳만 붙이고, 비슷하면 있는 쪽을 먼저 보며, 힘든 정도의 한도는 그대로다", async () => {
+  const { loadRests } = await import("../../데이터베이스/db.mjs"), R = loadRests(), v = m.variants(C.find(c => c.id === "일광산 2번"), S["일광산 2번"]);
+  const one = m.restsOn(v[1], R); assert.ok(one.length && one.every(r => r.km <= v[1].turn && r.코스 === "일광산 2번")); assert.ok(one.some(r => r.이름 === "만화정" && r.앉을곳)); assert.equal(one.find(r => r.km === 0.01).앉을곳, false, "출발점 벤치는 쉬어 갈 곳으로 세지 않는다");
+  assert.ok(m.restsOn(v[0], R).length > one.length);
+  const a1 = m.candidates(five, C, S, open).picks, b1 = m.candidates(five, C, S, open, null, R).picks, seat = l => l.findIndex(x => m.restsOn(x, R).some(r => r.앉을곳));
+  assert.ok(seat(b1) <= seat(a1) && seat(b1) >= 0); assert.ok(b1.every(x => x.effort <= five.run_km * 2.3 && x.grade === "초급"));
+  assert.deepEqual(b1.map(x => x.key).sort(), a1.map(x => x.key).sort(), "쉬어 갈 곳 때문에 후보에서 빠지는 코스는 없다");
+  assert.deepEqual(m.payload(five, b1, null, "").후보.map(x => Array.isArray(x.쉬어갈곳)), b1.map(() => true));
+});
