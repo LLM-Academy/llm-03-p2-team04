@@ -11,10 +11,10 @@ import { app, page, makeApi } from "./server.mjs";
 import { makeControl } from "./에이전트/통제.mjs";
 const at = p => new URL(encodeURI(p), import.meta.url), files = readdirSync(at("화면")), pics = JSON.parse(readFileSync(at("그림/목록.json"), "utf8"));
 
-test("화면의 그림과 링크가 모두 있다 (허락 전 사진은 빼고)", () => {
+test("화면의 그림과 링크가 모두 있다 (허락 전 사진과 로고 효과음은 빼고)", () => {
   for (const f of files) {
     const t = readFileSync(at("화면/" + f), "utf8");
-    for (const [, k] of t.matchAll(/\/_blob\/(\w+)/g)) assert.ok(pics[k] && (pics[k].includes("허락전") || existsSync(at(pics[k]))), `${f} ${k}`);
+    for (const [, k] of t.matchAll(/\/_blob\/(\w+)/g)) assert.ok(pics[k] && (/허락전|logo\.mp3/.test(pics[k]) || existsSync(at(pics[k]))), `${f} ${k}`);
     for (const [, l] of t.matchAll(/href="(Ayeon\w+\.dc\.html)"/g)) assert.ok(files.includes(l), `${f} → ${l}`);
     const js = t.split("data-dc-script")[1].split(">\n").slice(1).join(">\n").split("</script>")[0], C = new Function("DCLogic", js + "\nreturn Component")(class { setState(x) { Object.assign(this.state, x); } }), v = new C().renderVals();
     for (const [, k] of page(f.replace(".dc.html", "")).matchAll(/\{\{ (\w+) \}\}/g)) if (!["true", "false"].includes(k)) assert.notEqual(v[k], undefined, `${f} 값 없음 ${k}`);
