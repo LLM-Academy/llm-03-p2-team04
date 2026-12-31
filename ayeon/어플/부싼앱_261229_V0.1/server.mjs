@@ -3,6 +3,8 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { networkInterfaces } from "node:os";
+import { randomBytes } from "node:crypto";
 
 const at = p => new URL(encodeURI(p), import.meta.url);
 const { routes, recommend } = await import(at("../../../donghee/앱/server.mjs"));
@@ -11,7 +13,7 @@ const { makeControl } = await import(at("에이전트/통제.mjs"));
 class Bad extends Error {}
 // 브라우저에서 돌아가는 코드. 동행 코치는 동희 폴더의 파일을 그대로 내보낸다.
 const COACH = "../../../donghee/Agent/동행코치/";
-const FILES = { "/support.js": "support.js", "/ride.mjs": "에이전트/달리기.mjs", "/coach/coach.mjs": COACH + "coach.mjs", "/coach/guide.mjs": COACH + "구간안내코치_261229_V0.2.mjs", "/coach/place.mjs": COACH + "위치.mjs" };
+export const FILES = { "/support.js": "support.js", "/ride.mjs": "에이전트/달리기.mjs", "/coach/coach.mjs": COACH + "coach.mjs", "/coach/guide.mjs": COACH + "구간안내코치_261229_V0.2.mjs", "/coach/place.mjs": COACH + "위치.mjs" };
 const LINES = JSON.parse(readFileSync(at("코스선.json"), "utf8")), TABLE = { "0-0": "너덜겅 탐방로", "1-1": "황령산 2번", "2-0": "운봉산 둘레길", "3-1": "일광산 2번", "4-1": "엄광산 3번" };
 // 달릴 코스의 길 좌표와 구간표. 구간표는 다섯 코스에만 있다.
 export async function rideData(k) {
@@ -44,12 +46,19 @@ const HEAD = '<meta name="viewport" content="width=390, viewport-fit=cover">';
 export const page = name => readFileSync(at(`화면/${name}.dc.html`), "utf8").replace("<head>", "<head>" + HEAD).replace("<x-dc>", '<template id="dc">').replace("</x-dc>", "</template>");
 
 let busy = 0;
-export const app = (api = makeApi()) => createServer(async (req, res) => {
+// 팀원에게 열 때(--팀): 열쇠가 든 링크로 들어온 사람만 받는다. 관리자 화면은 서버를 켠 컴퓨터에서만 열린다.
+const LOCAL = /^(::1|(::ffff:)?127\.0\.0\.1)$/, mine = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
+export const app = (api = makeApi(), team = null, local = req => LOCAL.test(req.socket.remoteAddress ?? "")) => createServer(async (req, res) => {
   const send = (code, body, type = "application/json; charset=utf-8", more = {}) => { res.writeHead(code, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", ...more }); res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
   let counted = false;
   try {
-    if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? "")) return send(403, "막힌 주소", "text/plain; charset=utf-8");
-    const url = new URL(req.url, "http://x"), path = decodeURIComponent(url.pathname), key = `${req.method} ${path}`;
+    const url = new URL(req.url, "http://x"), path = decodeURIComponent(url.pathname), key = `${req.method} ${path}`, host = req.headers.host ?? "", home = local(req) && mine.test(host);
+    if (!home) {
+      if (!team || !team.hosts.includes(host.replace(/:\d+$/, ""))) return send(403, "막힌 주소", "text/plain; charset=utf-8");
+      if (path === "/" && url.searchParams.get("k") === team.key) return send(302, "", "text/plain", { location: "/AyeonIntro.dc.html", "set-cookie": `bussan=${team.key}; HttpOnly; SameSite=Strict; Path=/` });
+      if (!(req.headers.cookie ?? "").split(/; */).includes("bussan=" + team.key)) return send(403, "아연에게 받은 링크로 들어와 주세요.", "text/plain; charset=utf-8");
+      if (path === "/admin" || path === "/api/admin" || path === "/api/check") return send(403, "관리자 화면은 서버를 켠 컴퓨터에서만 열려요.", "text/plain; charset=utf-8");
+    }
     if (Object.hasOwn(api, key)) {
       let body = {};
       if (req.method === "POST") {
@@ -86,5 +95,10 @@ export const app = (api = makeApi()) => createServer(async (req, res) => {
 });
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const port = +(process.env.PORT ?? 4174);
-  app().listen(port, "127.0.0.1", () => console.log(`부싼 앱: http://localhost:${port}/  · 관리자: http://localhost:${port}/admin  (끄기: Ctrl+C)`));
+  const hosts = Object.values(networkInterfaces()).flat().filter(n => n.family === "IPv4" && !n.internal && !n.address.startsWith("169.")).map(n => n.address);
+  const team = process.argv.includes("--팀") ? { key: randomBytes(9).toString("base64url"), hosts } : null;
+  app(undefined, team).listen(port, team ? "0.0.0.0" : "127.0.0.1", () => {
+    console.log(`부싼 앱: http://localhost:${port}/  · 관리자: http://localhost:${port}/admin  (끄기: Ctrl+C)`);
+    if (team) for (const h of hosts) console.log(`팀원 링크 (같은 와이파이, 서버를 끄면 사라짐): http://${h}:${port}/?k=${team.key}`);
+  });
 }

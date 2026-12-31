@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아연 기록 펼친 모습</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&amp;family=Jua&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+@keyframes stamp{0%{opacity:0;transform:scale(2.4) rotate(-14deg)}60%{opacity:1}75%{transform:scale(.92)}100%{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:2002px;overflow:hidden;box-sizing:border-box;isolation:isolate;background:linear-gradient(90deg,#cbe7ee8c,#ffffff00 26%,#ffffff00 74%,#cbe7ee8c),linear-gradient(#e6f4f7,#f7fbfc 48%,#ffffff);color:#173844;font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:16px;letter-spacing:-.45px;line-height:normal">
+<p style="position:absolute;left:28px;top:12px;width:60px;height:22px;box-sizing:border-box;margin:0;font-size:15px;line-height:22px;white-space:nowrap;font-weight:700;color:#173844">9:41</p>
+<svg width="52" height="14" viewBox="0 0 52 14" aria-hidden="true" style="position:absolute;left:314px;top:16px;display:block"><g fill="#173844"><rect x="0" y="8" width="3" height="5" rx="1"></rect><rect x="5" y="5" width="3" height="8" rx="1"></rect><rect x="10" y="2" width="3" height="11" rx="1"></rect><rect x="22" y="2" width="25" height="11" rx="3.5"></rect><rect x="48.500" y="5.500" width="2" height="4" rx="1"></rect></g></svg>
+<h1 style="position:absolute;left:20px;top:46px;width:240px;height:44px;box-sizing:border-box;margin:0;font-size:30px;line-height:44px;white-space:nowrap;font-weight:700;">기록</h1>
+<div style="position:absolute;left:0px;top:96px;width:390px;height:1812px;box-sizing:border-box;overflow:hidden"><div style="display:flex;align-items:center;margin:0 20px;height:46px"><h2 style="flex:1;margin:0;font-size:22px;line-height:34px;font-weight:700;">최근 활동</h2><span style="font-size:16px;color:#066c69;font-weight:700;"></span></div><div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:84px;"><p style="position:absolute;left:18px;top:14px;width:96px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875;text-align:left">다녀온 횟수</p>
+<p style="position:absolute;left:18px;top:36px;width:96px;height:34px;box-sizing:border-box;margin:0;font-size:22px;line-height:34px;white-space:nowrap;font-weight:700;text-align:left;letter-spacing:-.8px">{{ sn }}번</p>
+<p style="position:absolute;left:126px;top:14px;width:100px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875;text-align:left">거리</p>
+<p style="position:absolute;left:126px;top:36px;width:100px;height:34px;box-sizing:border-box;margin:0;font-size:22px;line-height:34px;white-space:nowrap;font-weight:700;text-align:left;letter-spacing:-.8px">{{ sk }}<span style="font-size:14px;margin-left:2px">km</span></p>
+<p style="position:absolute;left:232px;top:14px;width:120px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875;text-align:left">오른 높이</p>
+<p style="position:absolute;left:232px;top:36px;width:120px;height:34px;box-sizing:border-box;margin:0;font-size:22px;line-height:34px;white-space:nowrap;font-weight:700;text-align:left;letter-spacing:-.8px">{{ su }}<span style="font-size:14px">m</span></p>
+</div><div style="height:10px"></div><div style="display:flex;align-items:center;margin:0 20px;height:46px"><h2 style="flex:1;margin:0;font-size:22px;line-height:34px;font-weight:700;">최근 기록</h2><span style="font-size:16px;color:#066c69;font-weight:700;">{{ sn }}번</span></div><sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:120px;"><img src="/_blob/1ba3924322c146e9feaa5dca2270db03" alt="산들" style="position:absolute;left:18px;top:18px;width:76px;height:84px;object-fit:contain;">
+<p style="position:absolute;left:106px;top:26px;width:236px;height:70px;box-sizing:border-box;margin:0;font-size:17px;line-height:28px;word-break:keep-all;font-weight:700;">아직 비어 있어.<br>같이 달리러 갈까?</p>
+</div></sc-if>
+<sc-if value="{{ r0 }}" hint-placeholder-val="{{ true }}">
+<div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:{{ r0h }};"><div style="position:absolute;left:18px;top:18px;width:76px;height:76px;overflow:hidden;border-radius:18px;background:#dff1ea"><img src="{{ r0p }}" alt="" style="position:absolute;left:-24px;top:{{ r0q }};width:124px;max-width:none"><sc-if value="{{ r0m }}" hint-placeholder-val="{{ true }}">
+<img src="{{ r0g }}" alt="" style="position:absolute;left:14px;top:14px;width:48px;height:48px;object-fit:contain"></sc-if>
+</div><h3 style="position:absolute;left:110px;top:18px;width:234px;height:26px;box-sizing:border-box;margin:0;font-size:18px;line-height:26px;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ r0n }}</h3>
+<p style="position:absolute;left:110px;top:46px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:15px;line-height:22px;white-space:nowrap;">{{ r0d }}</p>
+<p style="position:absolute;left:110px;top:69px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875">{{ r0w }}</p>
+<p style="position:absolute;left:18px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r0k }}</p>
+<p style="position:absolute;left:18px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">km</p>
+<p style="position:absolute;left:126px;top:106px;width:116px;height:30px;box-sizing:border-box;margin:0;font-size:22px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r0u }}</p>
+<p style="position:absolute;left:126px;top:136px;width:116px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">오른 높이</p>
+<p style="position:absolute;left:246px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r0t }}</p>
+<p style="position:absolute;left:246px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">시간</p>
+<sc-if value="{{ r0b }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:18px;top:168px;width:322px;height:1px;box-sizing:border-box;background:#d9e9ec"></div>
+<sc-if value="{{ r0s0 }}" hint-placeholder-val="{{ true }}">
+<img src="{{ r0z0 }}" alt="" style="position:absolute;left:20px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r0s1 }}" hint-placeholder-val="{{ true }}">
+<img src="{{ r0z1 }}" alt="" style="position:absolute;left:86px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r0s2 }}" hint-placeholder-val="{{ true }}">
+<img src="{{ r0z2 }}" alt="" style="position:absolute;left:152px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r0s3 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r0z3 }}" alt="" style="position:absolute;left:218px;top:180px;width:56px;height:56px"></sc-if>
+</sc-if>
+</div></sc-if>
+<sc-if value="{{ r1 }}" hint-placeholder-val="{{ true }}">
+<div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:{{ r1h }};"><div style="position:absolute;left:18px;top:18px;width:76px;height:76px;overflow:hidden;border-radius:18px;background:#dff1ea"><img src="{{ r1p }}" alt="" style="position:absolute;left:-24px;top:{{ r1q }};width:124px;max-width:none"><sc-if value="{{ r1m }}" hint-placeholder-val="{{ true }}">
+<img src="{{ r1g }}" alt="" style="position:absolute;left:14px;top:14px;width:48px;height:48px;object-fit:contain"></sc-if>
+</div><h3 style="position:absolute;left:110px;top:18px;width:234px;height:26px;box-sizing:border-box;margin:0;font-size:18px;line-height:26px;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ r1n }}</h3>
+<p style="position:absolute;left:110px;top:46px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:15px;line-height:22px;white-space:nowrap;">{{ r1d }}</p>
+<p style="position:absolute;left:110px;top:69px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875">{{ r1w }}</p>
+<p style="position:absolute;left:18px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r1k }}</p>
+<p style="position:absolute;left:18px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">km</p>
+<p style="position:absolute;left:126px;top:106px;width:116px;height:30px;box-sizing:border-box;margin:0;font-size:22px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r1u }}</p>
+<p style="position:absolute;left:126px;top:136px;width:116px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">오른 높이</p>
+<p style="position:absolute;left:246px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r1t }}</p>
+<p style="position:absolute;left:246px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">시간</p>
+<sc-if value="{{ r1b }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:18px;top:168px;width:322px;height:1px;box-sizing:border-box;background:#d9e9ec"></div>
+<sc-if value="{{ r1s0 }}" hint-placeholder-val="{{ true }}">
+<img src="{{ r1z0 }}" alt="" style="position:absolute;left:20px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r1s1 }}" hint-placeholder-val="{{ true }}">
+<img src="{{ r1z1 }}" alt="" style="position:absolute;left:86px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r1s2 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r1z2 }}" alt="" style="position:absolute;left:152px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r1s3 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r1z3 }}" alt="" style="position:absolute;left:218px;top:180px;width:56px;height:56px"></sc-if>
+</sc-if>
+</div></sc-if>
+<sc-if value="{{ r2 }}" hint-placeholder-val="{{ true }}">
+<div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:{{ r2h }};"><div style="position:absolute;left:18px;top:18px;width:76px;height:76px;overflow:hidden;border-radius:18px;background:#dff1ea"><img src="{{ r2p }}" alt="" style="position:absolute;left:-24px;top:{{ r2q }};width:124px;max-width:none"><sc-if value="{{ r2m }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r2g }}" alt="" style="position:absolute;left:14px;top:14px;width:48px;height:48px;object-fit:contain"></sc-if>
+</div><h3 style="position:absolute;left:110px;top:18px;width:234px;height:26px;box-sizing:border-box;margin:0;font-size:18px;line-height:26px;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ r2n }}</h3>
+<p style="position:absolute;left:110px;top:46px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:15px;line-height:22px;white-space:nowrap;">{{ r2d }}</p>
+<p style="position:absolute;left:110px;top:69px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875">{{ r2w }}</p>
+<p style="position:absolute;left:18px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r2k }}</p>
+<p style="position:absolute;left:18px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">km</p>
+<p style="position:absolute;left:126px;top:106px;width:116px;height:30px;box-sizing:border-box;margin:0;font-size:22px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r2u }}</p>
+<p style="position:absolute;left:126px;top:136px;width:116px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">오른 높이</p>
+<p style="position:absolute;left:246px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r2t }}</p>
+<p style="position:absolute;left:246px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">시간</p>
+<sc-if value="{{ r2b }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:18px;top:168px;width:322px;height:1px;box-sizing:border-box;background:#d9e9ec"></div>
+<sc-if value="{{ r2s0 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r2z0 }}" alt="" style="position:absolute;left:20px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r2s1 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r2z1 }}" alt="" style="position:absolute;left:86px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r2s2 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r2z2 }}" alt="" style="position:absolute;left:152px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r2s3 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r2z3 }}" alt="" style="position:absolute;left:218px;top:180px;width:56px;height:56px"></sc-if>
+</sc-if>
+</div></sc-if>
+<sc-if value="{{ r3 }}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:{{ r3h }};"><div style="position:absolute;left:18px;top:18px;width:76px;height:76px;overflow:hidden;border-radius:18px;background:#dff1ea"><img src="{{ r3p }}" alt="" style="position:absolute;left:-24px;top:{{ r3q }};width:124px;max-width:none"><sc-if value="{{ r3m }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r3g }}" alt="" style="position:absolute;left:14px;top:14px;width:48px;height:48px;object-fit:contain"></sc-if>
+</div><h3 style="position:absolute;left:110px;top:18px;width:234px;height:26px;box-sizing:border-box;margin:0;font-size:18px;line-height:26px;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ r3n }}</h3>
+<p style="position:absolute;left:110px;top:46px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:15px;line-height:22px;white-space:nowrap;">{{ r3d }}</p>
+<p style="position:absolute;left:110px;top:69px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875">{{ r3w }}</p>
+<p style="position:absolute;left:18px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r3k }}</p>
+<p style="position:absolute;left:18px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">km</p>
+<p style="position:absolute;left:126px;top:106px;width:116px;height:30px;box-sizing:border-box;margin:0;font-size:22px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r3u }}</p>
+<p style="position:absolute;left:126px;top:136px;width:116px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">오른 높이</p>
+<p style="position:absolute;left:246px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r3t }}</p>
+<p style="position:absolute;left:246px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">시간</p>
+<sc-if value="{{ r3b }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:18px;top:168px;width:322px;height:1px;box-sizing:border-box;background:#d9e9ec"></div>
+<sc-if value="{{ r3s0 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r3z0 }}" alt="" style="position:absolute;left:20px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r3s1 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r3z1 }}" alt="" style="position:absolute;left:86px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r3s2 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r3z2 }}" alt="" style="position:absolute;left:152px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r3s3 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r3z3 }}" alt="" style="position:absolute;left:218px;top:180px;width:56px;height:56px"></sc-if>
+</sc-if>
+</div></sc-if>
+<sc-if value="{{ r4 }}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:{{ r4h }};"><div style="position:absolute;left:18px;top:18px;width:76px;height:76px;overflow:hidden;border-radius:18px;background:#dff1ea"><img src="{{ r4p }}" alt="" style="position:absolute;left:-24px;top:{{ r4q }};width:124px;max-width:none"><sc-if value="{{ r4m }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r4g }}" alt="" style="position:absolute;left:14px;top:14px;width:48px;height:48px;object-fit:contain"></sc-if>
+</div><h3 style="position:absolute;left:110px;top:18px;width:234px;height:26px;box-sizing:border-box;margin:0;font-size:18px;line-height:26px;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ r4n }}</h3>
+<p style="position:absolute;left:110px;top:46px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:15px;line-height:22px;white-space:nowrap;">{{ r4d }}</p>
+<p style="position:absolute;left:110px;top:69px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875">{{ r4w }}</p>
+<p style="position:absolute;left:18px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r4k }}</p>
+<p style="position:absolute;left:18px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">km</p>
+<p style="position:absolute;left:126px;top:106px;width:116px;height:30px;box-sizing:border-box;margin:0;font-size:22px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r4u }}</p>
+<p style="position:absolute;left:126px;top:136px;width:116px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">오른 높이</p>
+<p style="position:absolute;left:246px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r4t }}</p>
+<p style="position:absolute;left:246px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">시간</p>
+<sc-if value="{{ r4b }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:18px;top:168px;width:322px;height:1px;box-sizing:border-box;background:#d9e9ec"></div>
+<sc-if value="{{ r4s0 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r4z0 }}" alt="" style="position:absolute;left:20px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r4s1 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r4z1 }}" alt="" style="position:absolute;left:86px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r4s2 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r4z2 }}" alt="" style="position:absolute;left:152px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r4s3 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r4z3 }}" alt="" style="position:absolute;left:218px;top:180px;width:56px;height:56px"></sc-if>
+</sc-if>
+</div></sc-if>
+<sc-if value="{{ r5 }}" hint-placeholder-val="{{ false }}">
+<div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:{{ r5h }};"><div style="position:absolute;left:18px;top:18px;width:76px;height:76px;overflow:hidden;border-radius:18px;background:#dff1ea"><img src="{{ r5p }}" alt="" style="position:absolute;left:-24px;top:{{ r5q }};width:124px;max-width:none"><sc-if value="{{ r5m }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r5g }}" alt="" style="position:absolute;left:14px;top:14px;width:48px;height:48px;object-fit:contain"></sc-if>
+</div><h3 style="position:absolute;left:110px;top:18px;width:234px;height:26px;box-sizing:border-box;margin:0;font-size:18px;line-height:26px;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ r5n }}</h3>
+<p style="position:absolute;left:110px;top:46px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:15px;line-height:22px;white-space:nowrap;">{{ r5d }}</p>
+<p style="position:absolute;left:110px;top:69px;width:234px;height:22px;box-sizing:border-box;margin:0;font-size:14px;line-height:22px;white-space:nowrap;color:#536875">{{ r5w }}</p>
+<p style="position:absolute;left:18px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r5k }}</p>
+<p style="position:absolute;left:18px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">km</p>
+<p style="position:absolute;left:126px;top:106px;width:116px;height:30px;box-sizing:border-box;margin:0;font-size:22px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r5u }}</p>
+<p style="position:absolute;left:126px;top:136px;width:116px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">오른 높이</p>
+<p style="position:absolute;left:246px;top:106px;width:104px;height:30px;box-sizing:border-box;margin:0;font-size:24px;line-height:30px;white-space:nowrap;font-weight:700;letter-spacing:-.8px">{{ r5t }}</p>
+<p style="position:absolute;left:246px;top:136px;width:104px;height:20px;box-sizing:border-box;margin:0;font-size:14px;line-height:20px;white-space:nowrap;color:#536875">시간</p>
+<sc-if value="{{ r5b }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:18px;top:168px;width:322px;height:1px;box-sizing:border-box;background:#d9e9ec"></div>
+<sc-if value="{{ r5s0 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r5z0 }}" alt="" style="position:absolute;left:20px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r5s1 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r5z1 }}" alt="" style="position:absolute;left:86px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r5s2 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r5z2 }}" alt="" style="position:absolute;left:152px;top:180px;width:56px;height:56px"></sc-if>
+<sc-if value="{{ r5s3 }}" hint-placeholder-val="{{ false }}">
+<img src="{{ r5z3 }}" alt="" style="position:absolute;left:218px;top:180px;width:56px;height:56px"></sc-if>
+</sc-if>
+</div></sc-if>
+<div style="height:10px"></div><div style="display:flex;align-items:center;margin:0 20px;height:46px"><h2 style="flex:1;margin:0;font-size:22px;line-height:34px;font-weight:700;">나의 컬렉션</h2><span style="font-size:16px;color:#066c69;font-weight:700;">{{ bc }} / 14</span></div><div style="position:relative;margin:0 16px 14px;background:#ffffff;border-radius:26px;box-shadow:0 6px 20px #1b4a5a14;height:806px;"><div style="position:absolute;left:4px;top:16px;width:114px;height:150px;text-align:center"><img src="/_blob/fe571d528d79212d57e2ddf09904e4c8" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf0 }}"><sc-if value="{{ cl0 }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc0 }};font-weight:700;">장산범 헌터</h3><sc-if value="{{ co0 }}" hint-placeholder-val="{{ true }}">
+<span style="position:absolute;left:0;top:121px;width:114px;font-size:12px;line-height:17px;color:#536875">장산범은 요즘 괴담이야</span></sc-if>
+</div><div style="position:absolute;left:122px;top:16px;width:114px;height:150px;text-align:center"><img src="/_blob/6619514f97cd2ae25fb22ceb1baf3f2b" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf1 }}"><sc-if value="{{ cl1 }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc1 }};font-weight:700;">불씨 배달부</h3></div><div style="position:absolute;left:240px;top:16px;width:114px;height:150px;text-align:center"><img src="/_blob/4bb9ce93aa20b56049fdcec3e7d1c596" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf6 }}"><sc-if value="{{ cl6 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc6 }};font-weight:700;">구름 모자 단골</h3></div><div style="position:absolute;left:4px;top:174px;width:114px;height:150px;text-align:center"><img src="/_blob/8f2797f5e8a61948d37bbb1a54b630f8" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf7 }}"><sc-if value="{{ cl7 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc7 }};font-weight:700;">벼락 사랑꾼</h3></div><div style="position:absolute;left:122px;top:174px;width:114px;height:150px;text-align:center"><img src="/_blob/8856ac267b124adca008cd7ee3cc066a" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf8 }}"><sc-if value="{{ cl8 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc8 }};font-weight:700;">거북이 등 탑승객</h3></div><div style="position:absolute;left:240px;top:174px;width:114px;height:150px;text-align:center"><img src="/_blob/e4c2fdd019a7faabe4270edb6770f476" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf9 }}"><sc-if value="{{ cl9 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc9 }};font-weight:700;">산신 단톡방 초대</h3></div><div style="position:absolute;left:4px;top:332px;width:114px;height:150px;text-align:center"><img src="/_blob/d65feadd824b823e0d539f9b7aa55ac4" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf2 }}"><sc-if value="{{ cl2 }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc2 }};font-weight:700;">첫만남 기념일</h3></div><div style="position:absolute;left:122px;top:332px;width:114px;height:150px;text-align:center"><img src="/_blob/4b4317a9ae421fe4d5df34f1ae3e0d46" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf4 }}"><sc-if value="{{ cl4 }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc4 }};font-weight:700;">하산도 실력</h3></div><div style="position:absolute;left:240px;top:332px;width:114px;height:150px;text-align:center"><img src="/_blob/81a5fa4e49634823ba99c38c691c5ca7" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf5 }}"><sc-if value="{{ cl5 }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc5 }};font-weight:700;">오르막은 걷는 파</h3></div><div style="position:absolute;left:4px;top:490px;width:114px;height:150px;text-align:center"><img src="/_blob/ec33060f9516a7fd372b97fa139fdc69" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf3 }}"><sc-if value="{{ cl3 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc3 }};font-weight:700;">한달연속 산악꾼</h3></div><div style="position:absolute;left:122px;top:490px;width:114px;height:150px;text-align:center"><img src="/_blob/5cf16f9e44dd3e5add415bea61567430" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf10 }}"><sc-if value="{{ cl10 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc10 }};font-weight:700;">비 온다, 집 가자</h3></div><div style="position:absolute;left:240px;top:490px;width:114px;height:150px;text-align:center"><img src="/_blob/3fb511b01f304864fb8c812dbb9be302" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf11 }}"><sc-if value="{{ cl11 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc11 }};font-weight:700;">간식이 본체</h3></div><div style="position:absolute;left:4px;top:648px;width:114px;height:150px;text-align:center"><img src="/_blob/26829946518121e980c43b9a662f3e24" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf12 }}"><sc-if value="{{ cl12 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc12 }};font-weight:700;">전설 덕후</h3></div><div style="position:absolute;left:122px;top:648px;width:114px;height:150px;text-align:center"><img src="/_blob/e725731206796571fe3386b30502990e" alt="" style="position:absolute;left:10px;top:0;width:94px;height:94px;{{ cf13 }}"><sc-if value="{{ cl13 }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:76px;top:68px;width:26px;height:26px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0a2430;color:#ffffff;border-radius:26px;box-shadow:0 0 0 3px #ffffff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11H18V20H6ZM8.500 11V8A3.500 3.500 0 0 1 15.500 8V11"></path></svg></div>
+</sc-if>
+<h3 style="position:absolute;left:-2px;top:100px;width:118px;margin:0;font-size:14px;line-height:20px;letter-spacing:-.6px;color:{{ cc13 }};font-weight:700;">신발아 고생했다</h3></div></div><div style="height:22px"></div></div>
+<nav aria-label="아래 메뉴" style="position:absolute;left:0px;top:1908px;width:390px;height:94px;box-sizing:border-box;border-top:1px solid #17474c0f;background:#ffffff"><a href="AyeonHome.dc.html" style="position:absolute;left:18px;top:8px;width:78px;height:58px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-direction:column;border-radius:18px;font-size:14px;font-weight:700;background:transparent;color:#536875"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"></path></svg><span style="margin-top:3px">홈</span></a>
+<a href="AyeonPlan.dc.html" style="position:absolute;left:110px;top:8px;width:78px;height:58px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-direction:column;border-radius:18px;font-size:14px;font-weight:700;background:transparent;color:#536875"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M2 19L9 6L13 13L16 8L22 19Z M7 10L10 12L11 10"></path></svg><span style="margin-top:3px">추천코스</span></a>
+<a href="AyeonRecord.dc.html" aria-current="page" style="position:absolute;left:202px;top:8px;width:78px;height:58px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-direction:column;border-radius:18px;font-size:14px;font-weight:700;background:#e2f4f1;color:#066c69"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M6 3H20V21H6Z M3 7H8M3 12H8M3 17H8M12 8H16"></path></svg><span style="margin-top:3px">기록</span></a>
+<a href="AyeonGear.dc.html" style="position:absolute;left:294px;top:8px;width:78px;height:58px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-decoration:none;flex-direction:column;border-radius:18px;font-size:14px;font-weight:700;background:transparent;color:#536875"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><path d="M5 21V10A7 7 0 0 1 19 10V21Z M9 4V2H15V4M9 21V14H15V21M9 9H15"></path></svg><span style="margin-top:3px">장비</span></a>
+<div style="position:absolute;left:129px;top:79px;width:132px;height:5px;box-sizing:border-box;background:#173844;border-radius:6px"></div>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2002}}'>
+const CS = {"너덜겅 탐방로": [[0.0, 0.48, 174, 281, 2], [0.48, 0.78, 281, 279, 1], [0.78, 1.46, 279, 345, 1], [1.46, 1.8, 345, 313, 1], [1.8, 2.36, 313, 383, 1], [2.36, 2.7, 383, 389, 1], [2.7, 3.06, 389, 357, 1], [3.06, 3.92, 357, 385, 1], [3.92, 4.16, 385, 325, 2], [4.16, 4.36, 325, 356, 2], [4.36, 5.13, 356, 152, 2]], "황령산 2번": [[0.0, 0.26, 45, 101, 2], [0.26, 0.46, 101, 105, 1], [0.46, 0.98, 105, 206, 2], [0.98, 1.26, 206, 193, 0], [1.26, 1.62, 193, 223, 1], [1.62, 2.24, 223, 393, 2], [2.24, 2.48, 393, 346, 1], [2.48, 2.7, 346, 328, 0], [2.7, 3.02, 328, 320, 0], [3.02, 3.34, 320, 319, 0], [3.34, 3.68, 319, 340, 0], [3.68, 3.93, 340, 324, 1]], "운봉산 둘레길": [[0.0, 1.9, 49, 190, 1], [1.9, 2.1, 190, 151, 1], [2.1, 2.7, 151, 166, 1], [2.7, 3.28, 166, 66, 2], [3.28, 4.36, 66, 135, 0], [4.36, 4.84, 135, 260, 2], [4.84, 5.24, 260, 208, 2], [5.24, 5.72, 208, 154, 0], [5.72, 6.02, 154, 55, 2], [6.02, 6.52, 55, 38, 0]], "일광산 2번": [[0.0, 1.88, 48, 200, 0], [1.88, 2.74, 200, 323, 1], [2.74, 2.96, 323, 372, 2], [2.96, 3.9, 372, 114, 2], [3.9, 4.15, 114, 97, 0]], "엄광산 3번": [[0.0, 0.5, 137, 221, 2], [0.5, 0.7, 221, 249, 1], [0.7, 3.08, 249, 425, 0], [3.08, 3.5, 425, 502, 2], [3.5, 4.02, 502, 358, 2], [4.02, 4.22, 358, 351, 0], [4.22, 4.68, 351, 258, 2], [4.68, 4.88, 258, 266, 1], [4.88, 5.2, 266, 152, 2], [5.2, 5.4, 152, 153, 0], [5.4, 5.62, 153, 84, 2]]};
+const cut = (c) => { const l = CS[c.id] || []; return c.back ? l.slice(0, c.last) : l; };
+const peak = (c) => Math.max(...cut(c).map((g) => Math.max(g[2], g[3])));
+function draw(l, back, h) {
+const o = { gf0: "", gf1: "", gf2: "", gf3: "", gl0: "", gl1: "", gl2: "", gl3: "" }, end = l[l.length - 1][1], tot = back ? end * 2 : end, hi = Math.max(...l.map((g) => Math.max(g[2], g[3]))), y1 = h - 22;
+const X = (k) => 4 + 350 * k / tot, Y = (m) => y1 - (y1 - 24) * m / hi, n = (v) => String(+v.toFixed(2));
+const all = l.map((g) => g.slice(0, 5)).concat(back ? l.slice().reverse().map((g) => [tot - g[1], tot - g[0], g[3], g[2], 3]) : []);
+all.forEach((g) => { const a = (X(g[0]) + .8).toFixed(1), b = (X(g[1]) - .8).toFixed(1), p = Y(g[2]).toFixed(1), q = Y(g[3]).toFixed(1); o["gf" + g[4]] += "M" + a + " " + y1 + "V" + p + "L" + b + " " + q + "V" + y1 + "Z"; o["gl" + g[4]] += "M" + a + " " + p + "L" + b + " " + q; });
+for (let i = 0; i < 4; i++) if (!o["gf" + i]) o["gf" + i] = o["gl" + i] = "M0 0";
+const g = l.find((g) => g[2] === hi || g[3] === hi);
+o.gp = hi + "m"; o.gpx = Math.min(340, Math.max(18, X(g[2] === hi ? g[0] : g[1]))).toFixed(1); o.gpy = (Y(hi) - 8).toFixed(1);
+o.gm = back ? "반환점 " + n(end) + "km" : ""; o.gmx = X(end).toFixed(1); o.gt = back ? "M" + X(end).toFixed(1) + " " + (Y(l[l.length - 1][3]) + 4).toFixed(1) + "V" + y1 : "M0 0"; o.ge = "도착 " + n(tot) + "km";
+return o;
+}
+const hours = (m) => { const h = Math.floor(m / 60), r = m % 60; return "약 " + [h ? h + "시간" : "", r ? r + "분" : ""].filter(Boolean).join(" "); };
+const net = () => typeof window !== "undefined" && window.bussan;
+function keep(c) { if (typeof window !== "undefined") window.bussanCourse = c; try { sessionStorage.setItem("bussan-course", JSON.stringify(c)); } catch (e) {} }
+function kept() { if (typeof window !== "undefined" && window.bussanCourse) return window.bussanCourse; try { return JSON.parse(sessionStorage.getItem("bussan-course") || "null"); } catch (e) { return null; } }
+const LOG0 = [{ id: 3, im: 1, nm: "황령산 2번 왕복", d: "2026. 12. 29.", w: "화요일 아침 산길 러닝", km: 3.24, up: 270, t: "58:20", done: true, b: ["b-hwangnyeong", "b-back", "b-walk"] }, { id: 2, im: 0, nm: "너덜겅 탐방로", d: "2026. 12. 27.", w: "일요일 오전 산길 러닝", km: 5.13, up: 333, t: "1:32:10", done: true, b: ["b-jangsan", "b-first"] }, { id: 1, im: -1, nm: "우리 집 뒷산", d: "2026. 12. 25.", w: "금요일 오후 자유 달리기", km: 2.1, up: 84, t: "24:10", done: false, b: [] }];
+const MB = ["b-jangsan", "b-hwangnyeong", "b-unbong", "b-ilgwang", "b-gubong"];
+const runs = () => { if (!net()) return LOG0; try { return JSON.parse(localStorage.getItem("bussan-log") || "[]"); } catch (e) { return []; } };
+const tied = () => { const o = []; runs().forEach((r) => { if (r.done && r.im >= 0 && !o.includes(r.im)) o.push(r.im); }); return o; };
+const mine = () => runs().reduce((o, r) => o.concat(r.b), []);
+function logRun(r, nm) {
+if (!net() || !r || !r.id) return null;
+const l = runs(), old = l.find((x) => x.id === r.id); if (old) return old;
+const n = new Date(), h = n.getHours(), two = (x) => String(Math.floor(x)).padStart(2, "0"), has = mine(), b = [], add = (k) => { if (!has.includes(k)) b.push(k); };
+if (r.done && r.im >= 0) { add(MB[r.im]); add("b-first"); if (tied().concat([r.im]).filter((x, i, a) => a.indexOf(x) === i).length === 5) { add("b-chat"); add("b-book"); } } else if (r.im >= 0) add("b-back");
+const e = { id: r.id, im: r.im, nm: nm || r.nm, d: n.getFullYear() + ". " + (n.getMonth() + 1) + ". " + n.getDate() + ".", w: "일월화수목금토"[n.getDay()] + "요일 " + (h < 11 ? "아침" : h < 17 ? "낮" : "저녁") + (r.im >= 0 ? " 산길 러닝" : " 자유 달리기"), km: r.km, up: r.up || 0, t: (r.t >= 3600 ? Math.floor(r.t / 3600) + ":" + two(r.t / 60 % 60) : Math.floor(r.t / 60)) + ":" + two(r.t % 60), done: !!r.done, b: b };
+try { localStorage.setItem("bussan-log", JSON.stringify([e].concat(l).slice(0, 60))); } catch (x) {}
+return e;
+}
+const openTale = (im, p, end) => { try { sessionStorage.setItem("bussan-open", JSON.stringify({ im: im, p: p || 0, end: !!end })); } catch (e) {} };
+const TH = ["/_blob/rljangsann3", "/_blob/rlhwangn3", "/_blob/rlunbongn3", "/_blob/rlilgwangn3", "/_blob/rlgubongn3", "/_blob/townjin"];
+const CH = ["/_blob/d653682868d598dd564f88a083b01e81", "/_blob/bfbc78b45282705070c4b552c31a7cdd", "/_blob/10d2e2ca92ef91ba99b22d27eee9cc1c", "/_blob/c588a9258c047ee660a382bba1810a02", "/_blob/a658a6a534eae9e45ea670413f90e1af"];
+const BU = {"b-jangsan": "/_blob/fe571d528d79212d57e2ddf09904e4c8", "b-hwangnyeong": "/_blob/6619514f97cd2ae25fb22ceb1baf3f2b", "b-first": "/_blob/d65feadd824b823e0d539f9b7aa55ac4", "b-month": "/_blob/ec33060f9516a7fd372b97fa139fdc69", "b-back": "/_blob/4b4317a9ae421fe4d5df34f1ae3e0d46", "b-walk": "/_blob/81a5fa4e49634823ba99c38c691c5ca7", "b-unbong": "/_blob/4bb9ce93aa20b56049fdcec3e7d1c596", "b-ilgwang": "/_blob/8f2797f5e8a61948d37bbb1a54b630f8", "b-gubong": "/_blob/8856ac267b124adca008cd7ee3cc066a", "b-chat": "/_blob/e4c2fdd019a7faabe4270edb6770f476", "b-rain": "/_blob/5cf16f9e44dd3e5add415bea61567430", "b-snack": "/_blob/3fb511b01f304864fb8c812dbb9be302", "b-book": "/_blob/26829946518121e980c43b9a662f3e24", "b-shoe": "/_blob/e725731206796571fe3386b30502990e"};
+const BI = ["b-jangsan", "b-hwangnyeong", "b-first", "b-month", "b-back", "b-walk", "b-unbong", "b-ilgwang", "b-gubong", "b-chat", "b-rain", "b-snack", "b-book", "b-shoe"];
+const GP = [["b-jangsan", "b-hwangnyeong", "b-unbong", "b-ilgwang", "b-gubong", "b-chat"], ["b-first", "b-back", "b-walk", "b-month"], ["b-rain", "b-snack", "b-book", "b-shoe"]];
+class Component extends DCLogic {
+state = { nw: -1 };
+componentDidMount() { let n = -1; try { n = +(sessionStorage.getItem("bussan-new") || -1); sessionStorage.removeItem("bussan-new"); } catch (e) {} this.setState({ nw: n }); }
+renderVals() {
+const L = runs(), M = mine(), out = { none: !L.length, sn: String(L.length), sk: L.reduce((t, r) => t + r.km, 0).toFixed(2), su: (L.length ? "약 " : "") + L.reduce((t, r) => t + (r.up || 0), 0), bc: String(BI.filter((k) => M.includes(k)).length) };
+for (let i = 0; i < 6; i++) { const r = L[i], k = "r" + i, m = !!r && r.im >= 0, b = r ? r.b : []; Object.assign(out, { [k]: !!r, [k + "p"]: TH[m ? r.im : 5], [k + "q"]: m ? "-34px" : "-60px", [k + "m"]: m, [k + "g"]: CH[m ? r.im : 0], [k + "n"]: r ? r.nm : "", [k + "d"]: r ? r.d : "", [k + "w"]: r ? r.w + (r.im >= 0 && !r.done ? " · 중간에 돌아옴" : "") : "", [k + "k"]: r ? r.km.toFixed(2) : "", [k + "u"]: r && r.up ? "약 " + r.up + "m" : "확인 중", [k + "t"]: r ? r.t : "", [k + "b"]: b.length > 0, [k + "h"]: b.length ? "250px" : "172px" }); for (let j = 0; j < 4; j++) { out[k + "s" + j] = !!b[j]; out[k + "z" + j] = BU[b[j] || BI[0]]; } }
+BI.forEach((k, j) => { const y = M.includes(k); out["co" + j] = y; out["cl" + j] = !y; out["cf" + j] = y ? "" : "filter:grayscale(1);opacity:.4"; out["cc" + j] = y ? "#173844" : "#536875"; });
+GP.forEach((g, i) => { out["gc" + i] = String(g.filter((k) => M.includes(k)).length); });
+return out;
+}
+}
+</script>
+</body>
+</html>
