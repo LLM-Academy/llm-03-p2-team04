@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>운봉산 이야기 · 부싼</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 글은 donghee/brand/story/줄글이야기_261228_V0.1.md의 운봉산 부분과 같게 둔다 */
+:root{--ink:#12383f;--soft:#47666c;--teal:#0b6e66;--mint:#d6f4ea;--grad:linear-gradient(105deg,#0a8672,#11658d);--shadow:0 10px 26px rgba(24,84,104,.16)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#e9eef0;color:var(--ink);font:400 16px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all;display:grid;place-items:center;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #11658d;outline-offset:3px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+#phone{position:relative;width:100%;height:100dvh;max-width:440px;overflow:hidden;background:linear-gradient(180deg,#9fdcf2 0%,#c9eef0 38%,#e6f7f1 68%,#eef4fb 100%)}
+@media (min-width:500px){#phone{width:390px;height:min(844px,calc(100dvh - 24px));border-radius:36px;box-shadow:0 20px 60px rgba(24,84,104,.25)}}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding-top:max(14px,env(safe-area-inset-top));transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s;opacity:0;visibility:hidden}
+.screen.on{opacity:1;visibility:visible;transform:none!important;transition-delay:0s}
+#cards{transform:scale(.96)}#story,#end{transform:translateY(28px)}
+header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:0 16px;min-height:52px;flex:none}
+header h1{font-size:17px;font-weight:700;text-align:center;line-height:1.3}header .n{font-size:15px;font-weight:700;color:var(--teal);text-align:right;white-space:nowrap}
+.round{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:var(--shadow)}
+
+/* 기록 탭의 카드 */
+.deck{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:8px 20px}
+/* 산마다 카드 색. 산신 캐릭터가 묻히지 않고 이야기와 어울리는 색 */
+.c-jangsan{--a:#d3ec9c;--b:#9ccb66;--c:#5fa04a;--on:#1f4218}
+.c-hwangnyeong{--a:#ff9f7b;--b:#f4706a;--c:#dc4460;--on:#5d0f24}
+.c-unbong{--a:#e6d8fa;--b:#c3abe8;--c:#9a80cf;--on:#38235f}
+.c-ilgwang{--a:#6f86d6;--b:#4a5cb4;--c:#2f3a86;--on:#fff}
+.c-gubong{--a:#a5e6dc;--b:#58bdb8;--c:#24859a;--on:#073a45}
+.big{position:relative;flex:0 1 430px;min-height:0;aspect-ratio:.71;max-width:100%;border-radius:28px;background:linear-gradient(140deg,var(--a) 0%,var(--b) 52%,var(--c) 100%);box-shadow:0 18px 36px color-mix(in srgb,var(--c) 34%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:26px 18px 24px;color:var(--on);overflow:hidden;transition:transform .2s}
+.big:active{transform:scale(.98)}
+.big::after{content:"";position:absolute;inset:9px;border:2px solid rgba(255,255,255,.62);border-radius:20px}
+.big svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.34);stroke-width:1.4}
+.big>*{position:relative}.big svg{position:absolute}
+.big small{display:block;font-size:14px;font-weight:700}.big b{display:block;font-size:23px;line-height:1.32;letter-spacing:-.02em}
+.big img{max-width:90%;flex:0 1 auto;min-height:0;height:54%;object-fit:contain;filter:drop-shadow(0 12px 12px rgba(20,30,50,.26));animation:float 3.6s ease-in-out infinite}
+.screen:not(.on) .big img{animation:none}
+@keyframes float{50%{transform:translateY(-7px)}}
+.deck p{font-size:15px;font-weight:500}
+.thumbs{display:flex;gap:8px;flex:none}.thumbs span{width:56px;height:76px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,var(--a),var(--c));padding:5px;opacity:.5}.thumbs img{width:100%;height:100%;object-fit:contain}
+.thumbs .got,.thumbs .now{opacity:1}.thumbs .now{box-shadow:0 0 0 3px #fff,var(--shadow)}
+nav{flex:none;display:flex;gap:2px;background:#fff;padding:9px 10px calc(12px + env(safe-area-inset-bottom))}
+nav span{flex:1;min-height:50px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:500;color:var(--soft);white-space:nowrap}nav svg.i{width:18px;height:18px}nav .on{background:var(--mint);color:var(--teal);font-weight:700}
+
+/* 이야기 */
+.pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;padding:8px 14px 4px;min-width:0;min-height:0}
+.wrap{position:relative;flex:0 0 65%;min-height:0}
+.pic{position:relative;width:100%;height:100%;border-radius:28px;overflow:hidden;box-shadow:var(--shadow);background:#1c3a63;isolation:isolate}
+/* 그림 층은 모두 같은 0.9 비율이라 겹치면 자리가 맞는다 */
+.set{position:absolute;left:50%;top:var(--y,50%);aspect-ratio:.9;width:max(100%,calc(var(--ph,400px)*.9));transform:translate(-50%,calc(var(--y,50%)*-1))}
+.set>img{position:absolute;inset:0;width:100%;height:100%}
+.text{flex:1;min-height:0;overflow-y:auto;padding:14px 10px 6px;display:flex;flex-direction:column}.text::before,.text::after{content:"";flex:1 0 0}.text>*{flex:none}
+.text h2{font-size:22px;line-height:1.35;font-weight:700;letter-spacing:-.02em;margin-bottom:9px}
+.text p{font-size:17px;line-height:1.72;letter-spacing:-.01em;text-wrap:pretty}
+details{margin-top:12px;background:#fff;border-radius:18px;box-shadow:var(--shadow)}summary{cursor:pointer;list-style:none;padding:12px 16px;font-size:15px;font-weight:700;color:var(--teal);display:flex;justify-content:space-between;align-items:center;min-height:46px}summary::-webkit-details-marker{display:none}summary svg.i{width:18px;height:18px;transition:transform .2s}details[open] summary svg{transform:rotate(180deg)}
+details div{padding:0 16px 14px}details p{font-size:15px;line-height:1.6}details p+p{margin-top:8px}details a{color:var(--teal);font-weight:500}
+.foot{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 18px calc(18px + env(safe-area-inset-bottom))}
+.dots{display:flex;gap:7px}.dots i{width:8px;height:8px;border-radius:9px;background:#a9cdd0;transition:width .3s,background .3s}.dots i.on{width:26px;background:var(--grad)}
+#prev{width:50px;height:50px}#prev:disabled{visibility:hidden}
+.after{flex:1;min-height:0;overflow-y:auto;padding:10px 22px;text-align:center}.after>img{height:min(30vh,230px);filter:drop-shadow(0 12px 14px rgba(110,60,20,.22))}.after h2{font-size:22px;margin-top:12px;outline:0}.after>p{color:var(--soft)}.after details{text-align:left;margin-top:20px}
+.two{grid-template-columns:1fr 1.3fr;gap:10px}.plain{min-height:52px;border-radius:28px;background:#fff;font-weight:700;box-shadow:var(--shadow)}
+.main,#next{min-height:52px;border-radius:28px;background:var(--grad);color:#fff;font-weight:700;padding:0 22px;box-shadow:0 8px 18px rgba(14,110,125,.3);white-space:nowrap}#next{justify-self:end;min-width:104px}
+
+/* 장마다 한두 컷 영상. 끝나면 마지막 컷을 되풀이한다 */
+.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.film .loop,.film .last{visibility:hidden}.film.looping .loop,.film.still .last{visibility:visible}
+.again{position:absolute;right:12px;bottom:12px;z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;color:var(--teal)}
+@media (max-height:700px){.wrap{flex-basis:55%}.text{padding-top:14px}.text p{font-size:16px;line-height:1.62}.text h2{font-size:20px;margin-bottom:5px}.big b{font-size:20px}}
+/* 움직임을 줄인 사람에게는 끝난 모습을 바로 보여 준다 */
+@media (prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol><symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol><symbol id="redo" viewBox="0 0 24 24"><path d="M4 4v6h6M4.6 10A8 8 0 1 1 4 13.5"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M6 21V10a6 6 0 0 1 12 0v11zM9 4V2h6v2M9 21v-6h6v6M9 11h6"/></symbol><symbol id="home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></symbol><symbol id="mt" viewBox="0 0 24 24"><path d="M2 20 9 7l4 7 2-3 7 9zM15 5l2-2 2 2"/></symbol><symbol id="book" viewBox="0 0 24 24"><path d="M6 3h14v18H6zM3 7h5M3 12h5M3 17h5M12 8h4"/></symbol><symbol id="chat" viewBox="0 0 24 24"><path d="M3 4h13v9H8l-3 3v-3H3zM19 8h2v9h-2v3l-3-3h-5"/></symbol>
+</defs></svg>
+<div id="phone">
+<section class="screen on" id="cards" aria-label="이야기 카드">
+  <header><span></span><h1>이야기 카드</h1><span class="n">3 / 5</span></header>
+  <div class="deck">
+    <button class="big c-unbong" id="open" aria-label="구름은 왜 봉우리를 가렸을까, 운봉산 이야기 열기">
+      <svg viewBox="0 0 300 422" preserveAspectRatio="none" aria-hidden="true" id="rings"></svg>
+      <span><small>3번째 이야기</small><b>구름은 왜<br>봉우리를 가렸을까</b></span>
+      <img src="../그림/황령산이야기/카드_운봉산.webp" alt=""><b style="font-size:17px">운봉산</b>
+    </button>
+    <p>눌러서 이야기 열기</p>
+    <div class="thumbs" aria-hidden="true"><span class="c-jangsan"><img src="../그림/황령산이야기/카드_장산.webp" alt=""></span><span class="c-hwangnyeong"><img src="../그림/황령산이야기/카드_황령산.webp" alt=""></span><span class="now c-unbong"><img src="../그림/황령산이야기/카드_운봉산.webp" alt=""></span><span class="c-ilgwang"><img src="../그림/황령산이야기/카드_일광산.webp" alt=""></span><span class="c-gubong"><img src="../그림/황령산이야기/카드_구봉산.webp" alt=""></span></div>
+  </div>
+  <nav aria-hidden="true"><span><svg class="i"><use href="#bag"/></svg>장비</span><span><svg class="i"><use href="#home"/></svg>홈</span><span><svg class="i"><use href="#mt"/></svg>플랜</span><span class="on"><svg class="i"><use href="#book"/></svg>기록</span><span><svg class="i"><use href="#chat"/></svg>마당</span></nav>
+</section>
+
+<section class="screen" id="story" aria-label="운봉산 이야기">
+  <header><button class="round" id="close" aria-label="카드로 돌아가기"><svg class="i"><use href="#back"/></svg></button><h1>구름은 왜 봉우리를 가렸을까</h1><span class="n" id="num" aria-live="polite">1 / 3</span></header>
+  <div class="pages" id="pages">
+    <article class="page"><div class="pic" role="img" aria-label="맑은 낮, 산 위 연못으로 큰 구름이 내려온다. 구름에서 일곱 빛이 하나씩 나와 연못 위에서 둥근 원을 그리며 돌고, 물에도 둥근 원이 비친다"><div class="set film" data-page="0">
+      <img src="../그림/운봉산이야기/s1-처음.webp" alt=""><video src="../그림/운봉산이야기/s1-영상.mp4" muted playsinline preload="auto"></video><video class="loop" src="../그림/운봉산이야기/s1-반복.mp4" muted playsinline loop preload="auto"></video><img class="last" src="../그림/운봉산이야기/s1-끝.webp" alt=""></div></div>
+      <div class="text"><h2>산 위의 연못</h2><p>부산 반송의 운봉산 높은 곳에는 옛날 연못이 있었다고 해요. 잔잔한 물에 하늘이 비치던 어느 날, 옥황상제의 일곱 딸이 구름을 타고 내려왔지요.</p></div></article>
+    <article class="page"><div class="pic" role="img" aria-label="마을 마당에서 일곱 선녀가 둥글게 춤춘다. 산 모자를 쓴 작은 구름이 몸을 흔들며 바라보다 눈웃음을 짓는다. 구름의 몸에서 같은 색 구름이 퍼져 마을을 덮고 봉우리 둘레를 감싼다"><div class="set film" data-page="1">
+      <img src="../그림/운봉산이야기/s2-처음.webp" alt=""><video src="../그림/운봉산이야기/s2-영상.mp4" muted playsinline preload="auto"></video><video class="loop" src="../그림/운봉산이야기/s2-반복.mp4" muted playsinline loop preload="auto"></video><img class="last" src="../그림/운봉산이야기/s2-끝.webp" alt=""></div></div>
+      <div class="text"><h2>산 너머 노랫소리</h2><p>선녀들은 연못을 지나 산등성이 너머 운봉마을로 갔어요. 하루 종일 노래하고 춤추는 동안, 작은 구름은 마을이 보이지 않도록 봉우리 둘레를 포근히 감쌌지요.</p></div></article>
+    <article class="page"><div class="pic" role="img" aria-label="노을 진 언덕에서 일곱 빛이 구름 곁을 돌다가 하나씩 하늘로 멀어진다. 뒷모습의 작은 구름은 산 모자를 젖혀 올려다보다가, 마지막 빛이 사라지자 살며시 내려앉아 혼자 남는다"><div class="set film" data-page="2">
+      <img src="../그림/운봉산이야기/s3-처음.webp" alt=""><video src="../그림/운봉산이야기/s3-영상.mp4" muted playsinline preload="auto"></video><video class="loop" src="../그림/운봉산이야기/s3-반복.mp4" muted playsinline loop preload="auto"></video><img class="last" src="../그림/운봉산이야기/s3-끝.webp" alt=""></div></div>
+      <div class="text"><h2>구름이 지킨 자리</h2><p>날이 저물자 선녀들은 하늘로 돌아갔어요. 작은 구름은 노랫소리가 사라진 뒤에도 한참 산에 머물렀지요. 사람들은 구름이 감싼 그 봉우리를 운봉산이라 불렀대요.</p></div></article>
+  </div>
+  <div class="foot"><button class="round" id="prev" aria-label="앞 장"><svg class="i"><use href="#back"/></svg></button><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><button id="next">다음</button></div>
+</section>
+
+<section class="screen" id="end" aria-label="이야기를 다 읽은 뒤">
+  <header><button class="round" id="reread" aria-label="마지막 장으로 돌아가기"><svg class="i"><use href="#back"/></svg></button><h1>운봉산 이야기</h1><span></span></header>
+  <div class="after"><img src="../그림/황령산이야기/카드_운봉산.webp" alt=""><h2 tabindex="-1" id="endh">이야기를 다 읽었어</h2><p>구름은 왜 봉우리를 가렸을까</p>
+    <details><summary>어디까지 전해지는 이야기야?<svg class="i"><use href="#down"/></svg></summary><div>
+        <p><b>전해지는 이야기</b><br>산 위의 연못, 옥황상제의 일곱 딸, 산등성이 너머 운봉마을에서 노래하고 춤춘 일. 연못 자리는 기록마다 달라. 운봉마을 기록에는 한 번에 서너 명씩 내려왔다고 해.</p>
+        <p><b>우리가 지은 부분</b><br>일곱 딸이 구름을 타고 한 번에 내려오는 모습, 연못 위를 도는 일곱 빛, 작은 구름이 마을을 감싸고 저물도록 머무는 모습. 선녀들의 생김새와 춤도 상상해서 그렸어. 구름의 까닭은 이웃 산의 기록을 바탕으로 새로 지었어. 두 기록이 같은 연못을 말하는지는 확인하지 못했어.</p>
+        <p><b>낱말</b><br>옥황상제는 옛이야기에서 하늘나라를 다스리는 임금이야.</p>
+        <p><b>출처</b><br><a href="https://www.busandabom.net/data/history/ebook/B_jayeonmaeul3.pdf#page=37" target="_blank" rel="noopener">부산 마을 이야기, 운봉마을</a><br><a href="https://busan.grandculture.net/Contents/Contents?contents_id=GC04205657" target="_blank" rel="noopener">부산역사문화대전, 반송 무지개산의 연못</a><br>확인일 2026-12-24</p></div></details></div>
+  <div class="foot two"><button class="plain" id="again">처음부터 다시</button><button class="main" id="done">카드로 돌아가기</button></div>
+</section>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],pages=$("#pages"),P=$$(".page"),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+$("#rings").innerHTML=Array.from({length:9},(_,i)=>{const r=26+i*27;let d="";for(let a=0;a<=72;a++){const t=a/72*Math.PI*2,q=r*(1+.09*Math.sin(t*3+i*.35)+.05*Math.cos(t*5));d+=(a?"L":"M")+(150+Math.cos(t)*q).toFixed(1)+" "+(215+Math.sin(t)*q*1.15).toFixed(1)}return`<path d="${d}Z"/>`}).join("");
+$$(".pic").forEach(p=>{const b=document.createElement("button");b.className="again";b.ariaLabel="움직임 다시 보기";b.innerHTML='<svg class="i"><use href="#redo"/></svg>';b.onclick=()=>play(now);const w=document.createElement("div");w.className="wrap";p.before(w);w.append(p,b)});
+let now=-1;
+// 앞부분을 한 번 보여 준 뒤 마지막 컷을 되풀이한다. 영상을 못 트는 곳에서는 마지막 그림을 보여 준다.
+const films=Object.fromEntries($$(".film").map(box=>{const[first,loop]=box.querySelectorAll("video"),still=()=>box.classList.add("still");
+  first.onended=()=>{loop.currentTime=0;loop.play().then(()=>box.classList.add("looping"),e=>{if(e.name!=="AbortError")still()})};first.onerror=loop.onerror=still;
+  return[box.dataset.page,{stop(){first.pause();loop.pause();box.classList.remove("looping")},roll(){if(calm)return still();box.classList.remove("still");first.currentTime=0;first.play().catch(e=>{if(e.name!=="AbortError")still()})}}]}));
+const stop=()=>Object.values(films).forEach(f=>f.stop());
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop();else if($("#story").classList.contains("on"))films[now]?.roll()});
+function play(i){
+  stop();films[i]?.roll();
+}
+let going=false,timer; // 단추로 넘기는 동안에는 스크롤 위치로 장을 다시 고르지 않는다
+const sync=()=>set(Math.max(0,Math.min(2,Math.round(pages.scrollLeft/pages.clientWidth))));
+function set(i){if(i===now)return;now=i;$("#num").textContent=`${i+1} / 3`;$$(".dots i").forEach((d,k)=>d.classList.toggle("on",k===i));$("#prev").disabled=!i;$("#next").textContent=i===2?"다 읽었어":"다음";P.forEach((p,k)=>p.inert=k!==i);play(i)}
+const to=(i,b=calm?"auto":"smooth")=>{going=true;clearTimeout(timer);timer=setTimeout(()=>{going=false;sync()},900);pages.scrollTo({left:i*pages.clientWidth,behavior:b});set(i)};
+pages.addEventListener("pointerdown",()=>{going=false;clearTimeout(timer)});
+// 손가락으로 밀기는 브라우저가 해 준다. 마우스로 끌어도 똑같이 넘어가게 한다
+let drag=null;
+pages.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&!e.button&&!e.target.closest("button,a"))drag={x:e.clientX,left:pages.scrollLeft,page:now}});
+addEventListener("pointermove",e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.on&&Math.abs(d)>6){drag.on=true;going=true;pages.style.scrollSnapType="none";pages.style.userSelect="none";getSelection().removeAllRanges()}if(drag.on)pages.scrollLeft=drag.left-d});
+const drop=e=>{if(!drag)return;const{on,x,page}=drag,d=e.clientX-x;drag=null;if(!on)return;pages.style.userSelect="";to(Math.max(0,Math.min(2,page+(d<-50?1:d>50?-1:0))));setTimeout(()=>{if(!drag)pages.style.scrollSnapType=""},700)};
+addEventListener("pointerup",drop);addEventListener("pointercancel",drop);pages.addEventListener("dragstart",e=>e.preventDefault());
+for(const i of document.images)i.decode().catch(()=>{});
+const fit=()=>{const h=P[0].querySelector(".pic").clientHeight;if(h)document.documentElement.style.setProperty("--ph",h+"px")};
+function show(id,page=0){
+  for(const k of["cards","story","end"])$("#"+k).classList.toggle("on",k===id);
+  clearTimeout(timer);going=false;stop();
+  if(id==="story"){fit();now=-1;to(page,"instant")}
+  if(id==="end"){$("#end details").open=false;$(".after").scrollTop=0}
+  $({cards:"#open",story:"#close",end:"#endh"}[id]).focus({preventScroll:true});
+}
+$("#open").onclick=$("#again").onclick=()=>show("story");$("#close").onclick=$("#done").onclick=()=>show("cards");$("#reread").onclick=()=>show("story",2);
+$("#next").onclick=()=>now===2?show("end"):to(now+1);$("#prev").onclick=()=>to(now-1);
+pages.addEventListener("scroll",()=>{if(!going&&$("#story").classList.contains("on"))sync()},{passive:true});
+addEventListener("keydown",e=>{if(!$("#story").classList.contains("on"))return;if(e.key==="ArrowRight"&&now<2)to(now+1);if(e.key==="ArrowLeft"&&now>0)to(now-1);if(e.key==="Escape")show("cards")});
+addEventListener("resize",()=>{fit();if($("#story").classList.contains("on"))to(now,"instant")});
+</script>
+</body>
+</html>
