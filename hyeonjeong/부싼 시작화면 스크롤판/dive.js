@@ -13,7 +13,7 @@ window.BussanOpening = (() => {
     { n: "구봉산", q: "봉수대는 왜 다른 산에서\n이사를 왔을까?", lo: 137, hi: 502, at: [58.4, 59.2, 60.4, 61.4], fx: "쿵" },
   ];
   const STOPS = [0, ...M.map(m => m.at[2] / LEN), 1];
-  const LOGO = "/_blob/1eea16c83d6d3849036454279c516f4a", ART = Object.fromEntries("storm sea1 ridge pond sea2 gate door temple dark lit beacon turtle hills rock kkoe bul gu beon geo".split(" ").map(n => [n, "/_img/" + n]));
+  const LOGO = "/_blob/1eea16c83d6d3849036454279c516f4a", ART = Object.fromEntries("storm sea1 ridge pond sea2 gate door temple dark lit beacon turtle trail rock kkoe bul gu beon geo".split(" ").map(n => [n, "/_img/" + n]));
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, seg = (x, a, b) => clamp((x - a) / (b - a)), ease = t => t * t * (3 - 2 * t), bell = (t, a, b, c, d) => seg(t, a, b) * (1 - seg(t, c, d));
   const back = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.cos(t * 7.5) * Math.exp(-t * 4.6) * (1 - t);      // 통통 튀며 나타나기
   const rnd = i => { const x = Math.sin(i * 91.7 + 4.3) * 24634.634; return x - Math.floor(x); };
@@ -37,16 +37,12 @@ window.BussanOpening = (() => {
   .bo .tap{left:20px;top:738px;width:350px;text-align:center;font:400 26px/36px Jua,'Noto Sans KR',sans-serif;letter-spacing:0}
   .bo .tap i{display:block;width:14px;height:14px;margin:0 auto 6px;border:solid #fff;border-width:4px 0 0 4px;transform:rotate(45deg);animation:boUp 1.5s ease-in-out infinite}
   @keyframes boUp{50%{transform:translateY(-8px) rotate(45deg)}}
-  .bo .nav{filter:drop-shadow(0 1px 5px #0a2f3acc)}
   .bo .pill{box-shadow:0 2px 10px #0a2f3a33;position:absolute;height:44px;border-radius:22px;background:#fffffff0;color:#173844;font-size:15px;font-weight:700}
-  .bo .skip{left:292px;top:44px;width:82px}.bo .run{left:282px;top:688px;width:92px}
+  .bo .skip{left:292px;top:44px;width:82px}
+  .bo .run{position:absolute;left:318px;top:764px;width:56px;height:56px;border-radius:28px;background:rgba(58,66,72,.62);box-shadow:0 2px 12px #0a2f3a4d}
+  .bo .run svg{position:absolute;left:12px;top:12px;width:32px;height:32px;fill:#fff;stroke:#fff;stroke-width:3;stroke-linejoin:round}
+  .bo .run .stop,.bo .run.on .play{display:none}.bo .run.on .stop{display:block}
   .bo .go{position:absolute;left:16px;top:760px;width:358px;height:60px;border-radius:30px;background:#fff;color:#173844;font-size:20px;font-weight:700}
-  .bo .nav{position:absolute;left:16px;top:742px;width:358px;height:80px}
-  .bo .nav i{position:absolute;left:0;top:22px;width:358px;height:4px;border-radius:2px;background:#ffffff59}
-  .bo .nav i+i{background:#fff;transform-origin:100% 50%}
-  .bo .nav button{position:absolute;top:0;width:71.6px;height:80px;padding-top:44px;font-size:14px;font-weight:700;opacity:.75}
-  .bo .nav button::before{content:"";position:absolute;left:28.8px;top:17px;width:14px;height:14px;border-radius:7px;background:#fff}
-  .bo .nav button.now{opacity:1}.bo .nav button.now::before{background:#ff8a3d;box-shadow:0 0 0 3px #fff}
   .bo .off{visibility:hidden;pointer-events:none}
   @media(prefers-reduced-motion:reduce){.bo,.bo *{transition:none!important;animation:none!important}}`;
 
@@ -54,14 +50,12 @@ window.BussanOpening = (() => {
   function mount(opt = {}) {
     const calm = !!opt.calm, hello = opt.mode === "hello", el = document.createElement("div");
     el.className = "bo"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "부싼 시작 화면");
-    // 이름표는 서쪽(구봉산)이 왼쪽, 동쪽(일광산)이 오른쪽이다. 산들이 달리는 방향과 같다
     el.innerHTML = `<style>${css}<\/style><canvas aria-hidden="true"><\/canvas><button class="hit" type="button" aria-label="출발하기"><\/button>
       <img class="t logo" src="${LOGO}" alt="부싼" draggable="false"><p class="t sub"><\/p><p class="t tap"><i><\/i>${calm ? "톡 누르면 다음 산으로" : "위로 밀면 산들이 달려요"}<\/p>
       <h1 class="t name"><\/h1><p class="t alt"><\/p><p class="t q" aria-live="polite"><\/p>
-      <div class="nav"><i><\/i><i class="done"><\/i>${M.map((m, i) => `<button type="button" data-i="${i}" style="left:${(4 - i) * 71.6}px">${m.n}<\/button>`).join("")}<\/div>
-      <button class="pill run" type="button">달리기<\/button><button class="pill skip" type="button">건너뛰기<\/button><button class="go" type="button">같이 가자<\/button>`;
+      <button class="run" type="button" aria-label="달리기"><svg class="play" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5.5 26 16 9 26.5Z"\/><\/svg><svg class="stop" viewBox="0 0 32 32" aria-hidden="true"><path d="M8.5 6h4v20h-4ZM19.5 6h4v20h-4Z"\/><\/svg><\/button><button class="pill skip" type="button">건너뛰기<\/button><button class="go" type="button">같이 가자<\/button>`;
     (opt.host || document.body).append(el);
-    const $ = q => el.querySelector(q), E = Object.fromEntries(["logo", "sub", "tap", "name", "alt", "q", "nav", "done", "run", "skip", "go", "hit"].map(k => [k, $("." + k)])), tabs = [...el.querySelectorAll(".nav button")];
+    const $ = q => el.querySelector(q), E = Object.fromEntries(["logo", "sub", "tap", "name", "alt", "q", "run", "skip", "go", "hit"].map(k => [k, $("." + k)]));
     const cv = $("canvas"), g = cv.getContext("2d"); let R = clamp(window.devicePixelRatio || 1, 1.5, 2), slow = 0; const size = () => { cv.width = W * R; cv.height = HH * R; }; size();
     cv.addEventListener("contextrestored", () => { frozen = ""; });
     const pic = Object.fromEntries(Object.entries(ART).map(([k, s]) => { const i = new Image(); i.src = s; return [k, i]; })), pics = Object.values(pic);
@@ -126,7 +120,27 @@ window.BussanOpening = (() => {
     }
     // 앞장서서 길을 알려 주는 갈매기(산들 그림에 있던 갈매기)
     const GULL = [[5.4, 330, 300, 0], [6.4, 250, 330, .62], [8.6, 150, 300, .5], [9.9, 190, 330, .12], [16.8, 300, 560, 0], [17.6, 270, 300, .6], [18.6, 330, 240, .3], [19, 380, 200, 0], [23.6, 60, 260, 0], [24.4, 150, 330, .5], [25.4, 180, 420, .15], [25.8, 190, 430, 0], [28.6, 60, 470, 0], [29.3, 130, 330, .62], [30.6, 270, 300, .55], [32.4, 230, 360, .4], [33.6, 200, 400, .08], [33.8, 200, 400, 0], [41.4, 360, 200, 0], [42.2, 270, 250, .6], [44, 200, 330, .4], [45, 196, 380, 0]];
-    const gull = (t, c) => { let i = 1; while (i < GULL.length - 1 && GULL[i][0] < t) i++; const a = GULL[i - 1], b = GULL[i]; if (t < a[0] || t > b[0]) return; const u = ease(seg(t, a[0], b[0])), s = mix(a[3], b[3], u); if (s < .03 || !SandeulRunner.img.naturalWidth) return; g.save(); g.translate(mix(a[1], b[1], u), mix(a[2], b[2], u) + Math.sin(c * 3) * 5); g.rotate(Math.sin(c * 1.7) * .08); g.scale(s, s * (1 + Math.sin(c * 8) * .1)); g.drawImage(SandeulRunner.img, 484, 447, 157, 88, -78, -44, 157, 88); g.restore(); };
+    // 몸과 날개를 나눠 그린다. 날개는 어깨에서 끝까지 가로줄로 잘라, 끝이 조금 늦게 따라오게 휘면서 퍼덕인다
+    const GX = 14, GY = 34, GQ = 3, gc = (w = 185, h = 150) => { const a = document.createElement("canvas"); a.width = w * GQ; a.height = h * GQ; const x = a.getContext("2d"); x.imageSmoothingQuality = "high"; return x; };
+    let bird = null; const birdParts = () => {
+      const im = SandeulRunner.img; if (bird || !im.naturalWidth) return bird;
+      const cut = f => { const x = gc(); x.scale(GQ, GQ); x.translate(GX, GY); f(x); return x.canvas; }, all = x => x.drawImage(im, 484, 447, 157, 88, 0, 0, 157, 88);
+      const wing = x => { x.beginPath(); x.moveTo(55, 44); x.lineTo(60, 38); x.lineTo(63, 33); x.lineTo(73, 8); x.lineTo(122, -4); x.lineTo(162, -4); x.lineTo(162, 24); x.lineTo(112, 44); x.lineTo(85, 52); x.lineTo(80, 55); x.lineTo(66, 51); x.closePath(); };
+      const body = cut(x => { all(x); x.globalCompositeOperation = "destination-out"; wing(x); x.fill(); x.beginPath(); x.moveTo(20, 60); x.lineTo(27, 66); x.lineTo(42, 78); x.lineTo(42, 88); x.lineTo(16, 88); x.closePath(); x.fill();
+        x.globalCompositeOperation = "destination-over"; const q = x.createLinearGradient(0, 36, 0, 58); q.addColorStop(0, "#f3e9dc"); q.addColorStop(1, "#e6d5c1"); x.fillStyle = q; x.beginPath(); x.moveTo(50, 38); x.lineTo(57, 35); x.bezierCurveTo(64, 38.5, 76, 44, 88, 54); x.lineTo(84, 60); x.lineTo(52, 58); x.closePath(); x.fill(); });
+      const near = cut(x => { x.save(); wing(x); x.clip(); all(x); x.restore(); x.globalCompositeOperation = "destination-out"; const q = x.createLinearGradient(66, 54, 70, 47); q.addColorStop(0, "#000"); q.addColorStop(1, "#0000"); x.fillStyle = q; x.beginPath(); x.moveTo(50, 40); x.lineTo(88, 50); x.lineTo(88, 60); x.lineTo(50, 60); x.fill(); });
+      const far = cut(x => { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(near, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(104,92,104,.34)"; x.fillRect(0, 0, 999, 999); });
+      return bird = { body, near, far, pad: gc() };
+    };
+    function seagull(G, c) { // 원점은 그림 한가운데. 몇 번 퍼덕이고 잠깐 활공한다
+      const b = birdParts(); if (!b) return; const x = b.pad, beat = c * 8.2, A = calm ? 0 : mix(.3, 1, ease(seg(Math.sin(c * .9 + .6), -.75, -.1))), P = 48;
+      const flap = (im, ph, ox, oy) => { let y = P; for (let s = 0; s < 50; s += .5) { const w = beat + ph - s / 50 * 1.15, m = mix(.86, .3 + .92 * Math.cos(w + .3 * Math.sin(w)), A), d = m * .5, h = Math.max(Math.abs(d), .3) + .5; y -= d; x.drawImage(im, 0, (GY + P - s - .5) * GQ, im.width, .5 * GQ, ox - (1 - m) * s * .16, y - .25 + GY + oy, im.width / GQ, h); } };
+      x.setTransform(GQ, 0, 0, GQ, 0, 0); x.clearRect(0, 0, 185, 150); flap(b.far, -.12, -7, -3); x.drawImage(b.body, 0, 0, 185, 150); x.drawImage(b.near, 0, (GY + P) * GQ, b.near.width, 12 * GQ, 0, GY + P, 185, 12); flap(b.near, 0, 0, 0);
+      G.save(); G.imageSmoothingQuality = "high"; G.translate(0, Math.sin(beat - .5) * 4 * A); G.rotate(Math.sin(beat - .9) * .035 * A); G.drawImage(x.canvas, -78 - GX, -44 - GY, 185, 150); G.restore();
+    }
+    // 산들 그림 옆 갈매기도 같은 날갯짓을 하게, 산들을 그리는 동안 갈매기 조각만 바꿔 그린다(산들 달리기 코드는 그대로)
+    const runner = (p, k, c) => { const raw = g.drawImage; g.drawImage = function (im, ...a) { if (im === SandeulRunner.img && a[0] === 484 && a[1] === 447 && birdParts()) { g.drawImage = raw; g.save(); g.translate(a[4] + 78, a[5] + 44); seagull(g, c); g.restore(); g.drawImage = swap; } else raw.call(g, im, ...a); }; const swap = g.drawImage; try { SandeulRunner.draw(g, p, k, c); } finally { delete g.drawImage; } };
+    const gull = (t, c) => { let i = 1; while (i < GULL.length - 1 && GULL[i][0] < t) i++; const a = GULL[i - 1], b = GULL[i]; if (t < a[0] || t > b[0]) return; const u = ease(seg(t, a[0], b[0])), s = mix(a[3], b[3], u); if (s < .03) return; g.save(); g.translate(mix(a[1], b[1], u), mix(a[2], b[2], u) + Math.sin(c * 1.6) * 5); g.rotate(Math.sin(c * 1.1) * .06); g.scale(s, s); seagull(g, c); g.restore(); };
 
     /* ── 장면들. t: 이야기 속 시간, c: 실제 시계(숨쉬기, 반짝임) ── */
     // 0~6초, 61~68초: 산들. 머리카락이 부산의 산이다
@@ -134,17 +148,17 @@ window.BussanOpening = (() => {
       const fin = t > 34, K = fin ? .31 : .5, fx = fin ? 178 : 176, fy = fin ? 712 : 700, hx = fx + 262 * K, hy = fy - 622 * K, z = 22 ** (e * e * .35 + e * .65), px = mix(hx, W / 2, ease(e)), py = mix(hy, HH / 2, ease(e));
       const near = (d) => { g.translate(px, py); g.scale(1 + (z - 1) * d, 1 + (z - 1) * d); g.translate(-hx, -hy); };
       g.fillStyle = "#a5dcec"; g.fillRect(-60, -60, W + 120, HH + 120);
-      g.save(); near(.35); const im = pic.hills; if (im.naturalWidth) { const h = 1000, w = h * im.naturalWidth / im.naturalHeight, dx = (((fin ? 0 : t * 26) % 60) + 60) % 60; g.drawImage(im, -250 + dx, -92, w, h); } g.restore();
-      wash([255, 214, 160], .16); g.fillStyle = vgrad(-20, 420, "rgba(9,58,74,.62)", "rgba(9,58,74,.3)", "rgba(9,58,74,0)"); g.fillRect(-60, -60, W + 120, 500);
+      g.save(); near(.35); const im = pic.trail; if (im.naturalWidth) { const h = 1000, w = h * im.naturalWidth / im.naturalHeight, dx = fin ? 0 : t * 26; g.drawImage(im, -250 + dx, -92, w, h); } g.restore();
+      g.fillStyle = vgrad(-20, 420, "rgba(10,70,130,.42)", "rgba(10,70,130,.26)", "rgba(10,70,130,0)"); g.fillRect(-60, -60, W + 120, 500);
       if (fin) crowd(t, c);
-      g.save(); near(1); g.fillStyle = "rgba(6,40,34,.35)"; g.beginPath(); g.ellipse(fx, fy + 3, 175 * K, 17 * K, 0, 0, TAU); g.fill(); g.translate(fx, fy); g.imageSmoothingQuality = "high"; SandeulRunner.draw(g, calm ? .02 : c * 1.45, K, calm ? 0 : c); g.restore();
+      g.save(); near(1); g.fillStyle = "rgba(6,40,34,.35)"; g.beginPath(); g.ellipse(fx, fy + 3, 175 * K, 17 * K, 0, 0, TAU); g.fill(); g.translate(fx, fy); g.imageSmoothingQuality = "high"; runner(calm ? .02 : c * 1.45, K, calm ? 0 : c); g.restore();
       if (e > .04 && inner) { // 머리카락 사이로 구름 낀 부산이 열린다
         const r = 31 * z * seg(e, .04, .3), k = clamp(r * 1.9 / HH, .05, 1); g.save(); g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, q = r * (1 + .06 * Math.sin(a * 5 + 1) + .04 * Math.sin(a * 9)); g.lineTo(px + Math.cos(a) * q, py + Math.sin(a) * q * .86); } g.clip(); g.translate(px, py); g.scale(k, k); g.translate(-W / 2, -HH / 2); inner(); g.restore();
         if (e < 1) for (let i = 0; i < 15; i++) { const a = i / 15 * TAU + .2, s = r / 330 * (.8 + rnd(i) * .5); g.save(); g.globalAlpha = seg(e, .04, .14) * (1 - seg(e, .84, .99)); g.translate(px + Math.cos(a) * r * 1.02, py + Math.sin(a) * r * .9); g.scale(s, s); g.rotate((rnd(i + 5) - .5) * .5); g.drawImage(puff[0], -260, -185); g.restore(); }
       }
     }
     function crowd(t, c) { // 마지막에 다섯이 모두 모인다
-      for (const [n, x, y, h, at, lit] of [["gu", 72, 566, 116, 64.6], ["geo", 318, 672, 92, 65], ["beon", 56, 724, 130, 65.4], ["bul", 272, 744, 92, 65.8, [255, 170, 70]], ["kkoe", 196, 470, 90, 66.2]]) { const k = calm ? +(t > at) : back(seg(t, at, at + .9)); if (k > 0) who(n, x, y, h * k, c + x, { lit, ground: n !== "kkoe" }); } }
+      for (const [n, x, y, h, at, lit] of [["gu", 72, 545, 116, 64.6], ["geo", 318, 672, 92, 65], ["beon", 56, 724, 130, 65.4], ["bul", 306, 517, 92, 65.8, [255, 170, 70]], ["kkoe", 186, 470, 90, 66.2]]) { const k = calm ? +(t > at) : back(seg(t, at, at + .9)); if (k > 0) who(n, x, y, h * k, c + x, { lit, ground: n !== "kkoe" && n !== "bul" }); } }
     // 부산 바다 위를 낮게 난다 → 먹구름
     function sea(t, c) { const u = seg(t, 4, 10), dk = ease(seg(t, 8.2, 9.8)); lay("sea1", mix(.3, .52, u), mix(.62, .45, u), 1.05 + u * u * 1.1); shimmer(t, c, mix(690, 820, u)); wash([14, 24, 58], dk * .72); lay("storm", .5, .5, 1.02, W / 2, HH / 2, ease(seg(t, 9.1, 10))); fly(WALL.a, (t - 4) * .95, cloudAt); if (dk) { g.save(); g.globalAlpha = dk * (1 - seg(t, 9.3, 10)); for (let i = 0; i < 6; i++) { const s = 1 + rnd(i) * .5; g.drawImage(puff[2], i * 90 - 170 + Math.sin(c * .4 + i) * 8, mix(-330, -120 + (i % 2) * 40, dk), 520 * s * .7, 330 * s * .7); } g.restore(); } }
     const shimmer = (t, c, y0) => { g.fillStyle = "rgba(255,255,255,.35)"; for (let i = 0; i < 24; i++) { const y = y0 + (i * 9.3) % 180, w = 6 + 16 * Math.abs(Math.sin(c * 1.1 + i * 1.7)); if (y < HH + 40) g.fillRect(rnd(i) * W - w / 2, y, w, 1.6); } };
@@ -185,7 +199,18 @@ window.BussanOpening = (() => {
         const sp = bell(t, 27, 27.5, 28, 28.7); g.fillStyle = `rgba(255,255,255,${.85 * sp})`; for (let i = 0; i < 40; i++) { const a = -Math.PI * (.12 + rnd(i) * .76), r = up * (120 + rnd(i + 8) * 420); g.beginPath(); g.arc(W / 2 + Math.cos(a) * r, y + Math.sin(a) * r * .8 + up * up * 160, 1.5 + rnd(i + 20) * 5, 0, TAU); g.fill(); } }
     }
     // 큰 소나무가 눈앞을 스치면 그 뒤는 해 질 녘 절 마당이다. 불 켜진 창으로 들어간다
-    const pines = (d, a = 1) => fly([[-250, 0, 1.6, .8], [270, 0, 2.3, .9], [-330, 0, 3.1, 1.05], [350, 0, 4, 1.1]], d, () => { g.globalAlpha *= a; g.drawImage(trunk, -330, -470, 660, HH); if (pic.rock.naturalWidth) g.drawImage(pic.rock, -300, 210, 600, 291); });
+    // 소나무는 줄기 무늬를 위로 이어 붙이고 솔가지를 층층이 달아, 멀리 있어도 화면 위 끝을 넘어간다
+    const TILE = TAU / .011, bark = bake(660, Math.round(TILE * 1.5), x => { x.scale(1.5, 1.5); const e = 220, edge = (s, y) => e + s * (94 + Math.sin(y * .011 + s) * 14); x.fillStyle = "#4a2f24"; x.beginPath(); for (let y = -10; y <= TILE + 10; y += 10) x.lineTo(edge(-1, y), y); for (let y = TILE + 10; y >= -10; y -= 10) x.lineTo(edge(1, y), y); x.fill(); x.save(); x.clip();
+      for (let j = 0; j < 40; j++) for (const o of [-TILE, 0, TILE]) { const X = e - 108 + (j % 8) * 30 + rnd(j) * 16, y = Math.floor(j / 8) * 114 + rnd(j + 20) * 80 + o, h = 90 + rnd(j + 40) * 70, w = 9 + rnd(j + 60) * 8; x.fillStyle = ["#6d4630", "#7d5239", "#5d3b2a"][j * 7 % 3]; x.beginPath(); x.moveTo(X, y); x.bezierCurveTo(X + w * 1.5, y + h * .25, X + w * .4, y + h * .6, X + w * .6, y + h); x.bezierCurveTo(X - w, y + h * .75, X - w * 1.3, y + h * .35, X, y); x.fill(); x.strokeStyle = "#a9745055"; x.lineWidth = 1.6; x.beginPath(); x.moveTo(X - 1, y + h * .15); x.quadraticCurveTo(X + w * .4, y + h * .4, X, y + h * .75); x.stroke(); }
+      const sh = x.createLinearGradient(e - 100, 0, e + 100, 0); sh.addColorStop(0, "#1d0f0a99"); sh.addColorStop(.4, "#1d0f0a00"); sh.addColorStop(1, "#1d0f0a88"); x.fillStyle = sh; x.fillRect(e - 180, 0, 360, TILE); x.restore(); });
+    const boughs = [0, 1].map(v => bake(1080, 600, x => { x.scale(1.2, 1.2); const cx = 450, L = v ? [[-250, 210], [235, 270], [-120, 120], [140, 130]] : [[245, 200], [-240, 275], [110, 115], [-130, 140]]; x.lineCap = "round";
+      for (const [d, y] of L) { x.strokeStyle = "#4a2f24"; x.lineWidth = 20; x.beginPath(); x.moveTo(cx, y + 90); x.quadraticCurveTo(cx + d * .5, y + 74, cx + d, y + 8); x.stroke(); x.strokeStyle = "#7d5239"; x.lineWidth = 7; x.stroke(); }
+      const T = L.flatMap(([d, y], i) => Array.from({ length: 9 }, (_, j) => [cx + d * (.72 + rnd(i * 9 + j + v * 50) * .5), y + (rnd(i * 9 + j + 100) - .5) * 86, 62 + rnd(i * 9 + j + 200) * 34])).sort((a, b) => a[1] - b[1]);
+      T.forEach(([X, Y, n], j) => { x.lineWidth = 3; for (let c = 0; c < 3; c++) { x.strokeStyle = ["#143a2b", "#2c6340", "#5f9a4c"][c]; x.beginPath(); for (let q = c; q < 33; q += 3) { const w = Math.PI * (.92 + q / 32 * 1.16), l = n * (.8 + rnd(q + j) * .3) * (1 - c * .1); x.moveTo(X, Y); x.quadraticCurveTo(X + Math.cos(w) * l * .6, Y + Math.sin(w) * l * .5, X + Math.cos(w) * l, Y + Math.sin(w) * l * .8); } x.stroke(); } }); }));
+    const pines = (d, a = 1) => fly([[-250, 0, 1.6, .8, 0, 0], [270, 0, 2.3, .9, 0, 1], [-330, 0, 3.1, 1.05, 0, 1], [350, 0, 4, 1.1, 0, 0]], d, o => {
+      g.globalAlpha *= a; const top = -(HH / 2 + 80) * (o[2] - d) / o[3], hi = Math.min(top, -470); for (let y = 330; y > hi; y -= TILE) g.drawImage(bark, -220, y - TILE, 440, TILE + 1.5);
+      for (let y = -2350, i = 0; y < -880; y += 290, i++) if (y + 500 > hi) g.drawImage(boughs[(i + o[5]) % 2], -450, y, 900, 500);
+      if (pic.rock.naturalWidth) { g.fillStyle = "rgba(40,28,22,.38)"; g.beginPath(); g.ellipse(10, 488, 285, 24, 0, 0, TAU); g.fill(); g.drawImage(pic.rock, 0, 0, pic.rock.naturalWidth, pic.rock.naturalHeight * .955, -300, 210, 600, 278); } });
     const gate = (t, c) => { const e = seg(t, 32.3, 34.9) ** 1.2; dive("gate", [.4, .475, .6, .6], [.5, .5, 1.12], e, null, e > .02 ? () => { g.globalAlpha = 1; door(t, c); } : null, (m, x, y, w) => { glow(x, y, w * 1.6, [255, 214, 130], .55 * (1 - e)); }); motes(14, 90, c, [255, 214, 140], 16, 2.6); pines((t - 30.6) * 1.15); };
     function woods(t, c) { const z = seg(t, 30, 32), x = mix(-330, W + 330, ease(z)); g.save(); g.beginPath(); g.rect(x, -60, 1200, HH + 120); g.clip(); sky2(t, c); g.restore(); g.save(); g.beginPath(); g.rect(-900, -60, x + 900, HH + 120); g.clip(); gate(t, c); g.restore(); g.drawImage(trunk, x - 396, -30, 792, HH * 1.2); }
     // 문 앞. 천녀를 막았던 빛이 새어 나오고, 문이 열리며 꾀꼬리가 날아오른다
@@ -267,16 +292,15 @@ window.BussanOpening = (() => {
       put(E.logo, Math.max(first, hello ? 0 : seg(t, 64.4, 65.4)), -14); put(E.tap, hello ? 0 : first, 12); put(E.sub, hello ? 1 : end, 12); text(E.sub, hello ? "오늘도 같이 달리자!" : "산마다 이야기가 하나씩 살아.\n어느 산부터 깨울까?");
       put(E.name, on, 18); put(E.alt, on, 18); put(E.q, on * seg(t, a[1], a[1] + .6), 18); el.classList.toggle("day", !!m.day);
       text(E.alt, `코스에서 가장 높은 곳, 약 <b>${Math.round(mix(m.lo, m.hi, ease(seg(t, a[0] + .1, a[1]))))}m</b>`);
-      if (now !== last) { now = last; text(E.name, m.n); text(E.q, m.q); tabs.forEach((b, j) => { b.classList.toggle("now", j === last); b.toggleAttribute("aria-current", j === last); }); }
-      const bar = hello ? 0 : Math.min(1 - first, 1 - seg(t, 64.6, 65.6)); put(E.nav, bar); put(E.run, calm ? 0 : bar); put(E.skip, hello ? 1 : 1 - end); put(E.go, end, 14);
-      let j = 0; while (j < 5 && p > STOPS[j + 1]) j++; E.done.style.transform = `scaleX(${clamp((j - .5 + (j < 5 ? seg(p, STOPS[j], STOPS[j + 1]) : 1)) / 5)})`;
+      if (now !== last) { now = last; text(E.name, m.n); text(E.q, m.q); }
+      put(E.run, calm || hello ? 0 : seg(t, 2.6, 3.2) * (1 - seg(t, 64.6, 65.6))); put(E.skip, hello ? 1 : 1 - end); put(E.go, end, 14);
       if (on > 0 && topped < last) { topped = last; if (!calm && !hello) opt.fx?.(m.fx); } if (t < a[0] && topped >= last) topped = last - 1;
     }
 
     /* ── 움직이기: goal은 손이 가리키는 곳, cur는 부드럽게 뒤따르는 곳 ── */
     let goal = 0, cur = 0, ride = false, glide = null, fling = 0, last = 0, clock = 0, dead = false, over = false, drag = null, moved = false, woke = false, frozen = "";
     const wake = async () => { if (woke) return; woke = true; try { await opt.unlock?.(); } catch {} opt.sound?.("logo"); };
-    const setRide = v => { ride = v && !calm; if (ride) { glide = null; fling = 0; if (goal >= 1) goal = 0; } E.run.textContent = ride ? "멈추기" : "달리기"; };
+    const setRide = v => { ride = v && !calm; if (ride) { glide = null; fling = 0; if (goal >= 1) goal = 0; } E.run.classList.toggle("on", ride); E.run.setAttribute("aria-label", ride ? "멈추기" : "달리기"); };
     const nudge = d => { setRide(false); glide = null; goal = clamp(goal + d); };
     const glideTo = p => { setRide(false); fling = 0; if (calm) goal = cur = p; else glide = p; };
     const next = d => { const at = glide ?? goal, s = d > 0 ? STOPS.find(x => x > at + .004) : [...STOPS].reverse().find(x => x < at - .004); if (s !== undefined) glideTo(s); };
@@ -298,7 +322,6 @@ window.BussanOpening = (() => {
     const drop = () => { if (drag && moved && performance.now() - drag.at < 80) fling = clamp(drag.v, -.2, .2); drag = null; }; E.hit.addEventListener("pointerup", drop); E.hit.addEventListener("pointercancel", drop);
     E.hit.addEventListener("click", () => { if (moved) { moved = false; return; } if (hello) return finish(); wake(); if (calm) next(1); else if (ride) setRide(false); else if (goal < 1) setRide(true); });
     el.addEventListener("wheel", e => { e.preventDefault(); if (hello || calm) return; wake(); fling = 0; nudge(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -160, 160) / 9500); }, { passive: false });
-    tabs.forEach(b => b.addEventListener("click", () => glideTo(STOPS[+b.dataset.i + 1])));
     E.run.addEventListener("click", () => { wake(); setRide(!ride); }); E.skip.addEventListener("click", finish); E.go.addEventListener("click", finish);
     const key = e => { if (e.key === "Escape") return finish(); if (hello) return; const d = { ArrowUp: 1, ArrowLeft: 1, PageDown: 1, ArrowDown: -1, ArrowRight: -1, PageUp: -1 }[e.key]; if (d) { e.preventDefault(); wake(); next(d); } }; addEventListener("keydown", key);
     if (!opt.locked && !calm) { wake(); if (!hello) setRide(true); }
