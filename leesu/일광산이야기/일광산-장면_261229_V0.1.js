@@ -1,5 +1,5 @@
 // 일광산 장면 시험 코드 (대표 장면 l3, m2, n2, o1 과 꼬마 번개 컷 n3, o2, o3). donghee/앱/이야기그림_만들기/scene.js 의 마지막 줄 await fetch("/done"...) 앞에 일광산-인물후보, 일광산-꼬마번개, 이 파일 순서로 붙인다.
-// mv=1 을 주면 장 안의 컷을 카메라 하나로 이어 찍는다: 3장은 n2(0~3.4초)와 n3(2.6~8초), 4장은 o3(0~10초). 묶기는 일광산-이어찍기묶기_261230_V0.1.py. 장산도 컷 이름에 l m n o 를 써서, 지금은 장산 부분을 끄고 그려야 한다
+// mv=1 을 주면 장 안의 컷을 카메라 하나로 이어 찍는다: 1장은 l1(0~5.8초)과 l3(5~10초), 2장은 m1(0~3.4초)과 m2(2.6~10초), 3장은 n2(0~3.4초)와 n3(2.6~8초), 4장은 o3(0~10초). 그릴 준비는 일광산-그리기준비_261231_V0.1.py(장산 부분을 끄고 합친다), 묶기는 일광산-묶기_261231_V0.1.py
 // 설명: leesu/일광산이야기/일광산-3컷표_261229_V0.1.md
 // ================= 일광산 대표 장면: l 1장, m 2장, n 3장, o 4장 =================
 // 황령산의 산과 밤하늘(LT, night)을 따르고, 구봉산의 바다를 빌려 쓴다. 왼쪽이 일광산 쪽, 오른쪽이 월음산 쪽
@@ -13,14 +13,14 @@ if(q.length===2&&"lmno".includes(q[0])){
  // 산 하나. SPLIT이면 가운데가 갈라져 두 봉우리 사이에 골짜기가 난다
  const SPLIT=q[0]==="o"||q==="n3",SEA=q[0]==="o";
  const vx=(x,z)=>x+.3*Math.sin(z*.8+.4),floor=z=>mix(1.5,-.42,ss(-2.2,3.6,z));
- const LAYER=["n2","n3","o1","o2","o3"].includes(q),band=(x,z,h)=>h*4.4+.34*Math.sin(x*1.5+z*1.05)+.18*Math.sin(x*3.3-z*2.2)+.08*Math.sin(x*6.1+z*4.3),
+ const LAYER=["l1","m1","n2","n3","o1","o2","o3"].includes(q),band=(x,z,h)=>h*4.4+.34*Math.sin(x*1.5+z*1.05)+.18*Math.sin(x*3.3-z*2.2)+.08*Math.sin(x*6.1+z*4.3),
   roll=(x,z,h)=>{const b=band(x,z,h),f=b-Math.floor(b);return .045*Math.pow(Math.sin(Math.PI*f),.5)*ss(-.35,.15,h)};
  const BASE=(x,z)=>{const P0=[[-1.7,-1.3,3.05,2.5],[1.8,-1.5,2.95,2.5],[0,-1.7,3.2,2.1],[-4.8,.1,1.3,2.2],[5,-.1,1.25,2.2],[0,-6.5,2.4,3],[-7.2,-4,2.1,2.6],[7.2,-4.5,2.2,2.6],[-2.9,2.7,.32,1.5],[3,2.5,.28,1.5]];let h=0;for(const[a,b,c,r]of P0){const d=Math.hypot(x-a,z-b)/r;h=Math.log(Math.exp(h*2.4)+Math.exp(2.4*c*Math.exp(-d*d*.8)))/2.4}return h-.4+.05*Math.sin(x*1.7+z*1.1)};const MTN0=(x,z)=>{let h=BASE(x,z);
-  if(SPLIT&&z<4.2){const v=Math.abs(vx(x,z)),c=floor(z)+1.45*v**1.15;const hs=-Math.log(Math.exp(-h*7)+Math.exp(-c*7))/7;h=SEA?hs:mix(h,hs,1-ss(.2,1.8,z))}
+  if(SPLIT&&(SEA||z<4.2)){const v=Math.abs(vx(x,z)),c=floor(z)+1.45*v**1.15;const hs=-Math.log(Math.exp(-h*7)+Math.exp(-c*7))/7;h=SEA?hs:mix(h,hs,1-ss(.2,1.8,z))}
   if(SEA)h-=2.2*ss(3.2,5.6,z);return h};
  const water=(x,z)=>q[0]==="o"&&z>-2.4&&z<4.4?Math.exp(-((vx(x,z)/.13)**2)):0;
  // 3장은 앞쪽이 평지라, 비탈에만 띠를 두른다
- const lw=(x,z)=>{if(q[0]!=="n")return 1;const e=.06;return ss(.1,.3,Math.hypot(MTN0(x+e,z)-MTN0(x-e,z),MTN0(x,z+e)-MTN0(x,z-e))/(2*e))};
+ const lw=(x,z)=>{if(q[0]==="o")return 1;const e=.06;return ss(.1,.3,Math.hypot(MTN0(x+e,z)-MTN0(x-e,z),MTN0(x,z+e)-MTN0(x,z-e))/(2*e))};
  const MTN=(x,z)=>{const h=MTN0(x,z);return LAYER?h+roll(x,z,h)*(1-ss(.05,.5,water(x,z)))*lw(x,z):h};
  const mountain=(w=30,d=34,z0=-.5,nx=560,nz=620)=>{const g=new T.PlaneGeometry(w,d,nx,nz);g.rotateX(-Math.PI/2);g.translate(0,0,z0);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#5a7048"),B=new T.Color("#93a062"),Wc=new T.Color("#7fa9c6"),Sd=new T.Color("#cdb48a"),C=new T.Color();
   const LC=["#7fae52","#33706c","#5b9447","#2c5f5a"].map(c=>new T.Color(c)),Ct=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i),w0=water(x,z),h0=MTN0(x,z),y=MTN(x,z)-.035*w0;v.setY(i,y);C.copy(A).lerp(B,.5+.5*Math.sin(x*.9+z*.7+1));
@@ -44,7 +44,7 @@ if(q.length===2&&"lmno".includes(q[0])){
  const r=rig(S,{size:9,pts:2}),t=.5;
 
  // 1장 l3. 일광산 쪽 솔숲에 내려앉은 금옥. 고개를 숙이고, 멀리 총각의 초롱 불빛
- if(q==="l3"){const hh=(x,z)=>{const e=Math.max(0,-z-1.2);return .08*Math.sin(x*.9+z)+e*e*.012+.16*e*(.5+.5*Math.sin(x*.4+z*.3))};
+ if(q==="l3"&&!MV){const hh=(x,z)=>{const e=Math.max(0,-z-1.2);return .08*Math.sin(x*.9+z)+e*e*.012+.16*e*(.5+.5*Math.sin(x*.4+z*.3))};
   {const g=new T.PlaneGeometry(40,30,700,520);g.rotateX(-Math.PI/2);g.translate(0,0,0);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#56684a"),B=new T.Color("#87935f"),C=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i);v.setY(i,hh(x,z));C.copy(A).lerp(B,.5+.5*Math.sin(x*.8+z));co.set([C.r,C.g,C.b],i*3)}g.setAttribute("color",new T.BufferAttribute(co,3));g.computeVertexNormals();add(S,g,clay("#ffffff",{vc:true,n:16,bump:4}))}
   for(const[x,z,s,k,c]of[[-3.6,-2.2,1.8,0,"#ffffff"],[-1.8,-4.4,1.6,2,"#d6ecff"],[3.3,-3.2,1.7,1,"#ffd9a0"],[5.4,-1.6,1.6,3,"#e0ffe4"],[-5.6,-5.2,1.7,1,"#d6ecff"],[5.9,-6.4,1.6,2,"#ffffff"],[-.4,-8.5,1.5,0,"#e0ffe4"],[3.6,-9.5,1.4,1,"#d6ecff"]])pine(S,x,hh(x,z)-.05,z,s,k,c);
   far(["#4a6488","#577396","#43597a"],-1.6,-15);
@@ -59,7 +59,7 @@ if(q.length===2&&"lmno".includes(q[0])){
   const pp=proj(pin.toArray(),cam),lp=proj(lamp.position.toArray(),cam);await out("il-l3.jpg",{},g=>night(g,[560,96,38],t),g=>{glowAt(pp,70,"rgba(255,214,140,")(g);glowAt(lp,46,"rgba(255,170,90,")(g)})}
 
  // 2장 m2. 능선 바위에 나란히 앉은 금옥과 총각의 뒷모습. 앞에는 보름달
- if(q==="m2"){const hh=(x,z)=>-.02*z*z*.12+.06*Math.sin(x*1.1+z)-ss(-.5,-4,z)*2.4;
+ if(q==="m2"&&!MV){const hh=(x,z)=>-.02*z*z*.12+.06*Math.sin(x*1.1+z)-ss(-.5,-4,z)*2.4;
   {const g=new T.PlaneGeometry(30,22,520,380);g.rotateX(-Math.PI/2);g.translate(0,0,-4);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#56684a"),B=new T.Color("#87935f"),C=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i);v.setY(i,hh(x,z));C.copy(A).lerp(B,.5+.5*Math.sin(x*.8+z));co.set([C.r,C.g,C.b],i*3)}g.setAttribute("color",new T.BufferAttribute(co,3));g.computeVertexNormals();add(S,g,clay("#ffffff",{vc:true,n:16,bump:4}))}
   // 아래로 펼쳐진 먼 능선
   for(const[x,z,s,c]of[[-6,-11,3.2,"#4f6a8e"],[-1,-13,3.6,"#5a7598"],[5,-11.5,3.3,"#4a6488"],[9,-14,3.8,"#577396"],[-10,-14,3.6,"#4a6488"]])ball(S,x,-4.6,z,s,c,[1.6,.9,.8],{n:9});far(["#3f577a","#4a6286","#3b5274"],-5.2,-22);
@@ -93,7 +93,7 @@ if(q.length===2&&"lmno".includes(q[0])){
   const hp=proj([tx,hs.position.y+.15,tz],cam);await out("il-o1.jpg",{},g=>moonsky(g,[150,118,40],t),g=>glowAt(hp,34,"rgba(255,170,90,")(g))}
 
  // 바다와 월명사 (4장 o1과 같다)
- const seaPlane=(tt=t,P=S)=>{const g=new T.PlaneGeometry(60,26,300,150);g.rotateX(-Math.PI/2);g.translate(0,-.62,17);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#2e4868"),B=new T.Color("#6686ac"),MO=new T.Color("#dbe9ff"),C=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i),w=Math.sin(z*2.1+.7*Math.sin(x*.55+z*.2)+tt*TAU/3);v.setY(i,-.62+.07*w+.03*Math.sin(x*1.3-z+tt*TAU/3));C.copy(A).lerp(B,ss(.1,1,w));const d=Math.abs(x+1.5+(z-4)*.12)/(1.1+.09*Math.abs(z)),e=Math.exp(-d*d)*ss(-.35,.75,w+.35*Math.sin(x*3.1+z*1.7));C.lerp(MO,.55*e);co.set([C.r,C.g,C.b],i*3)}g.setAttribute("color",new T.BufferAttribute(co,3));g.computeVertexNormals();return add(P,g,clay("#ffffff",{vc:true,n:12,bump:4,rough:.75}))};
+ const seaPlane=(tt=t,P=S)=>{const g=new T.PlaneGeometry(60,27.04,300,156);g.rotateX(-Math.PI/2);g.translate(0,-.62,16.48);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#2e4868"),B=new T.Color("#6686ac"),MO=new T.Color("#dbe9ff"),C=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i),w=Math.sin(z*2.1+.7*Math.sin(x*.55+z*.2)+tt*TAU/3);v.setY(i,-.62+.07*w+.03*Math.sin(x*1.3-z+tt*TAU/3));C.copy(A).lerp(B,ss(.1,1,w));const d=Math.abs(x+1.5+(z-4)*.12)/(1.1+.09*Math.abs(z)),e=Math.exp(-d*d)*ss(-.35,.75,w+.35*Math.sin(x*3.1+z*1.7));C.lerp(MO,.55*e);co.set([C.r,C.g,C.b],i*3)}g.setAttribute("color",new T.BufferAttribute(co,3));g.computeVertexNormals();return add(P,g,clay("#ffffff",{vc:true,n:12,bump:4,rough:.75}))};
  const temple=()=>{const tx=.25*Math.sin(3.2*.8+.4)+.95,tz=3.2,hs=new T.Group();hs.position.set(tx,MTN(tx,tz)-.02,tz);hs.rotation.y=-.5;hs.scale.setScalar(.2);S.add(hs);hanok(hs,{lit:true});return hs.position};
  // 꼬마 번개가 서는 자리: 갈라진 골짜기, 시내 오른쪽 기슭
  const boltAt=(bz,side,o={},sc=.75)=>{const bx=-.3*Math.sin(bz*.8+.4)+side,by=MTN(bx,bz),{g,tip}=BOLT(o);g.position.set(bx,by-.02,bz);g.scale.setScalar(sc);S.add(g);return{g,tip,p:Vx(bx,by,bz)}};
@@ -209,4 +209,103 @@ if(q.length===2&&"lmno".includes(q[0])){
    await out(n,{},gg=>skyO(gg,O.cam,O.fv,.5+.25*Math.sin(TAU*t/3)),gg=>{if(vis(O.cam,hv))glowAt(hp,Math.min(90,34*(16.5/dT)**.4)*fl,"rgba(255,170,90,")(gg);
     if(k>.02&&vis(O.cam,p.toArray())){glowAt([dpp[0]-6,dpp[1]-6],22*(1.45/dD)**.43*k*(1+.8*sp),"rgba(225,240,255,",.8)(gg);
      if(sp>.02&&k>.5){const x=dpp[0]-9,y=dpp[1]-9,L=34*sp;gg.globalCompositeOperation="screen";for(const[a,b]of[[L,0],[0,L]]){const l=gg.createLinearGradient(x-a,y-b,x+a,y+b);l.addColorStop(0,"rgba(235,245,255,0)");l.addColorStop(.5,`rgba(235,245,255,${.9*sp})`);l.addColorStop(1,"rgba(235,245,255,0)");gg.strokeStyle=l;gg.lineWidth=2;gg.beginPath();gg.moveTo(x-a,y-b);gg.lineTo(x+a,y+b);gg.stroke()}gg.globalCompositeOperation="source-over"}}});clear(G)})}
+
+ // ================= 1장, 2장 이어 찍기 (mv=1) =================
+ // 1장(10초): l1(0~5.8초) 산 하나 → 별로 올라감 → 먹구름이 별을 밀어냄 → 별이 떨어짐. l3(5.0~10초) 별이 솔숲에 내려앉아 금옥이 된다. 7~10초 되풀이
+ // 2장(10초): m1(0~3.4초) 먹구름이 별빛을 감싸 능선 너머로. m2(2.6~10초) 두 불빛이 만나 나란히 앉고, 달이 차고, 카메라가 물러나 먹구름. 7~10초 되풀이
+ const ez3=x=>1-(1-Math.min(Math.max(x,0),1))**3,LP=t=>TAU*t/3;
+ const HZ=c=>{const f=c.getWorldDirection(Vx());return proj(c.position.clone().addScaledVector(Vx(f.x,0,f.z).normalize(),1000).toArray(),c)[1]};
+ // 하늘은 카메라 방향을 따른다 (4장과 같은 방법)
+ const STARS=Array.from({length:1400},(_,i)=>{const a=i*2.39996+.3*Math.sin(i*12.9898),e=Math.asin(Math.min(.97,.06+.9*((i*.6180339+.37*Math.sin(i*78.233))%1+1)%1));return[Vx(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a)),1.1+(i%4)*.55,i]});
+ const skyAt=(g,c,H,sh,a=1,turn=0)=>{const f=c.getWorldDirection(Vx()),dy=HZ(c)-H,ax=Vx(0,1,0);const l=g.createLinearGradient(0,dy,0,H0*.75+dy);l.addColorStop(0,"#26375c");l.addColorStop(.55,"#4a6690");l.addColorStop(1,"#8fa9bd");g.fillStyle=l;g.fillRect(0,0,W,H0);
+  for(const[d0,z,i]of STARS){const d=turn?d0.clone().applyAxisAngle(ax,turn):d0;if(d.dot(f)<.6)continue;const[x,y]=proj(c.position.clone().addScaledVector(d,1000).toArray(),c);if(x<-4||x>W+4||y<-4||y>H0)continue;g.globalAlpha=a*(.45+.5*Math.sin(sh*3+i*1.9)**2)*ss(.08,.3,d.y);g.fillStyle="#fff";g.beginPath();g.arc(x,y,z,0,TAU);g.fill()}g.globalAlpha=1};
+ const dirAt=(c,x,y)=>Vx(x/W*2-1,1-y/H0*2,.5).unproject(c).sub(c.position).normalize();
+ // 달. k: 0 초승달 가까이, .5 반달, 1 보름달. 오른쪽부터 찬다
+ const moonAt=(g,x,y,r,k,a=1)=>{if(a<=.01)return;g.save();g.globalCompositeOperation="screen";for(const[R,q0]of[[r*7,.34],[r*2.8,.5]]){const l=g.createRadialGradient(x,y,r*.5,x,y,R),v=q0*a*(.3+.7*k);l.addColorStop(0,`rgba(176,208,255,${v})`);l.addColorStop(.4,`rgba(140,182,250,${v*.38})`);l.addColorStop(1,"rgba(130,175,250,0)");g.fillStyle=l;g.fillRect(0,0,W,H0)}g.globalCompositeOperation="source-over";g.globalAlpha=a;
+  g.fillStyle="rgba(92,122,168,.55)";g.beginPath();g.arc(x,y,r,0,TAU);g.fill();const d=g.createRadialGradient(x-r*.25,y-r*.25,r*.1,x,y,r);d.addColorStop(0,"#fffdf2");d.addColorStop(.75,"#fff6d8");d.addColorStop(1,"#ffedc0");g.fillStyle=d;g.beginPath();g.arc(x,y,r,-Math.PI/2,Math.PI/2);const w=2*k-1;g.ellipse(x,y,Math.abs(w)*r,r,0,Math.PI/2,Math.PI*1.5,w<0);g.fill();g.restore()};
+ // 안개: 산자락을 옆으로 흐른다
+ const hazeAt=(g,y0,t,a)=>{g.globalCompositeOperation="screen";for(let i=0;i<7;i++){const x=((i*173+t*(14+i%3*5))%(W+500))-250,y=y0+34*Math.sin(i*2.1),R=190+(i%3)*50;g.save();g.translate(x,y);g.scale(1,.2);const l=g.createRadialGradient(0,0,1,0,0,R);l.addColorStop(0,`rgba(176,200,232,${a})`);l.addColorStop(1,"rgba(176,200,232,0)");g.fillStyle=l;g.fillRect(-R,-R,2*R,2*R);g.restore()}g.globalCompositeOperation="source-over"};
+ // 인물이 있는 그림과 없는 그림을 따로 그려 빛 속에서 겹친다
+ const cT=new OffscreenCanvas(W,H0),gT=cT.getContext("2d");
+ const blend=(who,k,go)=>{const on=v=>who.forEach(m=>m.visible=v);if(k>=1||k<=0){on(k>=1);go();return null}on(true);go();gT.clearRect(0,0,W,H0);gT.drawImage(cA,0,0);on(false);go();on(true);return g=>{g.globalAlpha=k;g.drawImage(cT,0,0);g.globalAlpha=1}};
+ // 가장자리가 보이지 않는 부드러운 빛
+ const soft=(p,s,c,f=1)=>g=>{if(!(s>1)||f<=.004)return;g.globalCompositeOperation="screen";const l=g.createRadialGradient(p[0],p[1],0,p[0],p[1],s);for(let i=0;i<=12;i++){const u=i/12;l.addColorStop(u,`rgba(${c},${f*(Math.exp(-5.2*u*u)-Math.exp(-5.2))})`)}g.fillStyle=l;g.fillRect(p[0]-s,p[1]-s,2*s,2*s);g.globalCompositeOperation="source-over"},WARM="255,214,140";
+ const tail=(g,pts,w,a)=>{const n=pts.length-1,A=pts[0],B=pts[n];if(n<1||a<=0||!(Math.hypot(B[0]-A[0],B[1]-A[1])>2))return;g.globalCompositeOperation="screen";const nr=pts.map((p,i)=>{const u=pts[Math.max(0,i-1)],v=pts[Math.min(n,i+1)],d=Math.hypot(v[0]-u[0],v[1]-u[1])||1;return[-(v[1]-u[1])/d,(v[0]-u[0])/d]});
+  for(const[ww,c,k]of[[w*2.4,"255,196,110",.22],[w,"255,236,184",.7]]){const l=g.createLinearGradient(A[0],A[1],B[0],B[1]);l.addColorStop(0,`rgba(${c},0)`);l.addColorStop(.5,`rgba(${c},${a*k*.3})`);l.addColorStop(1,`rgba(${c},${a*k})`);g.fillStyle=l;g.beginPath();for(const s of[1,-1])for(let q=0;q<=n;q++){const i=s>0?q:n-q,h=s*ww*.5*(.1+.9*i/n);g.lineTo(pts[i][0]+nr[i][0]*h,pts[i][1]+nr[i][1]*h)}g.fill()}g.globalCompositeOperation="source-over"};
+ const twinkle=(g,p,L,a)=>{if(a<=.01)return;g.globalCompositeOperation="screen";for(const[x,y]of[[L,0],[0,L]]){const l=g.createLinearGradient(p[0]-x,p[1]-y,p[0]+x,p[1]+y);l.addColorStop(0,"rgba(255,232,180,0)");l.addColorStop(.5,`rgba(255,244,214,${a})`);l.addColorStop(1,"rgba(255,232,180,0)");g.strokeStyle=l;g.lineWidth=2;g.beginPath();g.moveTo(p[0]-x,p[1]-y);g.lineTo(p[0]+x,p[1]+y);g.stroke()}g.globalCompositeOperation="source-over"};
+ // 일광산 쪽 자락의 초가와 초롱, 금옥이 내려앉는 자리, 월음산 쪽 자리(3장의 별빛과 같은 곳)
+ const HOME=[-2.75,1.75],LAND=[-1.5,1.25],MOONSIDE=[1.9,-.6];
+ const homeOn=()=>{const[x,z]=HOME,ch=choga(S),y=MTN(x,z);ch.G.position.set(x,y-.03,z);ch.G.rotation.y=.25;ch.G.scale.setScalar(.27);const l=new T.Group();l.position.set(x+.36,y+.16,z+.3);l.scale.setScalar(.34);S.add(l);return l};
+ const mtnMV=()=>{mountain(30,34,-.5,1300,1480);forestMV((x,z)=>Math.hypot(x-HOME[0],z-HOME[1])>.62&&Math.hypot(x-LAND[0],z-LAND[1])>.4&&!(Math.abs(x-HOME[0]-.1)<.45&&z>HOME[1]));far(["#46597a","#506486","#41536f"],-3.6,-22)};
+ const litM={key:[-4,9,4],keyC:"#d3e1ff",keyI:2.0,skyC:"#9dbbe8",skyI:1.35,amb:.6,ambC:"#a9bde4",ap:.03};
+
+ if(MV&&q==="l1"){mtnMV();const lp=homeOn(),lampG=()=>{const g=new T.Group();lp.add(g);return g};
+  const c0=camera([0,5.6,19.5],[0,3.6,-1],27);c0.updateMatrixWorld(true);const HY=HZ(c0)-30;
+  const SP=Vx(-.5,8.05,-4),ld=Vx(LAND[0],MTN(...LAND)+.3,LAND[1]);
+  // 별 길: 구름에 밀려 왼쪽으로 조금 비켜났다가, 포물선으로 솔숲에 떨어진다
+  const P0=SP.clone().add(Vx(-1.35,-.35,.6)),FALL=new T.CatmullRomCurve3([P0,Vx(-2.75,7.2,-2.4),Vx(-2.75,5.2,-.4),ld],false,"centripetal");
+  const starP=t=>t<3.1?SP.clone().lerp(P0,ss(2.1,3.1,t)):FALL.getPoint(Math.min(1,((t-3.1)/2.3)**1.7));
+  const CL=[[0,.55,0,1.7,0,"#3d475c"],[1.5,.15,-.6,1.55,1,"#465168"],[-1.2,1.0,-.9,1.45,2,"#434e65"],[.7,-.55,-.4,1.15,1,"#4b566d"],[2.7,.75,-1.2,1.6,0,"#3f4a60"],[-2.3,1.55,-1.6,1.3,1,"#465168"],[.4,1.7,-1.5,1.9,2,"#394358"]].map(([x,y,z,s,k,c],i)=>({m:cloud(0,0,0,s,k,c),x,y,z,s,i}));
+  await film(q,0,5.8,async(t,n)=>{const G=lampG();paperLamp(G,t);
+   const up=ss(.9,2.9,t),dn=ss(3.5,5.3,t),e=up*(1-dn),cp=Vx(mix(0,-.55,up)-.65*dn,5.6+.5*e-1.9*dn,19.5-2.2*up-3.0*dn),tg=Vx(mix(0,-.5,up)-.85*dn,3.6+3.6*e-1.7*dn,-1),cam=camera(cp.toArray(),tg.toArray(),27);
+   const sp=starP(t),co=1-ez3((t-1.3)/1.7),sw=1+.16*ss(1.6,3.2,t);for(const c of CL){c.m.position.set(SP.x+.95+c.x*sw+7.5*co,SP.y+.35+c.y*sw+2.4*co,SP.z-.9+c.z);c.m.scale.setScalar(c.s*sw*(1+.02*Math.sin(t*2+c.i)))}
+   const G2=new T.Group();S.add(G2);light(G2,sp,.82);
+   draw(S,r,{...LT,cam,look:[tg.x,tg.y,tg.z],at:[0,1,-1],...litM,pts:[{p:[lp.position.x,lp.position.y+.15,lp.position.z+.3],c:"#ffb060",i:1.3,r:.1},{p:[sp.x-.2,sp.y+.1,sp.z+.7],c:"#ffd27a",i:mix(1.2,2.6,ss(4,5.4,t))}]});
+   const s2=proj(sp.toArray(),cam),l2=proj(lp.position.toArray(),cam),tw=.5+.5*Math.sin(t*3.2),fall=ss(3.05,3.5,t);
+   const tr=[];for(let j=14;j>=0;j--){const b=t-j*.035;if(b>=2.9)tr.push(proj(starP(b).toArray(),cam))}
+   await out(n,{},g=>skyAt(g,cam,HY,.5+t*.25),g=>{const hz=proj([0,.5,1],cam);hazeAt(g,hz[1],t,.13);glowAt(l2,34*(1+.08*Math.sin(t*5)),"rgba(255,170,90,",vis(cam,lp.position.toArray())?1:0)(g);tail(g,tr,9,fall);soft(s2,mix(92+22*tw,130,fall)+230*ss(5.0,5.7,t),WARM,.8)(g);twinkle(g,s2,mix(30+16*tw,26,fall),.75*(1-ss(5,5.4,t)))});clear(G);clear(G2)})}
+
+ if(MV&&q==="l3"){const hh=(x,z)=>{const e=Math.max(0,-z-1.2);return .08*Math.sin(x*.9+z)+e*e*.012+.16*e*(.5+.5*Math.sin(x*.4+z*.3))};
+  {const g=new T.PlaneGeometry(40,30,700,520);g.rotateX(-Math.PI/2);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#56684a"),B=new T.Color("#87935f"),C=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i);v.setY(i,hh(x,z));C.copy(A).lerp(B,.5+.5*Math.sin(x*.8+z));co.set([C.r,C.g,C.b],i*3)}g.setAttribute("color",new T.BufferAttribute(co,3));g.computeVertexNormals();add(S,g,clay("#ffffff",{vc:true,n:16,bump:4}))}
+  for(const[x,z,s,k,c]of[[-3.6,-2.2,1.8,0,"#ffffff"],[-1.8,-4.4,1.6,2,"#d6ecff"],[3.3,-3.2,1.7,1,"#ffd9a0"],[5.4,-1.6,1.6,3,"#e0ffe4"],[-5.6,-5.2,1.7,1,"#d6ecff"],[5.9,-6.4,1.6,2,"#ffffff"],[-.4,-8.5,1.5,0,"#e0ffe4"],[3.6,-9.5,1.4,1,"#d6ecff"]])pine(S,x,hh(x,z)-.05,z,s,k,c);
+  far(["#4a6488","#577396","#43597a"],-1.6,-15);
+  const ch=choga(S);ch.G.position.set(1.95,hh(1.95,-5.0)-.02,-5.0);ch.G.rotation.y=-.22;ch.G.scale.setScalar(.7);
+  const lamp=new T.Group();lamp.position.set(1.3,hh(1.3,-4.3)+.5,-4.3);lamp.scale.setScalar(.45);S.add(lamp);
+  pine(S,-2.9,-.15,4.0,1.8,1,"#76868c");for(let i=0;i<22;i++){const x=-4+i*.38+rnd()*.3,z=i%2?-.9-rnd()*.8:.9+rnd()*1.2;tuft(S,x,hh(x,z)+.03,z,1,TU[i%3])}
+  for(let i=0;i<9;i++){const x=-2.6+i*.7+rnd()*.3,z=1.4+rnd()*.6;const b=mk(lump(new T.SphereGeometry(.13+rnd()*.12,20,14),.05,6),clay(["#8f8a84","#a49c90","#7d8568"][i%3],{bump:6}));b.scale.y=.7;b.position.set(x,hh(x,z)+.06,z);S.add(b)}
+  const cE=camera([.9,2.25,12.4],[.45,2.15,-1.2],31);cE.lookAt(-.6,1.4,.6);cE.updateMatrixWorld(true);const HY=HZ(cE)-30,MD=dirAt(cE,560,96),s0=seed;
+  await film(q,5,10,async(t,n)=>{seed=s0;const G=new T.Group();S.add(G);const LG=new T.Group();lamp.add(LG);paperLamp(LG,t);
+   LOOK="GA";const bl=t<7?0:0,{g}=villager("GA",{t,blink:bl,eye:"down",smile:.2,head:[.4+.012*Math.sin(LP(t)),.08,.03]});g.position.set(-.95,0,1.3);g.rotation.y=.42;G.add(g);S.updateMatrixWorld(true);
+   const pin=Vx(-.35,0,.35);{let o=null;g.traverse(m=>{if(m.geometry?.type==="ExtrudeGeometry")o=m});if(o)o.getWorldPosition(pin)}
+   const e=1-ez3((t-5)/2),cam=camera([.9-.3*e,2.25+.9*e,12.4+1.5*e],[.45-.25*e,2.15+.95*e,-1.2],31),f=ss(5.0,5.9,t),st=Vx(-2.0,5.0,.2).lerp(Vx(-.95,1.45,1.6),f**1.5);
+   const k=ss(5.95,6.35,t),li=ss(5.45,6.0,t)*(1-ss(6.25,7,t)),tw=.5-.5*Math.cos(LP(t-7)*2);
+   const L2=new T.Group();if(t<6.1){S.add(L2);light(L2,st,1.5*(1-ss(5.8,6.1,t)))}
+   const pl=Vx(pin.x+.25,pin.y+.2,pin.z+.6),over=blend([g],k,()=>draw(S,r,{...LT,cam,look:[-.6-.1*e,1.4,.6],at:[0,1,-1],ap:.07,keyI:2.0,amb:.7,pts:[{p:lerpA([st.x,st.y+.2,st.z+.7],pl.toArray(),k),c:"#ffd27a",i:mix(2.4,2.2,k)+3.5*li,r:.1},{p:[lamp.position.x,lamp.position.y,lamp.position.z+.4],c:"#ffb060",i:2.4*(1+.06*Math.sin(LP(t)*2)),r:.1}]}));
+   const pp=proj(pin.toArray(),cam),lp=proj(lamp.position.toArray(),cam),s2=proj(st.toArray(),cam),mp=proj(cam.position.clone().addScaledVector(MD,1000).toArray(),cam);
+   const tr=[];if(t<6.1)for(let j=9;j>=0;j--){const b=Math.max(5,t-j*.035);tr.push(proj(Vx(-2.0,5.0,.2).lerp(Vx(-.95,1.45,1.6),ss(5.0,5.9,b)**1.5).toArray(),cam))}
+   await out(n,{},g=>{skyAt(g,cam,HY,.5+.25*Math.sin(LP(t)));moonAt(g,mp[0],mp[1],38,1)},g=>{over?.(g);tail(g,tr,16,1-ss(5.8,6.1,t));soft([mix(s2[0],pp[0],.5*k),mix(s2[1],pp[1]+90,.7*k)],150+330*li,WARM,.8*(1-ss(6.25,7,t))+.18*li)(g);glowAt(pp,70*(1+.14*tw),"rgba(255,214,140,",k)(g);twinkle(g,pp,26,.8*k*tw**3);glowAt(lp,46*(1+.06*Math.sin(LP(t)*2)),"rgba(255,170,90,")(g)});clear(G);clear(LG);if(L2.parent)clear(L2)})}
+
+ if(MV&&q==="m1"){mtnMV();const lp=homeOn();const A0=Vx(LAND[0],MTN(...LAND)+.25,LAND[1]),B0=Vx(MOONSIDE[0],MTN(...MOONSIDE)+.25,MOONSIDE[1]);
+  const c0=camera([0,3.9,18.5],[0,3.0,-1],26);c0.updateMatrixWorld(true);const HY=HZ(c0)-30;
+  const PATH=new T.CatmullRomCurve3([A0,Vx(-1.1,3.55,1.5),Vx(.2,4.5,.6),Vx(1.5,3.9,.1),B0],false,"centripetal"),starP=t=>PATH.getPoint(ss(.85,2.75,t));
+  const CL=[[-.2,.42,.1,.62,0,"#3f495e"],[.55,.3,-.25,.55,1,"#48536a"],[-.75,.25,-.2,.5,2,"#48536a"],[.1,.8,-.4,.66,1,"#3a4459"],[.05,-.22,.12,.4,2,"#525d74"],[-.55,.95,-.6,.5,0,"#434e65"]].map(([x,y,z,s,k,c],i)=>({m:cloud(0,0,0,s,k,c),x,y,z,s,i}));
+  const TOP=[[-3.6,7.1,-5,1.9,0,"#4c586f"],[.6,7.5,-6,2.2,1,"#465168"],[4.4,7.0,-5.4,1.9,2,"#4c586f"]].map(([x,y,z,s,k,c])=>({m:cloud(x,y,z,s,k,c),x,y}));
+  await film(q,0,3.4,async(t,n)=>{const G=new T.Group();lp.add(G);paperLamp(G,t);const sp=starP(t),e=ss(0,3.4,t),cp=Vx(.25*e,3.9+.1*e,18.5-1.4*e),tg=Vx(.3*e,3.0+.25*e,-1),cam=camera(cp.toArray(),tg.toArray(),26);
+   const inn=1-ez3(t/.95),ot=ss(2.55,3.4,t);for(const c of CL){const op=1+.5*ot;c.m.position.set(sp.x+c.x*op+1.4*inn,sp.y+c.y*op+4.2*inn+1.7*ot,sp.z+c.z);c.m.scale.setScalar(c.s*(1+.03*Math.sin(t*2.4+c.i)))}for(const[i,c]of TOP.entries())c.m.position.x=c.x+.35*e*(i%2?1:-1);
+   const G2=new T.Group();S.add(G2);light(G2,Vx(sp.x,sp.y,sp.z+.12));
+   draw(S,r,{...LT,cam,look:tg.toArray(),at:[0,1,-1],...litM,key:[-2,10,3],pts:[{p:[lp.position.x,lp.position.y+.15,lp.position.z+.3],c:"#ffb060",i:1.3,r:.1},{p:[sp.x,sp.y+.15,sp.z+.75],c:"#ffd27a",i:1.8}]});
+   const s2=proj(sp.toArray(),cam),l2=proj(lp.position.toArray(),cam);
+   await out(n,{},g=>skyAt(g,cam,HY,1+t*.25),g=>{hazeAt(g,proj([0,.4,1],cam)[1],t+3,.1);glowAt(l2,34*(1+.08*Math.sin(t*5)),"rgba(255,170,90,")(g);soft(s2,110*(1+.1*Math.sin(t*4)),WARM,.8)(g)});clear(G);clear(G2)})}
+
+ // 왼쪽이 일광산 쪽이라 총각(초롱)은 왼쪽에서, 금옥(별빛)은 오른쪽(월음산 쪽)에서 온다
+ if(MV&&q==="m2"){const hh=(x,z)=>-.02*z*z*.12+.06*Math.sin(x*1.1+z)-(1-ss(-4.5,-.7,z))*2.6;
+  {const g=new T.PlaneGeometry(36,28,620,480);g.rotateX(-Math.PI/2);g.translate(0,0,-2);const v=g.attributes.position,co=new Float32Array(v.count*3),A=new T.Color("#56684a"),B=new T.Color("#87935f"),P=new T.Color("#b09a72"),C=new T.Color();for(let i=0;i<v.count;i++){const x=v.getX(i),z=v.getZ(i);v.setY(i,hh(x,z));C.copy(A).lerp(B,.5+.5*Math.sin(x*.8+z));const d=Math.abs(z-.75-.22*Math.sin(x*.9))/.42;C.lerp(P,.9*(1-ss(.45,1,d)));co.set([C.r,C.g,C.b],i*3)}g.setAttribute("color",new T.BufferAttribute(co,3));g.computeVertexNormals();add(S,g,clay("#ffffff",{vc:true,n:16,bump:4}))}
+  for(const[x,z,s,c]of[[-6,-11,3.2,"#4f6a8e"],[-1,-13,3.6,"#5a7598"],[5,-11.5,3.3,"#4a6488"],[9,-14,3.8,"#577396"],[-10,-14,3.6,"#4a6488"]])ball(S,x,-4.6,z,s,c,[1.6,.9,.8],{n:9});far(["#3f577a","#4a6286","#3b5274"],-5.2,-22);
+  {const b=add(S,lump(new T.SphereGeometry(1,48,32),.05,2.4),clay("#86837c",{n:2,bump:8}));b.scale.set(1.9,.4,.8);for(let i=0;i<7;i++){const m=mk(lump(new T.SphereGeometry(.16,14,10),.12,12),clay("#6f7d4c",{n:3,bump:10}));m.scale.set(1.6,.35,.9);m.position.set(-1.6+i*.52,-.03+.06*Math.sin(i*2),.45+.12*Math.sin(i*1.7));S.add(m)}b.position.set(0,-.18,-.2);for(const[x,z,s]of[[-1.9,.3,.35],[1.8,.4,.28],[2.3,-.4,.22]]){const c=mk(lump(new T.SphereGeometry(s,20,14),.06,6),clay("#8f8a84",{bump:6}));c.scale.y=.7;c.position.set(x,hh(x,z)+.05,z);S.add(c)}}
+  // 바람에 기우는 소나무: 밑동을 축으로 천천히 기운다
+  const PN=[[-3.3,.6,1.5,2,"#76868c"],[3.6,1.2,1.35,1,"#7f9096"],[-5.2,-.6,1.5,1,"#76868c"],[5.6,-.4,1.6,2,"#7f9096"],[-4.5,3.2,1.3,3,"#76868c"],[4.7,3.6,1.25,0,"#7f9096"]].map(([x,z,s,k,c],i)=>{const g=new T.Group();g.position.set(x,hh(x,z)-.05,z);S.add(g);pine(g,0,0,0,s,k,c);return{g,i}});
+  for(let i=0;i<26;i++){const x=-4+i*.32+rnd()*.3,z=1.25+rnd()*1.3;tuft(S,x,hh(x,z)+.03,z,1,TU[i%3])}
+  const lamp=new T.Group();lamp.scale.setScalar(.8);S.add(lamp);
+  const c0=camera([.35,2.7,8.2],[0,1.3,-.2],32);c0.updateMatrixWorld(true);const HY=HZ(c0)-30,MD=dirAt(c0,360,168);
+  const CL=[[-4.2,5.6,-8,2.5,0,"#3b4559"],[-1.4,6.5,-9,2.8,1,"#343e52"],[1.7,6.1,-8.4,2.7,2,"#394358"],[4.6,5.7,-8.2,2.5,1,"#3f495e"],[.2,4.9,-7.2,1.9,0,"#465168"],[-2.9,4.6,-7,1.6,2,"#4a556c"],[3.1,4.7,-7,1.7,0,"#4a556c"],[-5.8,7.3,-9.5,2.6,2,"#343e52"],[5.9,7.5,-9.6,2.7,0,"#343e52"],[0,8.0,-10,3.0,2,"#303a4d"]].map(([x,y,z,s,k,c],i)=>({m:cloud(0,-40,0,s,k,c),x,y,z,s,i})),s0=seed;
+  await film(q,2.6,10,async(t,n)=>{seed=s0;const G=new T.Group();S.add(G);const LG=new T.Group();lamp.add(LG);paperLamp(LG,t);
+   const mt=ss(2.5,4.25,t),LP1=Vx(mix(-3.1,-1.62,mt),.42+.55*Math.sin(Math.PI*Math.min(1,mt*1.02))*.6+.03*Math.sin(t*7)*(1-mt),mix(1.2,-.05,mt)),SPt=Vx(mix(3.1,.6,mt),.75+.35*Math.sin(Math.PI*mt)+.04*Math.sin(t*6)*(1-mt),mix(1.1,.05,mt));lamp.position.copy(LP1);
+   const who=[];for(const[k,x,a]of[["CB",-.74,-.05],["GA",.74,.05]]){LOOK=k;const{g}=villager(k,{t,blink:0,sit:true,head:[-.1+.012*Math.sin(LP(t)),0,0]});g.position.set(x,.2,-.25);g.rotation.y=Math.PI+a;g.scale.setScalar(.92);G.add(g);who.push(g)}
+   const k=ss(4.25,4.65,t),L2=new T.Group();if(t<4.7){S.add(L2);light(L2,SPt,1.15*(1-ss(4.35,4.7,t)))}
+   const up=ss(5.7,7,t),cam=camera([.35*(1-up),2.7+.5*up,8.2+6.6*up],[0,1.6+2.55*up,-3],32),wd=ss(5.6,7,t),lp3=LP(t-7),w=wd*(.045+.03*Math.sin(lp3)),br=.5-.5*Math.cos(lp3),co=1-ss(4.9,6.6,t);
+   for(const p of PN){p.g.rotation.z=-w*(1+.12*Math.sin(p.i*2));p.g.rotation.x=.008*Math.sin(lp3+p.i)*wd}
+   for(const c of CL){const d=Math.sign(c.x)||(c.i%2?1:-1);c.m.position.set(c.x+d*7*co+d*.12*br,c.y+3.5*co+.08*br,c.z);c.m.scale.setScalar(c.s*(1+.055*br+.012*Math.sin(lp3+c.i)))}
+   const gx=(1-k)*2.4,over=blend(who,k,()=>draw(S,r,{...LT,cam,look:lerpA([0,1.3,-.2],[0,2.75,-.2],up),at:[0,1,-1],key:[2,8,-9],keyC:"#cfdcf5",keyI:mix(1.9,1.5,up),skyI:1.4,amb:.62,ap:mix(.05,.02,up),pts:[{p:[LP1.x,LP1.y+.13,LP1.z+.3],c:"#ffb060",i:2.6,r:.1},t<5.2?{p:[SPt.x,SPt.y+.1,SPt.z+.4],c:"#ffd27a",i:2.2*(1-ss(4.4,5.2,t))}:{p:[.4,6.2,-4.6],c:"#c9d8ff",i:up*(3+11*br),r:1.2}]}));
+   const lp=proj(LP1.toArray(),cam),s2=proj(SPt.toArray(),cam),pin=proj([.74,2.35,-.25],cam),mp=proj(cam.position.clone().addScaledVector(MD,1000).toArray(),cam),cl=proj([.4,5.3,-7],cam),ph=mix(.12,1,ss(3.0,5.6,t)),meet=ss(3.9,4.35,t)*(1-ss(4.5,5.1,t));
+   await out(n,{},g=>{skyAt(g,cam,HY,.5+.25*Math.sin(lp3),1,.5*ss(2.8,5.7,t));moonAt(g,mp[0],mp[1]-190*ss(5.7,6.9,t),58,ph,1-ss(6.65,6.95,t))},g=>{over?.(g);soft(cl,330,"168,192,248",up*(.06+.32*br))(g);glowAt(lp,mix(70,46,up)*(1+.05*Math.sin(LP(t)*2)),"rgba(255,170,90,")(g);soft([mix(s2[0],360,.45*meet),s2[1]-60*meet],110+300*meet,WARM,(1-ss(4.5,5.2,t))*.85)(g);glowAt(pin,mix(44,34,up),"rgba(255,214,140,",.75*k)(g)});clear(G);clear(LG);if(L2.parent)clear(L2)})}
 }
