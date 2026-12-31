@@ -156,13 +156,13 @@ function confirm(question) {
   const from = c.start && !want.length && Object.values(D.지역).flat().includes(c.start) && sub(`${c.start} 쪽 산으로 찾아볼까?`, e => { place.value = flat([c.start]); e.target.remove(); });
   const num = e => e.value === "" ? null : +e.value;
   const find = async e => {
-    S.조건 = { experience: exp.value || null, run_km: num(km), time_min: c.time_min, want: JSON.parse(place.value), avoid, been, start: c.start ?? null, other: null, 바람: likes, 못담음: null, 기준: likes.length ? c.기준 ?? null : null, 없는자료: c.없는자료 ?? [] }; save();
+    S.조건 = { experience: exp.value || null, hiking_experience: c.hiking_experience, run_km: num(km), time_min: c.time_min, time_kind: c.time_kind, want: JSON.parse(place.value), avoid, been, start: c.start ?? null, other: null, 바람: likes, 못담음: null, 기준: likes.length ? c.기준 ?? null : null, 없는자료: c.없는자료 ?? [] }; save();
     const r = await wait(e.target, "코스 고르는 중…", () => api("/api/recommend", { 조건: S.조건, 시연: S.시연, 가까운순: nearNames(), 보인코스: S.다시 ?? [] }), box); if (r) S.다시 = null;
     if (r?.질문) return confirm(r.질문); if (r) { S.결과 = r; save(); courses(); }
   };
   show([h("h1", {}, "이렇게 이해했어"), say(question ?? "맞는지 봐 줘. 다르면 바로 고치면 돼."), c.other && say(`${c.other}에는 아직 추천할 코스가 없어. 다른 곳을 골라 줘.`),
     h(miss("experience"), {}, "산길 달리기 경험", exp), h(miss("run_km"), {}, "평소 한 번에 뛰는 거리 (km, 안 뛰면 0)", km), c.못담음 && say(`"${c.못담음}"라는 바람은 아직 코스를 고를 때 반영하지 못해.`), h("label", {}, "가고 싶은 곳", place), !want.length && !from && nearCard(), from, curious, old, without, taste,
-    c.time_min && h("p.small", { style: "margin-top:8px" }, "말한 시간 때문에 코스를 빼지는 않아. 더 오래 걸리면 알려만 줄게."), go("맞아, 코스 보여 줘", find), box, link("처음부터 다시 말하기", home)]);
+    c.time_min && h("p.small", { style: "margin-top:8px" }, "말한 시간에 맞는 코스를 먼저 찾아. 예상 시간은 추정값이며 역에서 걷는 시간도 포함해."), go("맞아, 코스 보여 줘", find), box, link("처음부터 다시 말하기", home)]);
 }
 
 // ---------- 수직 정보 (숫자는 고도.mjs가 구간표에서 계산) ----------

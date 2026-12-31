@@ -47,3 +47,10 @@ test("이야기는 제공한 원문 문장만 답한다", async () => {
   assert.equal((await q("산 이야기 해 줘", { kind: "answer", text: "용이 산을 만들었어.", used: [id] })).text, FIXED.unknown);
   assert.equal((await q("산 이야기 해 줘", { kind: "answer", text: "용이 산을 만들었어.", used: ["코스-장산"] })).text, FIXED.unknown);
 });
+test("선택된 산의 일반적인 이야기 질문은 예고편의 확인된 원문을 쓴다", async () => {
+  const story = list.find(s => s.id === "이야기-장산"); assert.ok(story?.내용.length);
+  for (const text of ["힘들었는데 좋았어! 이 산 이야기 해 줘", "장산 가 봤는데 여기 무슨 이야기가 있었지?"]) {
+    const r = await q(text, { kind: "unknown", text: "아직 확인하지 못했어.", used: [] }); assert.equal(r.kind, "answer"); assert.equal(r.text, story.내용[0]);
+  }
+  const multi = await answer("이 산 이야기 해 줘", { data, picks: [], rests, ask: says({ kind: "unknown", text: "아직 확인하지 못했어.", used: [] }) }); assert.equal(multi.kind, "unknown");
+});

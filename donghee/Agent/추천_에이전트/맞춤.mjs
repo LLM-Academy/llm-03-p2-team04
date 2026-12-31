@@ -191,14 +191,29 @@ export function candidates(i, courses, segments, control, past = null, rests = [
   else if (i.바람?.some(p => p === "harder" || p === "longer")) aim = Math.min(cap, Math.max(aim, (base?.effort ?? aim) * 1.2));
   // 이미 보여 준 코스는 다른 것이 있으면 뺀다. 한 산에서 3개까지만 뽑아 여러 산이 섞이게 하고, 산이 하나뿐이면 6개까지 본다.
   const fresh = l => { const n = l.filter(v => !seen.has(seenKey(v))); return n.length ? n : l; }, only = new Set(courses.map(c => c.mountain)).size === 1 ? 6 : 3;
-  const picks = fresh(wanted(all.filter(v => !v.drop))).sort((x, y) => easy(x) - easy(y) || miss(x) - miss(y))
+  const eligible = wanted(all.filter(v => !v.drop));
+  const approx = i.time_min && i.time_kind === "approximate";
+  const distance = v => Math.abs(a.round30(v.minutes) - i.time_min);
+  const nearest = approx && eligible.length ? Math.min(...eligible.map(distance)) : null;
+  const timed = approx ? eligible.filter(v => distance(v) === nearest) : i.time_min ? eligible.filter(v => a.round30(v.minutes) <= i.time_min) : eligible;
+  const timeUnmet = Boolean(i.time_min && !approx && eligible.length && !timed.length);
+  const shortest = timeUnmet ? Math.min(...eligible.map(v => a.round30(v.minutes))) : null;
+  const pool = timeUnmet ? eligible.filter(v => a.round30(v.minutes) === shortest) : timed;
+  const picks = fresh(pool).sort((x, y) => timeUnmet ? x.minutes - y.minutes : easy(x) - easy(y) || miss(x) - miss(y))
     .filter(v => (count[v.mountain] = (count[v.mountain] ?? 0) + 1) <= only).slice(0, 9).map(v => ({ ...v, close: miss(v) <= Math.max(aim * 0.35, 1.5) }))
     .sort((x, y) => easy(x) - easy(y) || seated(x) - seated(y)); // 뽑은 후보 안에서만, 힘든 정도가 비슷하면 쉬어 갈 곳이 있는 쪽을 앞에 둔다
   // 평소 거의 달리지 않아 맞는 코스가 없으면, 가장 쉬운 초급 2개를 걷기 위주로 권한다.
-  if (!picks.length && !past) picks.push(...fresh(wanted(all.filter(v => !v.blocked && v.grade === "초급"))).sort((x, y) => x.effort - y.effort).slice(0, 4).map(v => ({ ...v, drop: "", close: true })));
+  if (!picks.length && !past) {
+    let fallback = wanted(all.filter(v => !v.blocked && v.grade === "초급")).sort((x, y) => x.effort - y.effort);
+    if (i.time_min && fallback.length) {
+      if (approx) { const closest = Math.min(...fallback.map(distance)); fallback = fallback.filter(v => distance(v) === closest); }
+      else { const within = fallback.filter(v => a.round30(v.minutes) <= i.time_min); if (within.length) fallback = within; else { const shortest = Math.min(...fallback.map(v => a.round30(v.minutes))); fallback = fallback.filter(v => a.round30(v.minutes) === shortest); } }
+    }
+    picks.push(...fresh(fallback).slice(0, 4).map(v => ({ ...v, drop: "", close: true })));
+  }
   // 위치를 켰고 말한 곳이 없으면, 비슷하게 맞는 후보 가운데 가장 가까운 산의 것만 남긴다. 다녀온 적이 있으면 늘 같은 산이 되므로 AI에 순서만 알려 준다.
-  if (near.length && !past && picks.length) { const l = a.byNear(picks, miss, aim, near), first = l[0].mountain; if (near.includes(first)) return { all, picks: l.filter(v => v.mountain === first), unmet }; }
-  return { all, picks, unmet };
+  if (near.length && !past && picks.length && !timeUnmet) { const l = a.byNear(picks, miss, aim, near), first = l[0].mountain; if (near.includes(first)) return { all, picks: l.filter(v => v.mountain === first), unmet, timeUnmet }; }
+  return { all, picks, unmet, timeUnmet };
 }
 
 // ---------- AI ④ 코스 맞추기 ----------
@@ -234,7 +249,7 @@ const SCHEMA = { type: "object", additionalProperties: false, required: ["picks"
 const unknownOf = v => ["노면", ...(v.loop ? ["갈림길의 이정표"] : v.back ? ["되돌아올 곳의 표시"] : ["중간에 내려올 길"]), ...(v.gap ? ["지도에서 끊긴 곳"] : [])];
 const EXP = { first: "산길 달리기는 처음", some: "산길을 몇 번 달려 봄", often: "산길을 자주 달림" };
 export const payload = (i, picks, past, wish) => ({
-  조건: { 산길달리기경험: EXP[i.experience], run_km: i.run_km },
+  조건: { 산길달리기경험: EXP[i.experience], ...(i.hiking_experience === "yes" && { 등산경험: "산을 걸어서 다녀 본 적 있음. 산길 달리기 경험과 별개" }), run_km: i.run_km },
   지난번: past && { 느낌: past.feel, ...(past.stopped && { 중간에돌아옴: true }), ...(typeof past.liked === "boolean" && { 마음에듦: past.liked }), 예상보다: past.factor > 1.1 ? "오래 걸림" : past.factor < 0.9 ? "빨리 다녀옴" : "비슷함", 힘들었던구간: past.hard && `${past.course} ${past.hard.no}구간 (${past.hard.way})` },
   ...(past?.trend && { 최근흐름: past.trend }),
   ...(i.want?.length && { 바란곳: i.want }),
@@ -251,6 +266,8 @@ export function check(text, v, i, past, picks) {
   const known = new Set([...v.change.matchAll(/\d+/g)].map(m => m[0]).concat(String(v.last), past?.hard ? String(past.hard.no) : []));
   const t = text.split(v.name).join("").replace(/(\d+)(번째 구간|개 구간|구간)/g, (all, n) => known.has(n) ? "" : all);
   if (!past && /지난번/.test(t)) return "없는 지난번 기록을 말함";
+  if (!i.바람?.includes("seat") && /(?:앉을\s*곳|쉴\s*곳|쉼터).{0,15}(?:바라|원하|원해서|찾아서|좋아해서)/.test(t)) return "말하지 않은 바람을 이유로 씀";
+  if (v.steepAny && /완만한\s*(?:코스|길|구간)/.test(t)) return "가파른 구간을 완만하다고 말함";
   const than = t.match(/지난번[^.]{0,12}보다[^.]{0,10}?(길|멀|짧|힘든|가벼|수월)/)?.[1], real = versus(v, past);
   if (than && !real?.includes(/길|멀/.test(than) ? "더 힘든" : /짧|가벼|수월/.test(than) ? "덜 힘든" : "")) return "지난번과 틀리게 비교함";
   if (/심박|건강|아프|병/.test(t)) return "건강 상태를 말함";
@@ -291,6 +308,8 @@ export function audit(r, segments) {
 }
 export async function personal(i, o) {
   const r = audit(await choose(i, o), o.segments);
+  if (i.time_min && r.answers.some(x => a.round30(x.course.minutes) > i.time_min) && !/예상 시간이 더 긴 대안/.test(r.안내 ?? ""))
+    r.안내 = [r.안내, `말한 ${i.time_min}분보다 예상 시간이 길어. 시간은 추정값이야.`].filter(Boolean).join(" ");
   if (r.broken) console.error("검사에서 뺀 코스:", r.broken.map(x => `${x.코스}(${x.까닭})`).join(", ")); // 이용자가 쓴 말은 남기지 않는다
   return r;
 }
@@ -318,8 +337,9 @@ async function choose(i, { courses, segments, control, record = null, wish = "",
     if (plain) i = { ...i, 기준: { effort: plain.effort, km: plain.km } };
   }
   const made = candidates(i, courses, segments, control, past, rests, near, seen), { picks } = made;
+  if (made.timeUnmet) note.push(`말한 ${i.time_min}분 안에 맞는 코스는 찾지 못했어. 아래는 예상 시간이 더 긴 대안이야. 시간은 추정값이야.`);
   if (made.unmet.length) { i = { ...i, 못지킴: made.unmet }; note.push(`지금 맞는 것 중에 ${made.unmet.map(p => a.PREFS[p]).join(", ")}는 없어서, 가장 가까운 코스로 골랐어.`); }
-  if (!past && i.experience !== "first" && !i.바람?.length) {
+  if (!past && i.experience !== "first" && !i.바람?.length && !i.time_min) {
     const { all, picks } = a.recommend(i, basicOnly, control, near), whole = v => `${v.id}#${segments[v.id].length}#false`, basic = picks.filter(v => !seen.has(whole(v)));
     if (near.length && basic[0]?.mountain === near[0]) note.push(`지금 위치에서 가장 가까운 ${near[0]}부터 봤어.`);
     if (basic.length) {

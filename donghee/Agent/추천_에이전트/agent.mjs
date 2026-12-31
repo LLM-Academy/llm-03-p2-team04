@@ -25,6 +25,7 @@ export const PLACE_RULE = `- meaning: 다른 칸보다 먼저 쓴다. 앞뒤 말
 - places: 문장에 나온 구·군과 산을 하나도 빠뜨리지 말고 적고, 뜻에 맞는 role을 하나씩 고른다. 이름이 나왔다는 것만으로 go를 고르지 않는다.
   - go: 이번에 그곳에 가고 싶다고 분명히 말함
   - again: 다녀왔지만 이번에 또 가고 싶다고 말함
+  - allow: 이전에 빼던 곳을 다시 후보로 허용함. "이번엔 장산도 괜찮아", "장산도 포함해"는 그곳만 가고 싶다는 뜻이 아니다
   - maybe: 관심은 있지만 정하지 않음. "궁금해", "어떨까", "괜찮으려나"
   - later: 이번에는 말고 다음이나 나중에 가겠다고 함
   - been: 다녀왔다고만 함. "가 봤어", "저번에 갔어", "지난번 거기 좋았어"처럼 다시 가겠다는 말이 없으면 been
@@ -48,13 +49,15 @@ ${PLACE_RULE}
 - stop: 이제 산에 가고 싶지 않거나 그만두겠다고 하면 true. 힘들었지만 또 가겠다고 하면 false.
 - 문장에 없거나 뜻이 흐린 값은 짐작하지 말고 null 또는 빈 목록으로 둔다. "조금", "적당히"는 숫자로 바꾸지 않는다.
 - experience: 산길 "달리기" 경험. 처음이거나 산은 걸어서만 다녔으면 "first", 몇 번 달려 봤으면 "some", 산길을 자주 가거나 자주 달리면 "often". "등산"만 자주 다닌다고 하면 "first".
+- hiking_experience: 산을 걸어서 다녀 본 경험을 분명히 말했으면 "yes", 없다고 분명히 말했으면 "no", 알 수 없으면 null. 달리기 경험과 따로 적고 등산 경험만으로 달리기 실력이나 건강 상태를 짐작하지 않는다. 새 문장이 고치지 않으면 기존 값을 유지한다.
 - run_km: 평소 한 번에 뛰는 거리(km). 한 주나 한 달 합계는 null. 달리기를 아예 하지 않는다고 하면 0.
 - time_min: 이번에 쓸 수 있는 시간(분). 말하지 않았으면 null. "두 시간"은 120. 범위로 말하면 짧은 쪽.
+- time_kind: "이내", "안에", "넘지 않게"처럼 상한을 말하면 "maximum", "쯤", "정도", "약"처럼 대략적인 시간이면 "approximate". 시간이 없으면 null. 이미 아는 시간에 대한 수정이 없으면 기존 값을 유지한다. 명확하지 않으면 "maximum"으로 둔다.
 - [이미 아는 조건]은 새 문장이 고친 것만 바꾸고 나머지는 그대로 옮긴다. [방금 한 질문]이 있으면 새 문장은 그 답이다.
 - 코스를 추천하거나 산 정보를 말하지 않는다.`;
 export const GU = ["중구", "서구", "동구", "영도구", "부산진구", "동래구", "남구", "북구", "해운대구", "사하구", "금정구", "강서구", "연제구", "수영구", "사상구", "기장군"];
 export const MOUNTAINS = ["장산", "운봉산", "황령산", "일광산", "구봉산"], PLACES = [...GU, ...MOUNTAINS];
-const ROLES = ["go", "again", "maybe", "later", "been", "been_bad", "no", "start", "talk"];
+const ROLES = ["go", "again", "allow", "maybe", "later", "been", "been_bad", "no", "start", "talk"];
 export const PREFS = { gentle: "가파르지 않은 코스", no_steep_down: "급한 내리막이 없는 코스", easier: "더 쉬운 코스", shorter: "더 짧은 코스", harder: "더 힘든 코스", longer: "더 긴 코스", seat: "앉을 곳이 있는 코스", loop: "같은 길로 되돌아오지 않는 코스" };
 export const NO_DATA = ["경치", "조용함", "그늘", "주차", "노면"];
 const only = (l, ok) => Array.isArray(l) ? [...new Set(l.filter(x => ok.includes(x)))] : [], AGAINST = { easier: "harder", harder: "easier", shorter: "longer", longer: "shorter" };
@@ -68,8 +71,8 @@ export const PLACE_PROPS = { meaning: { type: "string" },
 // 이용자가 쓴 말을 화면에 되말하는 칸이라, 욕이나 연락처가 섞였으면 버린다
 const short = s => typeof s === "string" && s.trim() && echoable(s) ? s.trim().slice(0, 30) : null;
 const SCHEMA1 = {
-  type: "object", additionalProperties: false, required: [...Object.keys(PLACE_PROPS), "stop", "experience", "run_km", "time_min"],
-  properties: { ...PLACE_PROPS, stop: { type: "boolean" }, experience: { type: ["string", "null"], enum: ["first", "some", "often", null] }, run_km: nul("number"), time_min: nul("number") },
+  type: "object", additionalProperties: false, required: [...Object.keys(PLACE_PROPS), "stop", "experience", "hiking_experience", "run_km", "time_min", "time_kind"],
+  properties: { ...PLACE_PROPS, stop: { type: "boolean" }, experience: { type: ["string", "null"], enum: ["first", "some", "often", null] }, hiking_experience: { type: ["string", "null"], enum: ["yes", "no", null] }, run_km: nul("number"), time_min: nul("number"), time_kind: { type: ["string", "null"], enum: ["maximum", "approximate", null] } },
 };
 export const EMPTY = { experience: null, run_km: null, time_min: null, want: [], avoid: [], been: [], start: null, other: null, maybe: [], 바람: [], 없는자료: [], 못담음: null, 기준: null };
 // 되물을 말은 코드가 고른다. 추천에 꼭 필요한 두 가지만 하나씩 묻는다. 시간은 묻지 않는다.
@@ -86,18 +89,18 @@ export function cleanPlaces(a) {
 // AI가 정한 역할을 칸으로 옮긴다. go만 가고 싶은 곳이 되고, talk는 버린다. visited: 기록에 있는 다녀온 산
 export function readPlaces(r, visited = []) {
   const of = role => (Array.isArray(r?.places) ? r.places : []).filter(p => p?.role === role).map(p => p.name);
-  return { ...cleanPlaces({ want: [...of("go"), ...of("again")], avoid: [...of("no"), ...of("been_bad"), ...of("later")], been: [...of("been"), ...(r?.new_only === true ? visited : [])], other: r?.other }), start: of("start").find(x => GU.includes(x)) ?? null, anywhere: r?.anywhere === true, maybe: only(of("maybe"), PLACES), 바람: cleanPrefs(r?.prefs), 없는자료: only(r?.no_data, NO_DATA), 못담음: short(r?.missed) };
+  return { ...cleanPlaces({ want: [...of("go"), ...of("again")], avoid: [...of("no"), ...of("been_bad"), ...of("later")], been: [...of("been"), ...(r?.new_only === true ? visited : [])], other: r?.other }), allow: only(of("allow"), PLACES), start: of("start").find(x => GU.includes(x)) ?? null, anywhere: r?.anywhere === true, maybe: only(of("maybe"), PLACES), 바람: cleanPrefs(r?.prefs), 없는자료: only(r?.no_data, NO_DATA), 못담음: short(r?.missed) };
 }
 // 앞에서 말한 조건에 새 말을 더한다. 가고 싶은 곳은 새로 말했을 때만 바꾸고, 가 본 곳과 싫은 곳은 쌓는다.
 export function mergePlaces(old, said) {
-  const go = said.want, o = cleanPlaces(old), free = l => l.filter(x => !go.includes(x)), out = [...said.avoid, ...said.been];
+  const go = said.want, o = cleanPlaces(old), free = l => l.filter(x => !go.includes(x) && !said.allow?.includes(x)), out = [...said.avoid, ...said.been];
   return { ...cleanPlaces({ want: go.length ? go : said.anywhere || said.other ? [] : o.want.filter(x => !out.includes(x)), avoid: [...(said.anywhere ? [] : free(o.avoid)), ...said.avoid], been: [...free(o.been), ...said.been], other: said.other }), start: said.start ?? old?.start ?? null, maybe: said.maybe ?? [], 바람: mergePrefs(old?.바람, said.바람 ?? []), 없는자료: said.없는자료 ?? [], 못담음: said.못담음 ?? null };
 }
 export function cleanConditions(a) {
   const within = (n, lo, hi) => typeof n === "number" && n >= lo && n <= hi ? n : null;
   return {
-    experience: ["first", "some", "often"].includes(a.experience) ? a.experience : null,
-    run_km: within(a.run_km, 0, 100), time_min: within(a.time_min, 10, 1440),
+    experience: ["first", "some", "often"].includes(a.experience) ? a.experience : null, ...(["yes", "no"].includes(a.hiking_experience) && { hiking_experience: a.hiking_experience }),
+    run_km: within(a.run_km, 0, 100), time_min: within(a.time_min, 10, 1440), ...(within(a.time_min, 10, 1440) !== null && { time_kind: a.time_kind === "approximate" ? "approximate" : "maximum" }),
     ...cleanPlaces(a), maybe: only(a.maybe, PLACES), 바람: cleanPrefs(a.바람), 없는자료: only(a.없는자료, NO_DATA), 못담음: short(a.못담음),
     기준: a.기준?.effort > 0 && a.기준?.km > 0 ? { effort: +a.기준.effort, km: +a.기준.km } : null, start: GU.includes(a.start) ? a.start : null,
   };
@@ -106,9 +109,10 @@ export function cleanConditions(a) {
 export const situation = s => JSON.stringify({ 다녀온산: (Array.isArray(s?.다녀온산) ? s.다녀온산 : []).filter(x => MOUNTAINS.includes(x)), 보이는코스: (Array.isArray(s?.보이는코스) ? s.보이는코스 : []).slice(0, 3).map(x => String(x).slice(0, 60)),
   앞대화: (Array.isArray(s?.앞대화) ? s.앞대화 : []).slice(-3).map(x => ({ 질문: String(x?.질문 ?? x?.q ?? "").slice(0, 300), 답: String(x?.답 ?? x?.a ?? "").slice(0, 300) })) });
 export async function understand(sentence, known = EMPTY, question = null, ask = askClaude, more = {}) {
-  const { experience, run_km, time_min } = known;
-  const r = await ask(SYS1, SCHEMA1, `[상황]\n${situation(more)}\n[이미 아는 조건]\n${JSON.stringify({ experience, run_km, time_min })}\n[방금 한 질문]\n${question ?? "없음"}\n[문장]\n${String(sentence).slice(0, 500)}\n[문장 끝]`);
-  return { ...cleanConditions({ ...r, ...mergePlaces(known, readPlaces(r, JSON.parse(situation(more)).다녀온산)) }), ...(r?.stop === true && { 그만: true }) };
+  if (String(sentence ?? "").length > 500) throw new Error("조건은 500자까지 입력해 줘.");
+  const { experience, hiking_experience, run_km, time_min, time_kind } = known;
+  const r = await ask(SYS1, SCHEMA1, `[상황]\n${situation(more)}\n[이미 아는 조건]\n${JSON.stringify({ experience, hiking_experience, run_km, time_min, time_kind, want: known.want, avoid: known.avoid, been: known.been })}\n[방금 한 질문]\n${question ?? "없음"}\n[문장]\n${String(sentence).slice(0, 500)}\n[문장 끝]`);
+  return { ...cleanConditions({ ...r, hiking_experience: r.hiking_experience ?? hiking_experience, time_kind: r.time_kind ?? (r.time_min === time_min ? time_kind : null), ...mergePlaces(known, readPlaces(r, JSON.parse(situation(more)).다녀온산)) }), ...(r?.stop === true && { 그만: true }) };
 }
 
 // ---------- 지역 (코드) ----------
@@ -252,7 +256,7 @@ export async function explain(i, picks, ask = askClaude, courses = picks) {
 
 // ---------- 보여 주기 ----------
 const EXP = { first: "산길 달리기 처음", some: "산길 몇 번", often: "산길 자주" };
-export const showConditions = c => [c.experience && EXP[c.experience], c.want?.length > 0 && `가고 싶은 곳 ${c.want.join(", ")}`, c.avoid?.length > 0 && `빼는 곳 ${c.avoid.join(", ")}`, c.been?.length > 0 && `가 봐서 빼는 곳 ${c.been.join(", ")}`, c.바람?.length > 0 && `바라는 점 ${c.바람.map(p => PREFS[p]).join(", ")}`, c.other && `${c.other}: 아직 추천하지 않는 곳`, c.run_km !== null && (c.run_km ? `평소 ${c.run_km}km` : "평소 달리지 않음"), c.time_min !== null && `말한 시간 ${c.time_min}분 (참고만)`].filter(Boolean).join(" · ") || "아직 없음";
+export const showConditions = c => [c.experience && EXP[c.experience], c.hiking_experience === "yes" && "등산 경험 있음", c.hiking_experience === "no" && "등산 경험 없음", c.want?.length > 0 && `가고 싶은 곳 ${c.want.join(", ")}`, c.avoid?.length > 0 && `빼는 곳 ${c.avoid.join(", ")}`, c.been?.length > 0 && `가 봐서 빼는 곳 ${c.been.join(", ")}`, c.바람?.length > 0 && `바라는 점 ${c.바람.map(p => PREFS[p]).join(", ")}`, c.other && `${c.other}: 아직 추천하지 않는 곳`, c.run_km !== null && (c.run_km ? `평소 ${c.run_km}km` : "평소 달리지 않음"), c.time_min !== null && `말한 시간 ${c.time_min}분`].filter(Boolean).join(" · ") || "아직 없음";
 export function render(result, assumed) {
   const { all, answers } = result, o = [];
   if (assumed) o.push("※ 시연용: 통제가 없다고 가정한 결과다. 실제로 가도 된다는 뜻이 아니다.", "");

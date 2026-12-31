@@ -19,6 +19,17 @@ test("처음: 기본 코스가 맞으면 그대로, 없으면 줄인 코스", as
   assert.equal((await run({ ...five, experience: "some" })).kind, "기본 코스");
   const r = await run(me); assert.equal(r.kind, "기본 코스를 줄인 코스"); assert.equal(r.answers[0].course.grade, "초급"); assert.ok(r.answers[0].course.back);
 });
+test("시간에 맞는 코스를 우선하고 없으면 긴 대안이라고 알린다", async () => {
+  const run = time_min => m.personal({ ...me, time_min }, { courses: C, segments: S, control: open, ask: async () => { throw new Error("멈춤"); } });
+  const enough = await run(240); assert.ok(enough.answers.length); assert.ok(enough.answers.every(x => a.round30(x.course.minutes) <= 240));
+  const short = await run(10); assert.ok(short.answers.length); assert.ok(short.answers.every(x => a.round30(x.course.minutes) > 10)); assert.match(short.안내, /대안/);
+});
+test("대략적인 시간은 가까운 예상 시간을 우선하고 이내는 상한으로 쓴다", () => {
+  const maximum = m.candidates({ ...me, time_min: 120, time_kind: "maximum" }, C, S, open);
+  assert.ok(maximum.picks.length); assert.ok(maximum.picks.every(v => a.round30(v.minutes) <= 120));
+  const approximate = m.candidates({ ...me, time_min: 120, time_kind: "approximate" }, C, S, open);
+  assert.ok(approximate.picks.length); assert.equal(new Set(approximate.picks.map(v => Math.abs(a.round30(v.minutes) - 120))).size, 1);
+});
 test("처음이면 평소 거리와 말한 시간에 상관없이 초급만 준다", async () => {
   for (const run_km of [0, 1, 3, 5, 10, 21]) for (const time_min of [null, 45, 240]) {
     const i = { ...me, run_km, time_min }; let sent;
@@ -33,7 +44,7 @@ test("기록: 힘들었으면 줄이고 여유 있었으면 늘린다", () => {
   const down = m.candidates(five, C, S, open, h).picks, up = m.candidates({ ...five, experience: "some" }, C, S, open, e).picks;
   assert.ok(down.every(v => v.pace === "mix")); assert.ok(down.length && down.every(v => v.effort <= h.effort * 0.9)); assert.ok(down.some(v => /구간을 뺌/.test(v.change)));
   assert.ok(up.length && up.every(v => v.effort <= e.effort * 1.5)); assert.ok(up.some(v => v.effort > e.effort));
-  assert.deepEqual(m.candidates({ ...five, time_min: 60 }, C, S, open, h).picks, down, "말한 시간으로 빼지 않는다");
+  const timed = m.candidates({ ...five, time_min: 60 }, C, S, open, h); assert.ok(timed.picks.every(v => a.round30(v.minutes) <= 60) || timed.timeUnmet);
 });
 test("통제를 확인하지 못한 코스는 줄여도 추천하지 않는다", () => {
   assert.equal(m.candidates(me, C, S, () => ({ ok: false, why: "통제 확인 전" })).picks.length, 0);
@@ -44,6 +55,12 @@ test("AI가 없는 코스를 고르거나 숫자를 바꾸면 막는다", async 
   const by = async r => (await m.fit(five, picks, past, "", async () => ({ picks: [r] })))[0].by;
   assert.equal(await by({ id: v.key, reason: ok }), "AI");
   for (const r of [{ id: "금정산#1", reason: ok }, { id: v.key, reason: ok + " 9구간도 더했어." }, { id: v.key, reason: ok.replace(v.km + "km", "9km") }, { id: v.key, reason: ok + " 심박이 높았어." }, { id: v.key, reason: ok + " 안전해." }, { id: v.key, reason: ok + " 지난번보다 조금 더 길어." }]) assert.equal(await by(r), "준비된 문장", r.reason);
+});
+test("말하지 않은 쉼터 선호나 가파른 길을 완만하다고 쓴 이유는 막는다", () => {
+  const picks = m.candidates({ ...five, experience: "some" }, C, S, open).picks, v = picks.find(x => x.steepAny); assert.ok(v);
+  const base = m.fallback(v, five, null);
+  assert.match(m.check(base + " 앉을 곳을 원해서 골랐어.", v, five, null, picks), /말하지 않은/);
+  assert.match(m.check(base + " 완만한 코스야.", v, five, null, picks), /가파른/);
 });
 test("심박과 구간별 시간은 AI에 보내지 않는다", async () => {
   let sent = "";
@@ -123,9 +140,10 @@ test("부탁에 적은 말은 AI가 나누고 코드가 지킨다. 아픈 이야
 });
 test("맥락: 이름이 나왔다고 추천하지 않는다. 가 본 산은 빼고, 다시 가고 싶다면 넣는다", async () => {
   const say = (places, more = {}) => a.readPlaces({ places: places.map(([name, role]) => ({ name, role })), ...more }, ["일광산"]);
-  assert.deepEqual(say([["장산", "talk"]]).want, []); assert.deepEqual(say([["장산", "been"]]).been, ["장산"]); assert.deepEqual(say([["장산", "been"], ["장산", "go"]]), { want: ["장산"], avoid: [], been: [], other: null, start: null, anywhere: false, maybe: [], 바람: [], 없는자료: [], 못담음: null });
+  assert.deepEqual(say([["장산", "talk"]]).want, []); assert.deepEqual(say([["장산", "been"]]).been, ["장산"]); assert.deepEqual(say([["장산", "been"], ["장산", "go"]]), { want: ["장산"], avoid: [], been: [], other: null, allow: [], start: null, anywhere: false, maybe: [], 바람: [], 없는자료: [], 못담음: null });
   assert.deepEqual(say([], { new_only: true }).been, ["일광산"]);
   const old = { ...a.EMPTY, want: ["해운대구"] }, been = a.mergePlaces(old, say([["장산", "been"]])); assert.deepEqual([been.want, been.been], [["해운대구"], ["장산"]]);
+  const allowed = a.mergePlaces({ ...a.EMPTY, been: ["장산"], avoid: ["일광산"] }, say([["장산", "allow"]])); assert.deepEqual(allowed.been, []); assert.deepEqual(allowed.want, []); assert.deepEqual(allowed.avoid, ["일광산"]);
   assert.deepEqual(a.mergePlaces(been, say([["기장군", "go"]])).want, ["기장군"]); assert.deepEqual(a.mergePlaces(been, say([["기장군", "go"]])).been, ["장산"]); assert.deepEqual(a.mergePlaces(been, say([["장산", "go"]])).been, []);
   for (const experience of ["first", "some"]) for (const run_km of [3, 5, 10]) { const r = await go2({ experience, run_km, been: ["장산"] }); assert.ok(r.answers.length); assert.ok(r.answers.every(x => x.course.mountain !== "장산")); }
   assert.ok((await go2({ experience: "some", run_km: 5, want: ["해운대구"], been: ["장산"] })).answers.every(x => x.course.mountain === "운봉산"));

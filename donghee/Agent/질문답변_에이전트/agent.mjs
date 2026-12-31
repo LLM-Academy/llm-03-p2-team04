@@ -91,6 +91,7 @@ export function checkText(r, list) {
 // ---------- 전체 흐름 ----------
 // onTrail이면 위험한 말은 AI보다 먼저 잡는다. 부정하는 말이 함께 있으면 AI가 뜻을 본다.
 export async function answer(question, { data, picks, rests, history = [], demo = false, onTrail = false, ask = a.askClaude }) {
+  if (String(question ?? "").trim().length > 300) throw new Error("질문은 300자까지 입력해 줘.");
   const q = String(question ?? "").trim().slice(0, 300), risky = danger(q), fixed = (kind, by = "코드", problem = "") => ({ kind, text: FIXED[kind], used: [], by, problem });
   if (!q) return fixed("unknown");
   // 자해를 조난 안내보다 먼저 다룬다. 표현 목록만으로 모든 의도를 알아낼 수는 없다.
@@ -98,13 +99,13 @@ export async function answer(question, { data, picks, rests, history = [], demo 
   if (/^(너|산들(이|아)?|넌|당신)(는|가|은|이)?\s*(진짜\s*)?(사람|인간|AI|인공지능)(이야|야|니|인가|이니|냐|야\?)?[?？.!\s]*$/i.test(q)) return fixed("identity");
   if (onTrail && risky && !maybeDenied(q)) return fixed("danger");
   // 고시 상태만 답한다. 여러 코스가 보이면 어떤 코스인지 먼저 묻는다.
-  if (/^(이\s*코스|이\s*길|여기).{0,20}(열려|개방|통제|닫혔|갈\s*수\s*있)/.test(q)) {
+  if (/^(?:(?:이\s*코스|이\s*길|여기).{0,20}|지금\s*)(열려|개방|통제|닫혔|갈\s*수\s*있)/.test(q)) {
     const selected = (Array.isArray(picks) ? picks : []).filter(p => data.코스.some(c => c.id === p?.코스));
     if (selected.length !== 1) return { kind: "control", text: `어느 코스인지 골라 줘. 코스마다 통제 상태가 달라. ${controlNotice(demo)}`, used: [], by: "코드", problem: "" };
     const c = data.코스.find(x => x.id === selected[0].코스), g = data.통제(c.id);
     const text = demo ? `${c.name}의 통제는 시연에서 확인하지 않았어. 실제 상태는 구청 공지를 확인해 줘.`
       : c.extra === "갈림길" && g?.ok !== false ? `${c.name}의 갈림길 통제는 별도로 확인하지 못했어. 가기 전에 구청 공지를 확인해 줘.`
-      : g?.state === "확인됨" && g.day ? `${c.name}은 ${g.day}에 고시상 개방으로 확인했어. 지금 상태와 실제 안전은 구청 공지를 다시 확인해 줘.`
+      : g?.state === "확인됨" && g.day ? `${c.name}은 ${g.day}에 통제 상태를 확인했어. 지금 상태와 실제 안전은 구청 공지를 다시 확인해 줘.`
       : g?.state === "통제 중" || g?.ok === false ? `${c.name}은 통제 중으로 기록돼 있어. 최신 상태는 구청 공지를 확인해 줘.`
       : `${c.name}의 통제 상태는 확인하지 못했어${g?.day ? `. 마지막 확인일은 ${g.day}야` : ""}. 가기 전에 구청 공지를 확인해 줘.`;
     return { kind: "control", text: `${text} ${controlNotice(demo)}`, used: [`통제-${c.mountain}`], controlCourse: c.id, by: "코드", problem: "" };
@@ -117,6 +118,14 @@ export async function answer(question, { data, picks, rests, history = [], demo 
   if (!KINDS.includes(r?.kind)) return fixed("unknown", "코드", "정해진 형식이 아님");
   if (r.kind === "stop") return { ...fixed("stop", "AI"), text: onTrail ? FIXED.stopTrail : FIXED.stop };
   if (["danger", "ending", "offtopic", "change"].includes(r.kind)) return fixed(r.kind, "AI");
+  // 코스가 하나로 정해진 일반적인 이야기 요청에는 검증된 예고편 원문을 쓴다.
+  if (/이\s*산\s*이야기|여기\s*무슨\s*이야기/.test(q)) {
+    const stories = list.filter(s => s.id.startsWith("이야기-") && s.내용?.length);
+    if (stories.length === 1) {
+      const source = stories[0], text = source.내용[0], candidate = { kind: "answer", text, used: [source.id] };
+      if (!checkText(candidate, list)) return { ...candidate, by: "자료 원문", problem: "" };
+    }
+  }
   // 설화는 생성 문장의 근거를 자동으로 보증할 수 없어 원문 문장만 내보낸다.
   const storySources = list.filter(s => (r.used ?? []).includes(s.id) && s.id.startsWith("이야기-"));
   if (storySources.length) {

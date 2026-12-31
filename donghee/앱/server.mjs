@@ -54,6 +54,7 @@ const card = (r, segments, demo) => {
     last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, rests: ON.쉬어갈곳 ? m.restsOn(v, loadRests()) : [], on: today(), checked: v.extra === "갈림길" ? null : v.checked ?? null, control: v.extra === "갈림길" ? "갈림길 통제는 별도 확인 전" : v.control ?? null, status: v.extra === "갈림길" ? "확인 전" : v.state ?? "확인 전", 통제주의: controlNotice(demo), offices: officesOf(a.parentOf(base)), loop: v.loop ?? false, extra: v.extra ?? null, reason: r.reason, by: r.by };
 };
 export async function recommend(body, { ask = a.askClaude, control, alerts = alertsNow } = {}) {
+  if (String(body.부탁 ?? "").length > 300) throw new Bad("바라는 점은 300자까지 입력해 줘.");
   const i = a.cleanConditions(body.조건 ?? {}), q = a.nextQuestion(i);
   if (q) return { 질문: q, 조건: i };
   // 갈림길 코스는 그것을 그릴 수 있는 화면이 청할 때만 넣는다. 기록은 늘 읽을 수 있게 구간은 모두 둔다
@@ -80,7 +81,7 @@ export async function recommend(body, { ask = a.askClaude, control, alerts = ale
 }
 // 자유 질문. 다른 코스를 바라면 말한 지역을 조건에 담아 돌려준다. 질문은 저장하지 않는다.
 export async function question(b, { ask = a.askClaude, alerts = alertsNow } = {}) {
-  const q = String(b.질문 ?? "").trim().slice(0, 300); if (!q) throw new Bad("질문이 비어 있음");
+  const q = String(b.질문 ?? "").trim(); if (!q) throw new Bad("질문이 비어 있음"); if (q.length > 300) throw new Bad("질문은 300자까지 입력해 줘.");
   const plain = await loadData(), all = withBranches(plain), has = (Array.isArray(b.코스들) ? b.코스들 : []).some(x => !plain.코스.some(c => c.id === x?.코스)), known = has ? all : plain, 긴급 = b.시연 === true ? null : await alerts();
   const r = await askSandeul(q, { data: { ...known, 통제: withTexts(known.통제, 긴급, a.areasOf) }, picks: b.코스들, rests: ON.쉬어갈곳 ? loadRests() : [], history: b.앞대화, demo: b.시연 === true, onTrail: b.산길 === true, ask });
   if (r.rejected) console.error("답변 검사에 걸림");
@@ -120,7 +121,7 @@ export const routes = {
   "GET /api/alert": () => alertsNow(),
   "GET /api/trail": (_, q) => trail(q.get("코스")),
   "GET /api/weather": (_, q) => weather(q.get("산")),
-  "POST /api/understand": async b => { const c = await a.understand(String(b.문장 ?? ""), a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null, a.askClaude, { 다녀온산: b.다녀온산 }); if (c.그만) return { 그만: true, 답: "알겠어. 억지로 고르지 않을게. 다시 가고 싶을 때 불러 줘." }; return { 조건: c, 질문: a.nextQuestion(c) }; },
+  "POST /api/understand": async b => { const 문장 = String(b.문장 ?? ""); if (문장.length > 500) throw new Bad("조건은 500자까지 입력해 줘."); const c = await a.understand(문장, a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null, a.askClaude, { 다녀온산: b.다녀온산 }); if (c.그만) return { 그만: true, 답: "알겠어. 억지로 고르지 않을게. 다시 가고 싶을 때 불러 줘." }; return { 조건: c, 질문: a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),
   "POST /api/answer": b => readAnswer(b.대답),
   "POST /api/ask": b => question(b),

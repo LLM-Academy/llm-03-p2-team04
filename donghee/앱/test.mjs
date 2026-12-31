@@ -83,7 +83,7 @@ test("구간 안내: 앱이 새 구간표를 쓰고, 예전 기록은 거리로 
 });
 test("처음인 사람에게는 초급을 보여 준다", async () => {
   const r = await recommend({ 조건: me, 시연: true }, { ask: off }); assert.equal(r.코스[0].grade, "초급"); assert.equal(r.코스[0].back, true); assert.equal("station" in r.조건, false); assert.equal(r.코스[0].minutes % 30, 0);
-  const s = await recommend({ 조건: { ...me, time_min: 30 }, 시연: true }, { ask: off }); assert.deepEqual(s.코스, r.코스, "말한 시간으로 빼지 않는다");
+  const s = await recommend({ 조건: { ...me, time_min: 30 }, 시연: true }, { ask: off }); assert.ok(s.코스.length); assert.ok(s.코스.every(c => c.minutes <= 30) || /예상 시간이/.test(s.안내));
 });
 test("빠진 조건은 되묻는다", async () => assert.match((await recommend({ 조건: { ...me, run_km: null } }, { ask: off })).질문, /몇 km/));
 test("날씨 값이 비면 지어내지 않고 실패한다", async () => {
@@ -178,6 +178,9 @@ test("자유 질문: 다른 지역을 바라면 조건에 담아 돌려준다", 
   const r = await question({ 질문: "기장 쪽은 없어?", 조건: { experience: "some", run_km: 8, want: ["해운대구"] } }, { ask });
   assert.equal(r.종류, "change"); assert.doesNotMatch(r.답, /장산뿐/); assert.deepEqual(r.조건.want, ["기장군"]); assert.match(r.답, /기장군 쪽으로/);
   await assert.rejects(question({ 질문: " " }, { ask }), /비어/);
+  await assert.rejects(question({ 질문: "가".repeat(301) }, { ask }), /300자/);
+  await assert.rejects(routes["POST /api/understand"]({ 문장: "가".repeat(501) }), /500자/);
+  await assert.rejects(recommend({ 부탁: "가".repeat(301) }), /300자/);
 });
 test("구간 중간에서 돌아오면 높이와 오르막을 거리에 맞춰 나눈다", async () => {
   const { cut } = await import("./고도.mjs"), s = [{ no: 1, km: 1, end: 1, h0: 100, h1: 200, rise: 100, up: 120 }, { no: 2, km: 1, end: 2, h0: 200, h1: 150, rise: -50, up: 10 }];
