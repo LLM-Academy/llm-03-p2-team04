@@ -46,7 +46,9 @@ def pitch(x,sr):  # 중간 높이(Hz)
         pk=[j for j in range(1,len(c)-1) if c[j]>=c[j-1] and c[j]>=c[j+1] and c[j]>.88*c.max()]
         if pk and c.max()>.5:o.append(sr/(pk[0]+lo))
     return float(np.median(o)) if o else 0
-TAIL=sf.read(HERE+'/황령산-활활말꼬리_261231_V0.1.wav')[0] if WHO=='황령산' else None
+TAIL=None
+if WHO=='황령산':   # "활활"은 확정 음성의 마지막 0.64초를 잘라 쓴다
+    x,sr=sf.read(wav); TAIL=x[-int(.64*sr):].copy(); n=int(.01*sr); TAIL[:n]*=np.linspace(0,1,n)
 base=pitch(*sf.read(wav))
 for i,text in enumerate(texts,1):
     f=os.path.join(OUT,f'{WHO}-새문장{i}.wav')
