@@ -10,12 +10,12 @@ const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" })
 
 // ---------- 접속 ----------
 // 값이 빈 줄에서 다음 줄을 값으로 읽지 않게 한 줄씩 본다
-export const parseEnv = t => Object.fromEntries(t.split(/\r?\n/).map(l => l.match(/^\s*(SUPABASE_\w+|DATA_GO_KR_KEY)\s*=(.*)$/)).filter(Boolean).map(x => [x[1], x[2].trim().replace(/^(["'])(.*)\1$/, "$2")]));
+export const parseEnv = t => Object.fromEntries(t.split(/\r?\n/).map(l => l.match(/^\s*(SUPABASE_\w+|DATA_GO_KR_KEY|SAFETY_DATA_KEY)\s*=(.*)$/)).filter(Boolean).map(x => [x[1], x[2].trim().replace(/^(["'])(.*)\1$/, "$2")]));
 export function settings() {
   if (process.env.BUSSAN_DB === "끔") return {}; // 시험할 때와 인터넷 없이 쓸 때
   const s = { ...(existsSync(file(".env")) ? parseEnv(text(".env")) : {}) };
-  for (const k of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "DATA_GO_KR_KEY"]) if (process.env[k]) s[k] = process.env[k]; // 배포한 서버의 비밀 변수
-  return { url: s.SUPABASE_URL?.replace(/\/+$/, ""), read: s.SUPABASE_PUBLISHABLE_KEY, write: s.SUPABASE_SECRET_KEY, gov: s.DATA_GO_KR_KEY };
+  for (const k of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "DATA_GO_KR_KEY", "SAFETY_DATA_KEY"]) if (process.env[k]) s[k] = process.env[k]; // 배포한 서버의 비밀 변수
+  return { url: s.SUPABASE_URL?.replace(/\/+$/, ""), read: s.SUPABASE_PUBLISHABLE_KEY, write: s.SUPABASE_SECRET_KEY, gov: s.DATA_GO_KR_KEY, safety: s.SAFETY_DATA_KEY };
 }
 async function call(url, key, path, more = {}, get = fetch) {
   // 예전 방식의 열쇠(eyJ...)만 Authorization에도 넣는다
@@ -80,8 +80,10 @@ export async function loadData({ get = fetch, set = settings(), fresh = false } 
 }
 
 // ---------- 쓰기 (통제 확인 에이전트만) ----------
+// DB의 추천가능은 "확인됨"이라는 뜻이다(표의 규칙). 확인 전인 코스도 앱은 추천하므로, 추천할 수 있는 코스는 통제상태가 '통제 중'이 아닌 줄로 센다.
+const sure = c => c.상태 ? c.상태 === "확인됨" : c.추천 === true;
 export const statusRows = s => s.코스.map(c => ({
-  코스id: c.id, 자동확인일: s.확인일, 통제상태: c.추천 ? "확인일 기준 통제 안내 없음" : c.상태 === "통제 중" || /통제 중/.test(c.이유) ? "통제 중" : "확인 필요", 추천가능: c.추천 === true,
+  코스id: c.id, 자동확인일: s.확인일, 통제상태: sure(c) ? "확인일 기준 통제 안내 없음" : c.상태 === "통제 중" || /통제 중/.test(c.이유) ? "통제 중" : "확인 필요", 추천가능: sure(c),
   이유: ((c.통제확인일 ? `확인일 ${c.통제확인일} · ` : "") + String(c.이유 ?? "").trim()) || null,
 }));
 export async function saveStatus(s, { get = fetch, set = settings() } = {}) {

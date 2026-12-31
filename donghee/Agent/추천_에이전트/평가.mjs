@@ -48,7 +48,7 @@ rows1.push(...await Promise.all(P.map(async ([s, want, avoid, start, other, been
 // 자세한 분류 [문장, 정하지 않은 곳, 바라는 점, 자료가 없는 것]
 const Q = [
   ["황령산은 어떨까? 궁금하긴 해", ["황령산"], [], []], ["장산은 다음에 가고 이번엔 더 짧은 데로", [], ["shorter"], []], ["너무 쉬운 건 말고 좀 힘든 데로", [], ["harder"], []], ["짧은 건 싫어", [], ["longer"], []],
-  ["오르막은 괜찮은데 내리막이 무서워", [], ["no_steep_down"], []], ["지난번 오르막이 힘들었어", [], [], []], ["경치 좋고 조용한 데 없을까", [], [], ["경치", "조용함"]], ["가파르지 않고 중간에 앉을 데 있으면 좋겠어", [], ["gentle", "seat"], []], ["더 쉬운 데 없어?", [], ["easier"], []],
+  ["오르막은 괜찮은데 내리막이 무서워", [], ["no_steep_down"], []], ["지난번 오르막이 힘들었어", [], [], []], ["경치 좋고 조용한 데 없을까", [], [], ["경치", "조용함"]], ["가파르지 않고 중간에 앉을 데 있으면 좋겠어", [], ["gentle", "seat"], []], ["더 쉬운 데 없어?", [], ["easier"], []], ["왔던 길로 돌아오는 건 싫어", [], ["loop"], []],
 ];
 const fine = x => [x.maybe, x.바람, x.없는자료].map(l => [...l].sort().join(",") || "없음").join(" / ");
 rows1.push(...await Promise.all(Q.map(async ([s, maybe, 바람, 없는자료]) => { const hope = fine({ maybe, 바람, 없는자료 }); let got; try { got = fine(await a.understand(s)); } catch (e) { got = e.message; } return [s, "분류: 정하지 않은 곳 / 바라는 점 / 자료가 없는 것", hope, got, hope === got]; })));

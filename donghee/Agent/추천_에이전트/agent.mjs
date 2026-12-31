@@ -37,7 +37,7 @@ export const PLACE_RULE = `- meaning: 다른 칸보다 먼저 쓴다. 앞뒤 말
 - anywhere: 지역은 이제 상관없다고 하면 true.
 - prefs: 다음 코스에 바라는 점. 말한 것만 모두 고른다. 지난 일을 말하기만 한 것은 넣지 않는다.
   - easier 더 쉽게 / harder 더 힘들게 / shorter 더 짧게 / longer 더 길게
-  - gentle 가파르거나 오르막이 센 곳이 싫음 / no_steep_down 급한 내리막이 싫음 / seat 앉을 곳을 바람
+  - gentle 가파르거나 오르막이 센 곳이 싫음 / no_steep_down 급한 내리막이 싫음 / seat 앉을 곳을 바람 / loop 왔던 길로 되돌아오기 싫음, 갈 때와 올 때 다른 길이나 한 바퀴 도는 길을 바람
   - 부정하는 말은 뜻을 뒤집어 읽는다. "짧은 건 싫어"는 longer, "너무 쉬운 건 말고"는 harder, "오르막은 괜찮아"는 아무것도 아님
 - no_data: 바란다고 했지만 우리에게 자료가 없는 것. 경치 / 조용함 / 그늘 / 주차 / 노면. 말하지 않았으면 빈 목록.
 - missed: meaning에 적은 바라는 점 가운데 위의 칸 어디에도 담지 못한 것. 이 사람의 말로 20자 안에 짧게 적는다. 예: "강아지와 같이". 다 담았거나 바라는 점이 없으면 null. 느낌, 지난 일, 달리기 경험, 거리, 시간, 다친 이야기는 적지 않는다. 마지막에 meaning을 다시 읽고 빠뜨린 것이 없는지 확인한다.`;
@@ -53,7 +53,7 @@ ${PLACE_RULE}
 export const GU = ["중구", "서구", "동구", "영도구", "부산진구", "동래구", "남구", "북구", "해운대구", "사하구", "금정구", "강서구", "연제구", "수영구", "사상구", "기장군"];
 export const MOUNTAINS = ["장산", "운봉산", "황령산", "일광산", "구봉산"], PLACES = [...GU, ...MOUNTAINS];
 const ROLES = ["go", "again", "maybe", "later", "been", "been_bad", "no", "start", "talk"];
-export const PREFS = { gentle: "가파르지 않은 코스", no_steep_down: "급한 내리막이 없는 코스", easier: "더 쉬운 코스", shorter: "더 짧은 코스", harder: "더 힘든 코스", longer: "더 긴 코스", seat: "앉을 곳이 있는 코스" };
+export const PREFS = { gentle: "가파르지 않은 코스", no_steep_down: "급한 내리막이 없는 코스", easier: "더 쉬운 코스", shorter: "더 짧은 코스", harder: "더 힘든 코스", longer: "더 긴 코스", seat: "앉을 곳이 있는 코스", loop: "같은 길로 되돌아오지 않는 코스" };
 export const NO_DATA = ["경치", "조용함", "그늘", "주차", "노면"];
 const only = (l, ok) => Array.isArray(l) ? [...new Set(l.filter(x => ok.includes(x)))] : [], AGAINST = { easier: "harder", harder: "easier", shorter: "longer", longer: "shorter" };
 export const cleanPrefs = l => only(l, Object.keys(PREFS));
@@ -110,7 +110,9 @@ export async function understand(sentence, known = EMPTY, question = null, ask =
 
 // ---------- 지역 (코드) ----------
 // 어느 코스가 어느 구에 있는지는 통제확인_에이전트/코스.json만 본다. AI에게 묻지 않는다.
-export const areasOf = id => AREA[id] ?? [];
+// 갈림길.mjs가 더한 코스("일광산 2번 갈래 A", "일광산 2번 반대쪽")는 원래 코스의 구와 통제를 따른다.
+export const parentOf = id => String(id).replace(/ (갈래 [A-Z]|반대쪽)$/, "");
+export const areasOf = id => AREA[parentOf(id)] ?? [];
 const inPlace = (c, p) => c.mountain === p || areasOf(c.id).includes(p);
 export const inPlaces = (i, courses) => courses.filter(c => (!i.want?.length || i.want.some(p => inPlace(c, p))) && ![...(i.avoid ?? []), ...(i.been ?? []).filter(p => !i.want?.includes(p))].some(p => inPlace(c, p)));
 // 바라는 지역에 맞는 코스가 없을 때 할 말. 말없이 다른 지역으로 바꾸지 않는다.
@@ -180,9 +182,11 @@ export function byNear(list, miss, aim, near) {
   const best = Math.min(...list.map(miss)), rank = v => { const n = near.indexOf(v.mountain); return miss(v) > best + aim * 0.25 || n < 0 ? 99 : n; };
   return list.toSorted((x, y) => rank(x) - rank(y));
 }
+// 목표로 삼는 힘든 정도. 산길을 자주 달리면 평소 거리보다 20% 높게 본다(가설, 2026-12-31).
+export const aimOf = i => i.run_km * (i.experience === "often" ? 1.2 : 1);
 export function recommend(i, courses, control, near = []) {
   const all = courses.map(c => judge(c, i, control));
-  const miss = c => Math.abs(c.effort - i.run_km), picks = byNear(all.filter(c => !c.drop).sort((a, b) => miss(a) - miss(b)), miss, i.run_km, near).slice(0, 2);
+  const aim = aimOf(i), miss = c => Math.abs(c.effort - aim), picks = byNear(all.filter(c => !c.drop).sort((a, b) => miss(a) - miss(b)), miss, aim, near).slice(0, 2);
   return { all, picks };
 }
 

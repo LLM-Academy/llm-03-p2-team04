@@ -12,5 +12,5 @@ select * from (values
   (2, '문제', 'RLS가 꺼진 표', (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity)),
   (3, '빈칸', '시작점이 없는 코스', (select count(*) from 코스 where 시작점 is null)), (3, '빈칸', '노면이 없는 코스', (select count(*) from 코스 where 노면 is null)), (3, '빈칸', '탈출로가 없는 코스', (select count(*) from 코스 where 탈출로 is null)),
   (3, '빈칸', '소개가 없는 산 (5곳 중)', (select count(*) from 산 where 캐릭터이름 is not null and 소개 is null)), (3, '빈칸', '검수 전이라 앱에 안 보이는 산별 주의', (select count(*) from 산별주의 where 검수자 is null)),
-  (3, '빈칸', '산ID가 없는 이야기', (select count(*) from 이야기 where 산id is null)), (3, '빈칸', '오늘 추천할 수 있는 코스', (select count(*) from 코스상태 where 추천가능 and 자동확인일 = (now() at time zone 'Asia/Seoul')::date))
+  (3, '빈칸', '산ID가 없는 이야기', (select count(*) from 이야기 where 산id is null)), (3, '빈칸', '오늘 추천할 수 있는 코스', (select count(*) from 코스상태 where 통제상태 <> '통제 중' and 자동확인일 = (select max(자동확인일) from 코스상태)))
 ) t(순서, 구분, 항목, 수) order by 순서;

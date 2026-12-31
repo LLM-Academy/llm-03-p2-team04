@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { turnOf, fresh, nextCheck, officesOf } from "./주기.mjs";
-import { readAlerts, readWarnings, keeper } from "./긴급.mjs";
+import { readAlerts, readWarnings, keeper, pickTexts, withTexts } from "./긴급.mjs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
@@ -44,13 +44,13 @@ const go = (state, day, get, courses = [course]) => daily({ config, courses, sta
 test("여러 날 흐름: 통제 → 변경 고시 → 사람 확인 → 접속 실패", async () => {
   const state = { 구: {} };
   let r = await go(state, "2026-11-02", site(day1));
-  assert.match(r.results[0].이유, /통제 중/);
+  assert.match(r.results[0].이유, /통제 중/); assert.equal(r.results[0].추천, false);
   assert.equal(state.구.해운대구.고시[0].폐쇄.length, 4);
   r = await go(state, "2026-11-03", site(day1));
   assert.equal(r.news.length, 0, "같은 고시를 다시 읽지 않는다");
   r = await go(state, "2026-12-18", site(day2));
   assert.equal(r.news.length, 1); assert.equal(r.news[0].표시빠짐.length, 3); assert.equal(r.news[0].새로닫힘.length, 0);
-  assert.equal(r.results[0].추천, false, "풀렸다는 고시만으로 다시 열지 않는다");
+  assert.equal(r.results[0].상태, "확인 전", "풀렸다는 고시만으로 확인됨이 되지 않는다"); assert.equal(r.results[0].추천, true, "폐쇄 공고가 없으면 열린 길로 보고 추천한다");
   const ok = { ...course, 사람확인: { 고시: { 해운대구: "167" } } };
   r = await go(state, "2026-12-21", site(day2), [ok]);
   assert.equal(r.results[0].추천, true);
@@ -114,6 +114,29 @@ test("긴급 정보는 30분, 실패하면 5분 뒤에 다시 읽는다", async 
   let n = 0, t = 0, ok = true; const k = keeper(async () => (n++, { 준비: true, 특보: ok ? [] : null, 산불: [] }), () => t);
   await k(); t = 29 * 60e3; await k(); assert.equal(n, 1); ok = false; t = 30 * 60e3; await k(); assert.equal(n, 2); t = 34 * 60e3; await k(); assert.equal(n, 2); t = 35 * 60e3; await k(); assert.equal(n, 3);
 });
+const T = (MSG_CN, RCPTN_RGN_NM = "부산광역시 해운대구 ", CRT_DT = "2026/12/29 09:00:00") => ({ SN: MSG_CN + CRT_DT, MSG_CN, RCPTN_RGN_NM, CRT_DT });
+test("재난문자: 산불 · 산사태 · 등산로 통제만 막고, 조심하라는 안내는 보여 주기만 한다", () => {
+  const one = (...x) => pickTexts([T(...x)], NOW)[0];
+  for (const t of ["우동 산15 일원 산불 발생. 입산 금지, 주민 대피 바랍니다", "산불이 발생하였으니 접근하지 마세요", "산불 확산 중, 진화 완료 시까지 접근 금지", "산사태 경보 발령", "장산 등산로 전면 통제", "입산을 통제합니다. 해제 시 다시 안내", "우동 일대 멧돼지가 출몰하였으니 외출을 자제", "멧돼지 2마리 출현, 안전에 유의", "멧돼지 포획 작업 중", "반송동에 들개 출몰", "장산 등산로 입구 낙석 발생"]) assert.equal(one(t).막음, true, t);
+  for (const t of ["산불 발생 위험이 높으니 입산 시 화기 소지 금지", "산불이 발생하지 않도록 주의", "입산 자제 바랍니다", "입산통제구역 출입 시 과태료", "산불 진화 완료", "멧돼지 출몰 주의", "멧돼지 출몰 시 등을 보이지 마세요", "멧돼지 출몰이 잦으니 주의", "멧돼지 포획 완료", "낙석 주의", "등산 시 말벌 주의", "금정산 등산로 통제"]) assert.equal(one(t).막음, false, t);
+  assert.equal(one("도로 결빙 주의"), undefined); assert.equal(one("산불 발생", "울산광역시 남구 "), undefined); assert.equal(one("산불 발생", "부산광역시 해운대구", "2026/12/28 09:00:00"), undefined, "24시간이 지남");
+  assert.deepEqual(one("산불 발생", "경상남도 양산시 ,부산광역시 강서구 ,부산광역시 기장군 정관읍").구, ["강서구", "기장군"]); assert.equal(one("산불 발생", "부산광역시 ").구, null);
+  assert.throws(() => one("산불 발생", "부산광역시", "어제"), /모양이 다름/);
+  const off = pickTexts([T("산불 발생"), T("산불 진화 완료", undefined, "2026/12/29 09:30:00"), T("산불 발생", "부산광역시 기장군")], NOW);
+  assert.deepEqual(off.filter(x => x.막음).map(x => x.구), [["기장군"]], "끝났다는 문자가 온 구만 푼다");
+});
+test("재난문자가 온 구의 코스만 빼고, 못 읽으면 없다고 하지 않는다", async t => {
+  t.mock.method(console, "error", () => {});
+  const ok = rows => async u => { const day = new URL(u).searchParams.get("crtDt"), body = rows.filter(x => x.CRT_DT.replaceAll("/", "").startsWith(day)); return { ok: true, json: async () => ({ header: { resultCode: "00" }, totalCount: body.length, body: body.length ? body : null }) }; };
+  const read = get => readAlerts("", { get, now: NOW, safety: "문자키" }), r = await read(ok([T("산불 발생", "부산광역시 서구")]));
+  assert.equal(r.준비, false); assert.equal(r.문자준비, true); assert.equal(r.재난문자.length, 1);
+  const c = withTexts(() => ({ ok: true, state: "확인 전" }), r, n => [n]); assert.equal(c("서구").ok, false); assert.equal(c("강서구").ok, true, "강서구는 서구가 아니다");
+  assert.deepEqual((await read(ok([]))).재난문자, []);
+  const raw = j => async () => ({ ok: true, json: async () => j });
+  for (const get of [raw({ header: { resultCode: "30", errorMsg: "등록되지 않은 서비스키" }, body: null }), raw({ header: { resultCode: "00" }, body: [] }), raw({ header: { resultCode: "00" }, totalCount: 5, body: [] }), raw({ header: { resultCode: "00" }, totalCount: 1, body: [T("산불 발생", undefined, "2023/09/16 09:00:00")] }), async () => { throw new Error("끊김 문자키"); }]) assert.equal((await read(get)).재난문자, null);
+  assert.doesNotMatch(console.error.mock.calls.map(x => x.arguments.join(" ")).join(), /문자키/);
+  assert.equal(withTexts(() => ({ ok: true }), await read(raw({})), () => ["서구"])("x").ok, true);
+});
 test("한 곳이 막히면 나머지 구에는 접속하지 않는다", async () => {
   const two = { ...config, 구: ["haeundae", "yeonje"].map((주소, i) => ({ ...config.구[0], 주소, 이름: ["해운대구", "연제구"][i] })) };
   for (const get of [async () => { throw new Error("curl 실패 (28)"); }, async () => Buffer.from("<html></html>")]) {
@@ -145,7 +168,7 @@ test("AI가 지어내거나 빠뜨리면 잡는다", async () => {
 test("이름이 비슷한 다른 길을 닫힌 길로 보지 않는다", () => {
   const n = { id: "1", 등록일: "2026-09-15", 종류: "season", 문제: [], 시작: "2026-11-01", 끝: "2027-05-15", 폐쇄: [{ section: "보리암~황령산 둘레길" }] };
   const c = { 구: ["연제구"], 지나는구간: { 연제구: ["황령산 둘레길"] }, 사람확인: { 고시: { 연제구: "1" } } };
-  assert.equal(decide(c, { 구: { 연제구: { 확인일: "2026-12-28", 고시: [n] } } }, "2026-12-28").추천, true);
+  assert.equal(decide(c, { 구: { 연제구: { 확인일: "2026-12-28", 고시: [n] } } }, "2026-12-28").상태, "확인됨");
 });
 test("엑셀의 빈 칸 때문에 옆 칸을 잘못 읽지 않는다", () => {
   const b = zip({ "xl/sharedStrings.xml": "<sst><si><t>일광산</t></si><si><t>개방</t></si></sst>",
@@ -163,12 +186,12 @@ test("고시 표를 읽는다", () => {
 test("모든 구간이 개방으로 적혀 있으면 사람 없이 연다", async () => {
   const n = { ...await fake(YJ, "1", "2026-09-15"), 문제: [] }, base = { id: "H", 이름: "황령산", 구: ["연제구"], 지나는구간: { 연제구: ["황령산 둘레길"] }, 연결확인: two };
   const d = (c, x = n, day) => decide({ ...base, ...c }, at("연제구", x), day ?? D);
-  assert.equal(d({}).추천, true); assert.match(d({}).이유, /개방으로 표시됨/);
+  assert.equal(d({}).상태, "확인됨"); assert.match(d({}).이유, /개방으로 표시됨/);
   for (const [c, x, 할일] of [
     [{ 연결확인: { 사람: ["가", "가"] } }, n, "연결"], [{ 못이은곳: "끝 1km" }, n, "전화"], [{ 지나는구간: {} }, n, "전화"],
     [{ 지나는구간: { 연제구: ["황령산 둘레길", "없는길"] } }, n, "전화"], [{}, { ...n, 문제: ["읽지 못한 첨부"] }, "고시"],
     [{}, { ...n, 종류: "release" }, "전화"], [{}, { ...n, 끝: "2026-12-01" }, "전화"], [{}, { ...n, 표: [...n.표, ["황령산 둘레길", "기타"]] }, "고시"],
-  ]) { const r = d(c, x); assert.equal(r.추천, false); assert.equal(r.할일, 할일, r.이유); }
+  ]) { const r = d(c, x); assert.equal(r.상태, "확인 전"); assert.equal(r.추천, true); assert.equal(r.할일, 할일, r.이유); }
   assert.match(d({ 지나는구간: { 연제구: ["황령산 둘레길", "마하사~송신탑"] } }).이유, /통제 중/);
   assert.match(d({}, { ...n, 폐쇄: [], 표: n.표.map(r => r[0] === "황령산 둘레길" ? [r[0], "폐쇄"] : r) }).이유, /통제 중/, "AI가 빠뜨려도 표의 폐쇄로 뺀다");
 });
@@ -176,15 +199,15 @@ test("빈칸은 구청에 한 번 물은 뒤에만 개방으로 본다", async (
   const n = await fake(DEC, "167", "2026-12-18"), c = { ...course, 연결확인: two }, s = at("해운대구", n);
   const r = decide(c, s, D); assert.equal(r.할일, "빈칸");
   assert.equal(tasks([{ ...c, ...r }, { ...c, id: "Y", 이름: "다른 코스", ...r }], config).length, 1, "같은 질문은 한 번만");
-  assert.equal(decide(c, s, D, { 해운대구: true }).추천, true);
+  assert.equal(decide(c, s, D, { 해운대구: true }).상태, "확인됨");
 });
 test("사람 확인은 새로 닫힌 곳이 없으면 이어 쓴다", async () => {
   const oct = await fake(OCT, "142", "2026-10-30"), dec = await fake(DEC, "167", "2026-12-18"), c = id => ({ 구: ["해운대구"], 지나는구간: {}, 사람확인: { 날짜: "2026-11-01", 고시: { 해운대구: id } } });
-  assert.equal(decide(c("142"), at("해운대구", oct, dec), D).추천, true);
+  assert.equal(decide(c("142"), at("해운대구", oct, dec), D).상태, "확인됨");
   const worse = { ...oct, id: "200", 등록일: "2026-12-20" };
-  assert.equal(decide(c("167"), at("해운대구", dec, worse), D).추천, false, "새로 닫힌 곳이 생김");
-  assert.equal(decide(c("142"), at("해운대구", oct, { ...dec, 표: dec.표.slice(5) }), D).추천, false, "표가 달라짐");
-  assert.equal(decide(c("142"), at("해운대구", oct, { ...dec, 문제: ["애매함"] }), D).추천, false);
+  assert.equal(decide(c("167"), at("해운대구", dec, worse), D).상태, "확인 전", "새로 닫힌 곳이 생김");
+  assert.equal(decide(c("142"), at("해운대구", oct, { ...dec, 표: dec.표.slice(5) }), D).상태, "확인 전", "표가 달라짐");
+  assert.equal(decide(c("142"), at("해운대구", oct, { ...dec, 문제: ["애매함"] }), D).상태, "확인 전");
 });
 
 const ai = { skip: !process.env.AI, concurrency: true, timeout: 280000 };

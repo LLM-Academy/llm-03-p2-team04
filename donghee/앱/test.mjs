@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { app, recommend, weather, tempCert, limiter, recordSettings } from "./server.mjs";
+import { app, recommend, weather, tempCert, limiter, recordSettings, trail, routes } from "./server.mjs";
+import { toLine, startAt } from "../Agent/동행코치/위치.mjs";
 import { recordStore, newId } from "./기록저장.mjs";
 import { fromFiles } from "../데이터베이스/db.mjs";
 import { loadStories, WHO } from "./이야기.mjs";
@@ -50,6 +51,11 @@ test("통제 중이면 추천하지 않고, 확인 전이면 구청 링크와 �
   const d = await recommend({ 조건: me, 시연: true }, { ask: off, control: no }); assert.ok(d.코스.length); assert.equal(d.시연, true); assert.equal(d.코스[0].checked, null);
   assert.equal((await recommend({ 조건: me, 시연: "true" }, { ask: off, control: no })).코스.length, 0, "시연은 true일 때만");
 });
+test("재난문자가 온 구의 코스만 뺀다", async () => {
+  const 긴급 = { 준비: false, 문자준비: true, 특보: null, 산불: null, 멈춤: false, 재난문자: [{ 시각: "12-31 09:00", 구: ["기장군"], 종류: "산불", 내용: "산불 발생", 막음: true }] }, control = () => ({ ok: true, state: "확인 전", why: "까닭", day: null });
+  const r = await recommend({ 조건: { experience: "some", run_km: 5 } }, { ask: off, control, alerts: async () => 긴급 });
+  assert.ok(r.코스.length); assert.ok(r.코스.every(c => !c.areas.includes("기장군"))); assert.match(r.뺀코스.find(c => c.mountain === "일광산").why, /재난문자/);
+});
 test("태풍 · 호우 특보면 코스를 고르지 않는다", async () => {
   const 긴급 = { 준비: true, 특보: [{ 종류: "호우", 등급: "주의보" }], 산불: [], 멈춤: true, 확인시각: new Date().toISOString() }, o = { ask: () => assert.fail("AI를 부르지 않는다"), alerts: async () => 긴급 };
   const r = await recommend({ 조건: me }, o); assert.equal(r.코스.length, 0); assert.equal(r.종류, "멈춤"); assert.deepEqual(r.긴급, 긴급);
@@ -57,7 +63,7 @@ test("태풍 · 호우 특보면 코스를 고르지 않는다", async () => {
 });
 test("느낌만 있는 기록으로 다음 코스를 맞춘다", async () => {
   const r = await recommend({ 조건: me, 시연: true, 기록: { 코스: "일광산 2번", 느낌: "힘듦", 마지막구간: 4, 왕복: false, 분: 95 } }, { ask: off });
-  assert.equal(r.종류, "기록에 맞춘 코스"); assert.equal(r.코스.length, 1); assert.ok(r.코스[0].last <= r.코스[0].total);
+  assert.equal(r.종류, "기록에 맞춘 코스"); assert.ok(r.코스.length >= 1 && r.코스.length <= 3); assert.ok(r.코스[0].last <= r.코스[0].total);
   for (const 기록 of [{ 코스: "없는 코스", 느낌: "힘듦" }, { 코스: "__proto__", 느낌: "힘듦" }, { 코스: "일광산 2번", 느낌: "최고" }, { 코스: "일광산 2번", 느낌: "힘듦", 마지막구간: 99 }]) await assert.rejects(recommend({ 조건: me, 시연: true, 기록 }, { ask: off }));
 });
 test("구간 안내: 앱이 새 구간표를 쓰고, 예전 기록은 거리로 옮겨 읽는다", async () => {
@@ -175,5 +181,20 @@ test("가까운 산: 직선 거리로 줄 세우고, 멀거나 흐리면 쓰지 
 });
 test("바꿔 달라고 했는데 같은 코스면 그렇다고 말한다", async () => {
   const o = { ask: async () => { throw new Error("멈춤"); }, control: () => ({ ok: true, day: null }), alerts: async () => null }, 조건 = { experience: "some", run_km: 8 }, one = await recommend({ 조건 }, o), 보인코스 = one.코스.map(c => ({ 코스: c.id, 마지막구간: c.last, 왕복: c.back }));
-  assert.equal(one.안내, null); assert.match((await recommend({ 조건, 보인코스 }, o)).안내, /같은 코스가 가장 잘 맞아/); assert.equal((await recommend({ 조건: { ...조건, been: one.코스.map(c => c.mountain) }, 보인코스 }, o)).안내, null);
+  assert.equal(one.안내, null);
+  const two = await recommend({ 조건, 보인코스 }, o), id = c => `${c.id}#${c.last}#${c.back}`; assert.ok(two.코스.length); assert.ok(two.코스.every(c => !one.코스.some(x => id(x) === id(c))), "다시 찾으면 안 보여 준 코스가 나온다"); assert.equal(two.안내, null);
+  const 전부 = [[1, true], [2, true], [3, true], [4, true], [5, false]].map(([마지막구간, 왕복]) => ({ 코스: "일광산 2번", 마지막구간, 왕복 })); assert.match((await recommend({ 조건: { ...조건, want: ["일광산"] }, 보인코스: 전부 }, o)).안내, /같은 코스가 가장 잘 맞아/, "더 없으면 그렇다고 말한다"); assert.equal((await recommend({ 조건: { ...조건, been: one.코스.map(c => c.mountain) }, 보인코스 }, o)).안내, null);
+});
+
+test("갈림길: 청한 화면에만 넣고, 길과 숫자가 표와 맞으며, 원래 코스가 닫히면 함께 빠진다", async () => {
+  const o = { ask: async () => { throw new Error("멈춤"); }, control: () => ({ ok: true, day: null }), alerts: async () => null }, 조건 = { experience: "first", run_km: 5 };
+  assert.ok((await recommend({ 조건 }, o)).코스.every(c => !c.extra), "아연 앱처럼 청하지 않은 화면에는 주지 않는다");
+  const r = await recommend({ 조건, 갈림길: true }, o); assert.ok(r.코스.length >= 2); assert.equal(new Set(r.코스.map(c => c.mountain)).size, r.코스.length, "산이 서로 다르다"); assert.ok(r.코스.every(c => c.grade === "초급"));
+  const { 구간 } = await routes["GET /api/data"]();
+  for (const [id, segs] of Object.entries(구간).filter(([id]) => / 갈래 | 반대쪽$/.test(id))) {
+    const t = trail(id); assert.ok(t.선.length > 10 && t.점.length, id); assert.ok(segs.every((s, k) => s.no === k + 1 && s.up >= Math.max(0, s.rise) && (!k || s.h0 === segs[k - 1].h1)), id);
+    const { line } = toLine(t.선); if (/갈래/.test(id)) { assert.ok(Math.abs(line.at(-1).s / 1000 - segs.at(-1).end) < 0.05, id); assert.ok(Math.hypot(line.at(-1).x, line.at(-1).y) < 5, "출발한 곳으로 돌아온다: " + id); assert.ok(startAt(line, { x: 0, y: 0, acc: 5 }, true).s < 50, "출발점을 도착점으로 보지 않는다"); }
+  }
+  const shut = await recommend({ 조건: { experience: "some", run_km: 6 }, 갈림길: true }, { ...o, control: n => ({ ok: n !== "일광산 2번", why: "통제 중", day: null }) }); assert.ok(shut.코스.length);
+  const alert = { 준비: false, 특보: null, 산불: null, 멈춤: false, 재난문자: [{ 시각: "", 구: ["기장군"], 종류: "산불", 내용: "", 막음: true }] }; assert.ok((await recommend({ 조건, 갈림길: true }, { ...o, alerts: async () => alert })).코스.every(c => c.mountain !== "일광산"));
 });

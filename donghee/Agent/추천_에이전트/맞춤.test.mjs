@@ -41,7 +41,7 @@ test("통제를 확인하지 못한 코스는 줄여도 추천하지 않는다",
 test("AI가 없는 코스를 고르거나 숫자를 바꾸면 막는다", async () => {
   const past = m.readRecord(rec("힘듦"), S), { picks } = m.candidates(five, C, S, open, past), v = picks[0], ok = m.fallback(v, five, past);
   for (const p of picks) assert.equal(m.check(m.fallback(p, five, past), p, five, past, picks), "", p.name);
-  const by = async r => (await m.fit(five, picks, past, "", async () => r)).by;
+  const by = async r => (await m.fit(five, picks, past, "", async () => ({ picks: [r] })))[0].by;
   assert.equal(await by({ id: v.key, reason: ok }), "AI");
   for (const r of [{ id: "금정산#1", reason: ok }, { id: v.key, reason: ok + " 9구간도 더했어." }, { id: v.key, reason: ok.replace(v.km + "km", "9km") }, { id: v.key, reason: ok + " 심박이 높았어." }, { id: v.key, reason: ok + " 안전해." }, { id: v.key, reason: ok + " 지난번보다 조금 더 길어." }]) assert.equal(await by(r), "준비된 문장", r.reason);
 });
@@ -168,3 +168,22 @@ test("마지막 검사: 말과 어긋난 코스는 어디서 잘못되었든 내
   assert.equal(v(jang, { 바람: ["shorter"], 기준: { effort: 5, km: 3 } }).answers.length, 0); assert.equal(v(jang, { 바람: ["shorter"], 못지킴: ["shorter"], 기준: { effort: 5, km: 3 } }).answers.length, 1); assert.equal(v(jang, {}, { past: { effort: 5, feel: "힘듦" } }).answers.length, 0);
 });
 test("못 담은 말은 버리지 않고 알린다", async () => { const r = await go2({ experience: "some", run_km: 8, 못담음: "강아지와 같이" }); assert.match(r.안내, /강아지와 같이/); });
+
+// ---------- 다양하게 (2026-12-31) ----------
+test("닫힌 코스에서 갈라진 길도 함께 뺀다", async () => {
+  const { withBranches } = await import("./갈림길.mjs"), d = withBranches({ 코스: C2, 구간: S2, 통제: n => ({ ok: n !== "일광산 2번", why: "통제 중", day: null }) });
+  assert.ok(d.코스.filter(c => c.extra === "갈림길").length > 10); assert.ok(d.코스.every(c => a.areasOf(c.id).length)); assert.ok(!d.코스.some(c => c.extra === "갈림길" && c.mountain === "황령산"), "황령산은 폐쇄 노선 이름을 몰라 새 갈래를 만들지 않는다");
+  for (const experience of ["first", "some", "often"]) for (const run_km of [0, 3, 5, 8, 15]) { const r = await m.personal({ ...a.EMPTY, experience, run_km }, { courses: d.코스, segments: d.구간, control: d.통제, ask: dead }); assert.ok(r.answers.length); assert.ok(r.answers.every(x => x.course.mountain !== "일광산")); assert.ok(r.answers.every(x => m.check(x.reason, { change: "", ...x.course, base: x.course.base ?? x.course.id }, { ...a.EMPTY, experience, run_km }, null, []) === ""), r.answers.map(x => x.reason).join()); if (experience === "first") assert.ok(r.answers.every(x => x.course.grade === "초급")); }
+});
+test("더 힘들게: 견줄 코스가 없으면 원래 권했을 코스보다 힘든 것을 준다", async () => {
+  const plain = (await go2({ experience: "some", run_km: 5 })).answers[0].course, hard = (await go2({ experience: "some", run_km: 5, 바람: ["harder"] })).answers, easy = (await go2({ experience: "some", run_km: 5, 바람: ["easier"] })).answers;
+  assert.ok(hard.length && hard.every(x => x.course.effort > plain.effort)); assert.ok(easy.length && easy.every(x => x.course.effort < plain.effort));
+});
+test("AI가 같은 산만 고르면 다른 산으로 채운다", async () => {
+  const { picks } = m.candidates(five, C2, S2, open2), one = picks[0], r = await m.fit(five, picks, null, "", async () => ({ picks: [{ id: one.key, reason: m.fallback(one, five, null) }, { id: one.key, reason: "" }] }));
+  assert.equal(r[0].by, "AI"); assert.ok(r.length >= 2); assert.equal(new Set(r.map(x => x.course.mountain)).size, r.length);
+});
+test("왔던 길로 되돌아오기 싫다고 하면 되돌아오는 코스를 주지 않는다", async () => {
+  const { withBranches } = await import("./갈림길.mjs"), d = withBranches({ 코스: C2, 구간: S2, 통제: open2 });
+  for (const experience of ["first", "some"]) { const r = await m.personal({ ...a.EMPTY, experience, run_km: 5, 바람: ["loop"] }, { courses: d.코스, segments: d.구간, control: d.통제, ask: dead }); assert.ok(r.answers.length); assert.ok(r.answers.every(x => !x.course.back)); }
+});

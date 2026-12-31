@@ -218,10 +218,11 @@ function openByPerson(course, gu, g, n, day) {
   if (!old.표.every(r => names.has(squeeze(r[0]))) || closedIn(n).some(x => !before.has(x))) return null;
   return { ok: `${ok}. 그 뒤 ${label(gu, n)}에 새로 닫힌 곳 없음` };
 }
+// 추천: 폐쇄 공고가 없는 길은 열린 길로 본다(동희, 2026-12-30). 그래서 통제 중만 빼고 모두 true다.
 // 통제 중: 닫힌 구간을 지남(추천에서 뺌) · 확인됨: 확인 주기 안에 확인함 · 확인 전: 그 밖(구청 링크와 함께 보여 줌)
 export function decide(course, state, day, rules = {}) {
   const days = course.구.map(g => state.구[g]?.확인일), 통제확인일 = days.every(Boolean) ? [...days].sort()[0] : null;
-  const say = (상태, 이유, 할일, 구) => ({ 상태, 추천: 상태 === "확인됨", 이유, 통제확인일, ...(할일 && { 할일, 구 }) });
+  const say = (상태, 이유, 할일, 구) => ({ 상태, 추천: 상태 !== "통제 중", 이유, 통제확인일, ...(할일 && { 할일, 구 }) });
   // 닫힌 곳은 확인한 지 오래됐어도 새 고시를 읽을 때까지 뺀다.
   for (const name of course.구) {
     const n = current(state.구[name]);
@@ -348,7 +349,7 @@ export function sawList(state, gu, who, day) {
 }
 export function report({ state, news, results }, config, day) {
   const o = [`# 오늘의 통제 확인`, "", `- **정리일:** ${day} · 1년에 6번 확인한다(3/1, 5/16, 9/25, 10/5, 11/5, 12/20)`, "- 에이전트가 만든 문서다. 폐쇄 표시가 없다고 열려 있거나 안전하다는 뜻은 아니다. 출발 전 구청 공지를 확인한다.", "",
-    "## 코스", "", "|코스|통제|앱에서|이유|", "|---|---|---|---|", ...results.map(r => `|${r.이름}|${r.상태}${r.추천 ? ` (${r.통제확인일})` : ""}|${r.상태 === "통제 중" ? "뺌" : r.추천 ? "확인일과 함께 보여 줌" : "확인 전이라고 알리고 구청 링크를 보여 줌"}|${r.이유}|`), "",
+    "## 코스", "", `**추천할 수 있는 코스 ${results.filter(r => r.추천).length}개 · 통제 중이라 뺀 코스 ${results.filter(r => !r.추천).length}개.** 폐쇄 공고가 없는 길은 열린 길로 본다.`, "", "|코스|통제|앱에서|이유|", "|---|---|---|---|", ...results.map(r => `|${r.이름}|${r.상태}${r.상태 === "확인됨" ? ` (${r.통제확인일})` : ""}|${r.상태 === "통제 중" ? "뺌" : r.상태 === "확인됨" ? "추천함. 확인일을 함께 보여 줌" : "추천함. 확인 전이라고 알리고 구청 링크를 보여 줌"}|${r.이유}|`), "",
     "## 구청별 확인", "", "|구|마지막 확인|다음 확인|고시 화면|", "|---|---|---|---|", ...[...new Set(results.flatMap(r => r.구))].map(g => { const last = state.구[g]?.확인일, url = config.구.find(x => x.이름 === g)?.공지; return `|${g}|${last ?? "없음"}|${fresh(last, day) ? nextCheck(last) : "**지금**"}|${url ? `[열기](${url})` : "[확인 필요]"}|`; }), "", "## 새로 나온 고시", ""];
   if (!news.length) o.push("없음");
   for (const n of news) {
@@ -454,7 +455,7 @@ async function finish(r, config, day) {
   const 오늘 = { 확인일: day, 코스: r.results.map(({ id, 이름, 산, 상태, 추천, 이유, 통제확인일 }) => ({ id, 이름, 산, 상태, 추천, 이유, 통제확인일 })) };
   save(join(OUT, "코스상태.json"), JSON.stringify(오늘, null, 2));
   save(join(OUT, "오늘의통제.md"), report(r, config, day));
-  console.log("\n" + ["확인됨", "확인 전", "통제 중"].map(k => `${k} ${r.results.filter(x => x.상태 === k).length}개`).join(" · ") + " → 결과/오늘의통제.md");
+  console.log(`\n추천할 수 있는 코스 ${r.results.filter(x => x.추천).length}개 (` + ["확인됨", "확인 전", "통제 중"].map(k => `${k} ${r.results.filter(x => x.상태 === k).length}개`).join(" · ") + ") → 결과/오늘의통제.md");
   try { await upload(오늘); } catch (e) { console.error("DB에 넣지 못함:", e.message, "→ node agent.mjs 올리기로 다시 넣는다"); process.exitCode = 1; }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main(process.argv.slice(2)).catch(e => { console.error("오류:", e.message); process.exitCode = 1; });

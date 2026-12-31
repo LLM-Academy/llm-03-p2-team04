@@ -56,6 +56,7 @@ const app = document.getElementById("app"), nav = document.getElementById("nav")
 // 글은 늘 글자로만 넣는다(태그로 읽지 않는다).
 const h = (tag, o = {}, ...kids) => { const [t, ...c] = tag.split("."), e = document.createElement(t); if (c.length) e.className = c.join(" "); for (const [k, v] of Object.entries(o)) k.startsWith("on") ? e[k] = v : v === true ? e.setAttribute(k, "") : v !== false && v != null && e.setAttribute(k, v); e.append(...kids.flat(9).filter(x => x != null && x !== false)); return e; };
 const api = async (path, body) => {
+  if (path === "/api/recommend") body = { 갈림길: true, ...body }; // 갈림길로 도는 코스도 그릴 수 있다
   let r; try { r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}); } catch { throw new Error("서버에 연결하지 못했어."); }
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.오류 ?? "잘 안 됐어."); return j;
 };
@@ -106,7 +107,7 @@ function nearCard() {
   draw(); if (!NEAR) allowed().then(y => y && findNear().then(() => { if (turn === mine) draw(); }).catch(() => {}));
   return box;
 }
-const PREF = { gentle: "가파르지 않게", no_steep_down: "급한 내리막 없이", easier: "더 쉽게", shorter: "더 짧게", harder: "더 힘들게", longer: "더 길게", seat: "앉을 곳 있게" }, WHY_HARD = ["오르막", "내리막", "거리", "무서움", "길찾기", "날씨", "시간", "몸상태"];
+const PREF = { gentle: "가파르지 않게", no_steep_down: "급한 내리막 없이", easier: "더 쉽게", shorter: "더 짧게", harder: "더 힘들게", longer: "더 길게", seat: "앉을 곳 있게", loop: "왔던 길 말고" }, WHY_HARD = ["오르막", "내리막", "거리", "무서움", "길찾기", "날씨", "시간", "몸상태"];
 const visited = () => [...new Set(S.기록.filter(r => S.시연 || !r.시연).map(r => r.산))]; // 다녀온 산
 const shownAs = c => ({ 코스: c.id, 마지막구간: c.last, 왕복: c.back });
 function askBox(list = [], { trail = false, onStop = null } = {}) {
@@ -187,10 +188,13 @@ const sure = c => c.status === "확인됨";
 const offices = c => h("p.small", {}, "구청 공지: ", (c.offices ?? []).map((o, i) => [i ? " · " : "", o.링크 ? h("a", { href: o.링크, target: "_blank", rel: "noopener" }, o.이름) : o.이름 + "(누리집에서 직접 찾기)"]).flat());
 // 갑자기 길이 닫힐 수 있는 날인지 알린다. 닫혔는지는 알 수 없으니 그렇게 말하지 않는다.
 const names = u => u.특보.map(x => x.종류 + x.등급).join(", ");
+const here = (t, c) => !t.구 || (c.offices ?? []).some(o => t.구.includes(o.이름));
 function urgent(u, c) {
   const near = u.산불?.filter(g => (c.offices ?? []).some(o => o.이름 === g)) ?? [];
-  if (!u.준비) return [h("p", {}, "태풍 · 호우 특보와 산불위험은 아직 앱이 확인하지 않아. 재난문자와 구청 공지를 봐 줘.")];
-  return [u.특보 === null ? h("p", {}, "기상특보를 확인하지 못했어. 직접 확인해 줘.") : u.특보.length ? h("p", { style: "font-weight:500" }, `지금 부산에 ${names(u)}가 있어. 길이 통제될 수 있어.`) : h("p", {}, "불러온 때에는 부산에 태풍 · 호우 · 대설 · 강풍 특보가 없었어."),
+  const got = (u.재난문자 ?? []).filter(t => here(t, c)), texts = !u.문자준비 ? [h("p", {}, "재난문자는 앱이 확인하지 않아. 산불이나 멧돼지 소식은 휴대폰에 온 문자를 봐 줘.")] : u.재난문자 === null ? [h("p", {}, "재난문자를 확인하지 못했어. 직접 확인해 줘.")]
+    : got.length ? [...got.slice(0, 3).map(t => h("p", t.막음 ? { style: "font-weight:500" } : {}, `재난문자 ${t.시각} · ${t.구?.join(", ") ?? "부산 전체"}: ${t.내용}`)), h("p.small", {}, "자료: 행정안전부 긴급재난문자")] : [h("p", {}, "지난 24시간 동안 이 코스가 있는 구에 산불 · 산사태 · 멧돼지 · 등산로 재난문자를 찾지 못했어.")];
+  if (!u.준비) return [...texts, h("p", {}, "태풍 · 호우 특보와 산불위험은 아직 앱이 확인하지 않아. 재난문자와 구청 공지를 봐 줘.")];
+  return [...texts, u.특보 === null ? h("p", {}, "기상특보를 확인하지 못했어. 직접 확인해 줘.") : u.특보.length ? h("p", { style: "font-weight:500" }, `지금 부산에 ${names(u)}가 있어. 길이 통제될 수 있어.`) : h("p", {}, "불러온 때에는 부산에 태풍 · 호우 · 대설 · 강풍 특보가 없었어."),
     u.산불 === null ? h("p", {}, "산불위험을 확인하지 못했어. 직접 확인해 줘.") : near.length > 0 && h("p", { style: "font-weight:500" }, `오늘 예보에 산불위험이 매우 높은 곳이 있어: ${near.join(", ")}. 길이 통제될 수 있어.`),
     h("p.small", {}, `${clock(new Date(u.확인시각))}에 불러옴. 자료: 기상청, 산림청 국립산림과학원. 갑자기 닫힌 길은 모를 수 있으니 재난문자와 구청 공지도 봐 줘.`)];
 }
@@ -201,7 +205,7 @@ function courses() {
   if (r.종류 === "지역 없음") { const box = h("div"); return show([h("h1", {}, "그쪽엔 맞는 코스가 없어"), say(r.안내), r.뺀코스.length > 0 && h("div.card", {}, h("h2", {}, "뺀 까닭"), h("ul", {}, r.뺀코스.map(x => h("li", {}, `${x.name}: ${x.why}`)))),
     go("다른 곳도 보기", async e => { const 조건 = { ...S.조건, want: [], avoid: [], been: [], other: null, 바람: [], 기준: null }, n = await wait(e.target, "코스 고르는 중…", async () => api("/api/recommend", { 조건, 시연: S.시연, ...(r.기록씀 && { 기록: await recent() }) }), box); if (n) { S.조건 = 조건; S.결과 = { ...n, 기록씀: r.기록씀 }; save(); courses(); } }), box, link("조건 고치기", () => confirm())]); }
   if (r.종류 === "쉬어 가기" || r.종류 === "맞는 코스 없음") return show([h("h1", {}, r.종류 === "쉬어 가기" ? "쉬어 가도 돼" : "맞는 코스가 없어"), say(r.안내), go("산 이야기 보기", stories), r.종류 === "쉬어 가기" && sub("그래도 더 짧은 길 보기", next), link("조건 고치기", () => confirm())]);
-  const list = r.코스.map(c => h("section.card", {}, h("div.top", {}, h("img", { src: pic(c.mountain), alt: "" }), h("div", {}, h("h2", {}, c.name), c.areas?.length > 0 && h("p.small", {}, c.areas.join(" · "), NEAR?.some(x => x.산 === c.mountain) && ` · 지금 위치에서 직선 약 ${Math.max(1, Math.round(NEAR.find(x => x.산 === c.mountain).km))}km`), h("span.chip", {}, c.grade), c.steep && h("span.chip.apr", {}, "가파른 곳 있음"))),
+  const list = r.코스.map(c => h("section.card", {}, h("div.top", {}, h("img", { src: pic(c.mountain), alt: "" }), h("div", {}, h("h2", {}, c.name), c.areas?.length > 0 && h("p.small", {}, c.areas.join(" · "), NEAR?.some(x => x.산 === c.mountain) && ` · 지금 위치에서 직선 약 ${Math.max(1, Math.round(NEAR.find(x => x.산 === c.mountain).km))}km`), h("span.chip", {}, c.grade), c.steep && h("span.chip.apr", {}, "가파른 곳 있음"), c.extra === "갈림길" && h("span.chip.apr", {}, "지도로 만든 길 · 답사 전"))),
     c.change && h("p", { style: "margin-top:10px;font-weight:500" }, c.change), numbers(c), heights(c), link("높이 숫자 읽는 법", () => article("높이", courses)),
     say(c.reason), c.rests?.some(x => x.앉을곳) && h("p.small", { style: "margin-top:12px" }, "앉아 쉴 만한 곳: " + c.rests.filter(x => x.앉을곳).map(x => `약 ${x.km}km ${x.이름 ?? x.종류}`).join(", ") + " (지금도 있는지 확인 전)"), h("p.small", { style: "margin-top:12px" }, "조심할 곳: " + c.careful), S.조건.time_min && c.minutes > S.조건.time_min && h("p.small", {}, "말한 시간보다 길어. 여유 있는 날에 가자."), h("p.small", {}, `${c.from}에서 걸어서 ${c.fromM}m, 끝나고 ${c.to}까지 ${c.toM}m`),
     h("p", { style: "margin-top:8px" }, r.시연 ? h("span.chip.apr", {}, "통제 확인 안 함 (시연)") : sure(c) ? h("span.chip.sea", {}, "통제 확인일 " + c.checked) : h("span.chip.apr", {}, "통제 확인 전")), !r.시연 && !sure(c) && [h("p.small", {}, "닫힌 길이 있을 수 있어. 가기 전에 구청 공지를 확인해 줘."), offices(c)], h("p", { style: "margin-top:8px" }, "“" + D.이야기[c.mountain].riddle + "”"),
@@ -217,8 +221,8 @@ function courses() {
 // ---------- 3. 준비 ----------
 // 팀원이 검수한 주의만 온다. 줄인 코스면 기본 코스 기준이라고 알린다.
 function warnings(c) {
-  const list = D.주의.filter(x => x.산 === c.mountain && (!x.코스 || x.코스 === c.id)); if (!list.length) return null;
-  return h("section.card", {}, h("h2", {}, "이 산에서 조심할 것"), h("ul", {}, list.map(x => h("li", {}, x.내용))), c.back && list.some(x => x.코스) && h("p.small", {}, `위치는 기본 코스 기준이야. 이번에는 약 ${(c.km / 2).toFixed(2)}km에서 되돌아와.`));
+  const base = c.id.replace(/ (갈래 [A-Z]|반대쪽)$/, ""), list = D.주의.filter(x => x.산 === c.mountain && (!x.코스 || x.코스 === base)); if (!list.length) return null;
+  return h("section.card", {}, h("h2", {}, "이 산에서 조심할 것"), h("ul", {}, list.map(x => h("li", {}, x.내용))), base !== c.id && list.some(x => x.코스) ? h("p.small", {}, "기본 코스에서 찾은 내용이야. 이번 길에서는 위치가 다르거나 지나지 않을 수 있어.") : c.back && list.some(x => x.코스) && h("p.small", {}, `위치는 기본 코스 기준이야. 이번에는 약 ${(c.km / 2).toFixed(2)}km에서 되돌아와.`));
 }
 function rests(c) {
   const list = c.rests ?? []; if (!list.length) return null;
@@ -237,7 +241,7 @@ function prep() {
     h("section.card", {}, h("h2", {}, "함께 쓰는 산길 규칙"), S.규칙봄 ? h("details", {}, h("summary", {}, "여섯 가지 다시 보기"), rules) : rules, h("label", { style: "display:flex;gap:10px;align-items:center" }, ok, "규칙을 읽었어")), askBox([c]), start, box, link("다른 코스 보기", courses)]);
   const late = (x, i) => { const t = latest(x.일몰, c.minutes); return !i && new Date().toTimeString().slice(0, 5) > t ? "지금 나서면 돌아오기 전에 해가 져. 오늘 말고 여유 있는 날에 가자." : `해 지기 전에 돌아오려면 늦어도 ${t}에는 ${c.from}에서 나서 줘.`; };
   const now = mine();
-  if (!S.시연) api("/api/alert").then(u => { if (now !== turn) return; alertBox.replaceChildren(...urgent(u, c).filter(Boolean)); if (u.멈춤) { stop = true; start.disabled = true; alertBox.append(h("p", { style: "font-weight:500" }, "오늘은 출발하지 말자. 특보가 풀리면 다시 보자.")); } }).catch(() => { if (now === turn) alertBox.replaceChildren(h("p", {}, "특보와 산불위험을 확인하지 못했어. 재난문자와 구청 공지를 직접 봐 줘.")); });
+  if (!S.시연) api("/api/alert").then(u => { if (now !== turn) return; alertBox.replaceChildren(...urgent(u, c).filter(Boolean)); const shut = u.재난문자?.some(t => t.막음 && here(t, c)); if (u.멈춤 || shut) { stop = true; start.disabled = true; alertBox.append(h("p", { style: "font-weight:500" }, shut ? "이 코스가 있는 구에 재난문자가 왔어. 오늘은 다른 코스를 보자." : "오늘은 출발하지 말자. 특보가 풀리면 다시 보자.")); } }).catch(() => { if (now === turn) alertBox.replaceChildren(h("p", {}, "특보와 산불위험을 확인하지 못했어. 재난문자와 구청 공지를 직접 봐 줘.")); });
   api("/api/weather?" + new URLSearchParams({ 산: c.mountain })).then(d => { S.일몰 = { 날짜: d.날[0].날짜, 시각: d.날[0].일몰 }; save(); if (now !== turn) return; w.replaceChildren(...d.날.map((x, i) => h("div", {}, h("p", { style: "margin-top:10px;font-weight:500" }, (i ? "내일 " : "오늘 ") + x.날짜), h("div.nums.w4", {}, [[`${x.최저}~${x.최고}℃`, "기온"], [x.비 + "%", "비 올 확률"], [x.바람 + "m/s", "가장 센 바람"], [x.일몰, "해 지는 시각"]].map(([a, b]) => h("div", {}, h("span.han", {}, a), h("small", {}, b)))), h("p", { style: "margin-top:8px" }, late(x, i)))),
     h("p.small", {}, `${clock(new Date(d.불러온시각))}에 불러옴. 산 위 날씨는 예보와 다를 수 있어. `, h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "자료: Open-Meteo.com (CC BY 4.0)"))); }).catch(() => { if (now === turn) w.replaceChildren(h("p", {}, "날씨를 확인하지 못했어요. 출발 전에 직접 확인해 줘.")); });
 }
@@ -364,7 +368,7 @@ function hike(d) {
   leave = locate(q => { track.add({ lat: q.latitude, lon: q.longitude, acc: q.accuracy, t: now() }); box.replaceChildren(); acc.textContent = `위치 오차 약 ${Math.round(q.accuracy)}m`; }, box);
   timer = setInterval(() => {
     const p = track.read(now(), HEART.read()); if (!p) return;
-    if (!coach) { const at = startAt(line, p, c.back); if (at.near) start(at); else { info.textContent = p.acc > 50 ? "위치가 흐려. 하늘이 트인 곳으로 가 보자." : `코스에서 약 ${at.d >= 1000 ? (at.d / 1000).toFixed(1) + "km" : Math.round(at.d) + "m"} 떨어져 있어. 코스에 닿으면 저절로 시작해.`; return; } }
+    if (!coach) { const at = startAt(line, p, c.back || c.loop); if (at.near) start(at); else { info.textContent = p.acc > 50 ? "위치가 흐려. 하늘이 트인 곳으로 가 보자." : `코스에서 약 ${at.d >= 1000 ? (at.d / 1000).toFixed(1) + "km" : Math.round(at.d) + "m"} 떨어져 있어. 코스에 닿으면 저절로 시작해.`; return; } }
     if (coach.mode === "끝") return;
     view.tell(coach.step(p)); view.draw(p); view.input();
   }, 2000);
@@ -490,7 +494,7 @@ function next() {
   const last = mine()[0], wish = h("textarea", { rows: 2, maxlength: 300, "aria-label": "바라는 점", placeholder: "예: 힘들었는데 좋았어. 이번엔 해운대 쪽으로 (안 써도 돼)" }), box = h("div");
   if (!last) return confirm();
   show([h("h1", {}, "다음엔 어디 가지?"), say(`지난번 ${last.이름}, "${last.느낌}"이라고 했지. ${mine().length > 1 ? "그 전 기록도 같이 보고" : "거기에 맞춰"} 구간을 줄이거나 늘려 볼게.`), h("label", {}, "바라는 점", wish),
-    go("나에게 맞춘 코스 찾기", async e => { const 조건 = { ...S.조건, time_min: null, want: [], avoid: [], other: null, 기준: null, 없는자료: [], 바람: (S.조건.바람 ?? []).filter(p => ["gentle", "no_steep_down", "seat"].includes(p)) }; const r = await wait(e.target, "맞추는 중…", async () => api("/api/recommend", { 조건, 시연: S.시연, 기록: await recent(), 부탁: wish.value, 가까운순: nearNames() }), box); if (r?.질문) return confirm(r.질문); if (r) { S.조건 = { ...조건, ...r.조건 }; S.결과 = { ...r, 기록씀: true }; save(); courses(); } }), box]);
+    go("나에게 맞춘 코스 찾기", async e => { const 조건 = { ...S.조건, time_min: null, want: [], avoid: [], other: null, 기준: null, 없는자료: [], 바람: (S.조건.바람 ?? []).filter(p => ["loop", "gentle", "no_steep_down", "seat"].includes(p)) }; const r = await wait(e.target, "맞추는 중…", async () => api("/api/recommend", { 조건, 시연: S.시연, 기록: await recent(), 부탁: wish.value, 가까운순: nearNames() }), box); if (r?.질문) return confirm(r.질문); if (r) { S.조건 = { ...조건, ...r.조건 }; S.결과 = { ...r, 기록씀: true }; save(); courses(); } }), box]);
 }
 
 try { D = await api("/api/data"); if (D.기록저장) DB = recordStore(D.기록저장); home(); } catch (e) { app.replaceChildren(h("div.err", {}, "자료를 불러오지 못했어. " + e.message)); }
