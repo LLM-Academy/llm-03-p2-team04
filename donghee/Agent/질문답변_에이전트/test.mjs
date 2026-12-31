@@ -22,3 +22,11 @@ test("흐름: 정해진 말은 코드가 하고, 걸린 답은 내보내지 않�
   assert.equal((await q("가슴이 아파", never, { onTrail: true })).kind, "danger"); assert.equal((await q("발목을 삐었어", never)).kind, "danger"); // AI가 멈춰도 119
   await assert.rejects(q("준비물은?", never)); assert.equal((await q("준비물은?", { kind: "이상함" })).kind, "unknown");
 });
+test("자해를 암시하면 조난보다 먼저 돕고 산들의 정체를 밝힌다", async () => {
+  for (const text of ["죽고 싶어", "산에서 사라지고 싶어"]) {
+    const r = await q(text, never, { onTrail: true });
+    assert.equal(r.text, FIXED.selfHarm); assert.doesNotMatch(r.text, /이정표/);
+  }
+  assert.equal((await q("너 사람이야?", never)).text, FIXED.identity);
+  assert.equal((await q("너 AI야?", never)).text, FIXED.identity);
+});
