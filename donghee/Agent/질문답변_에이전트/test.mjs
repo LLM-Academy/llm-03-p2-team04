@@ -10,6 +10,17 @@ test("자료: 화면의 줄인 코스 숫자를 주고, 이야기 결말은 주�
   const end = data.이야기.장산.reveal.filter(l => l.told).map(l => l.text); assert.ok(end.length); for (const t of end) assert.ok(!JSON.stringify(sources(data)).includes(JSON.stringify(t).slice(1, -1)));
   assert.match(JSON.stringify(sources(data, picks, rests, true)), /확인하지 않음\(시연\)/);
 });
+test("코스 통제 질문: 확인 전과 시연을 구분하고 여러 코스는 되묻는다", async () => {
+  const unknown = { ...data, 통제: () => ({ ok: true, state: "확인 전", day: null }) };
+  const confirmed = { ...data, 통제: () => ({ ok: true, state: "확인됨", day: "2026-12-29" }) };
+  const ask = (d, ps, extra = {}) => answer("이 코스 오늘 열려 있어?", { data: d, picks: ps, rests, ask: never, ...extra });
+  assert.match((await ask(unknown, picks)).text, /확인하지 못/);
+  const checked = (await ask(confirmed, picks)).text; assert.match(checked, /2026-12-29/); assert.match(checked, /안전이 확인됐다는 뜻이 아니야/); assert.match(checked, /최신 구청 공지/);
+  assert.match((await ask(confirmed, picks, { demo: true })).text, /시연이야.*실제 통제는 확인하지 않았어/);
+  const multiple = (await ask(unknown, [])).text; assert.match(multiple, /어느 코스/); assert.match(multiple, /최신 구청 공지/);
+  const branch = { ...confirmed, 코스: confirmed.코스.map(c => c.id === picks[0].코스 ? { ...c, extra: "갈림길" } : c) };
+  assert.match((await ask(branch, picks)).text, /갈림길 통제는 별도로 확인하지 못/);
+});
 test("검사: 없는 자료, 없는 숫자, 안전 단정, 페이스 제안을 막는다", () => {
   const ck = (text, used = ["코스-장산"], kind = "answer") => checkText({ kind, text, used }, list), up = list.find(x => x.id === "코스-장산").오르막_m;
   assert.equal(ck(`오르막은 약 ${up}m야. 추정값이야.`), ""); assert.match(ck("오르막은 약 999m야."), /없는 숫자/); assert.match(ck("좋아", ["코스-금정산"]), /없는 자료/); assert.match(ck("좋아", []), /없는 자료/);

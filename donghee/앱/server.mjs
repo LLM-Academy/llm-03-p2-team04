@@ -17,10 +17,11 @@ import { withBranches, lineOf } from "../Agent/추천_에이전트/갈림길.mjs
 import { usesApi } from "../Agent/ai.mjs";
 import { readAlerts, keeper, withTexts } from "../Agent/통제확인_에이전트/긴급.mjs";
 import { officesOf } from "../Agent/통제확인_에이전트/주기.mjs";
+import { controlNotice } from "../Agent/통제확인_에이전트/주의.mjs";
 
 const file = p => new URL(encodeURI(p), import.meta.url);
 const TYPE = { html: "text/html; charset=utf-8", mjs: "text/javascript; charset=utf-8", webp: "image/webp" };
-const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/detour.mjs": "../Agent/동행코치/새길.mjs", "/watch.mjs": "../Agent/동행코치/워치.mjs", "/height.mjs": "고도.mjs", "/near.mjs": "가까운산.mjs", "/record.mjs": "기록저장.mjs" };
+const STATIC = { "/": "index.html", "/coach.mjs": "../Agent/동행코치/coach.mjs", "/guide.mjs": "../Agent/동행코치/구간안내코치_261229_V0.2.mjs", "/runner.mjs": "../Agent/동행코치/가상러너.mjs", "/place.mjs": "../Agent/동행코치/위치.mjs", "/detour.mjs": "../Agent/동행코치/새길.mjs", "/watch.mjs": "../Agent/동행코치/워치.mjs", "/height.mjs": "고도.mjs", "/near.mjs": "가까운산.mjs", "/record.mjs": "기록저장.mjs", "/control-notice.mjs": "../Agent/통제확인_에이전트/주의.mjs" };
 for (const n of ["산들", "로고", "배지", "장산", "운봉산", "황령산", "일광산", "구봉산"]) STATIC[`/그림/${n}.webp`] = `그림/${n}.webp`;
 
 // ---------- 날씨 (코드) ----------
@@ -47,10 +48,10 @@ const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" })
 // ---------- 요청 처리 ----------
 class Bad extends Error {}
 // 화면에 필요한 값만 보낸다.
-const card = (r, segments) => {
+const card = (r, segments, demo) => {
   const v = r.course, base = v.base ?? v.id;
   return { id: base, name: v.name, mountain: v.mountain, areas: a.areasOf(base), km: v.km, up: v.up, grade: v.grade, steep: v.steep, minutes: a.round30(v.minutes), from: v.from, fromM: v.fromM, to: v.to, toM: v.toM, careful: v.careful,
-    last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, rests: ON.쉬어갈곳 ? m.restsOn(v, loadRests()) : [], on: today(), checked: v.checked ?? null, control: v.control ?? null, status: v.state ?? "확인 전", offices: officesOf(a.parentOf(base)), loop: v.loop ?? false, extra: v.extra ?? null, reason: r.reason, by: r.by };
+    last: v.last ?? segments[base].length, total: segments[base].length, back: v.back ?? false, change: v.change ?? null, rests: ON.쉬어갈곳 ? m.restsOn(v, loadRests()) : [], on: today(), checked: v.extra === "갈림길" ? null : v.checked ?? null, control: v.extra === "갈림길" ? "갈림길 통제는 별도 확인 전" : v.control ?? null, status: v.extra === "갈림길" ? "확인 전" : v.state ?? "확인 전", 통제주의: controlNotice(demo), offices: officesOf(a.parentOf(base)), loop: v.loop ?? false, extra: v.extra ?? null, reason: r.reason, by: r.by };
 };
 export async function recommend(body, { ask = a.askClaude, control, alerts = alertsNow } = {}) {
   const i = a.cleanConditions(body.조건 ?? {}), q = a.nextQuestion(i);
@@ -75,7 +76,7 @@ export async function recommend(body, { ask = a.askClaude, control, alerts = ale
   const r = await m.personal(i, { courses, segments, control: demo ? () => ({ ok: true, day: null }) : withTexts(control ?? data.통제, 긴급, a.areasOf), record, wish: String(body.부탁 ?? "").slice(0, 300), rests: ON.쉬어갈곳 ? loadRests() : [], near: body.가까운순, seen: before, ask });
   // 바꿔 달라고 했는데 같은 코스만 나오면 그렇다고 말한다. 못 알아들은 것처럼 보이지 않게 한다
   if (before.size && r.answers.length && r.answers.every(({ course: v }) => before.has(key(v.base ?? v.id, v.last ?? segments[v.base ?? v.id].length, v.back)))) r.안내 = [r.안내, "바뀐 조건으로 다시 봤는데, 지금은 같은 코스가 가장 잘 맞아."].filter(Boolean).join(" ");
-  return { 조건: { ...i, ...a.cleanPlaces(r.조건 ?? i), 바람: a.cleanPrefs((r.조건 ?? i).바람) }, 안내: r.안내 ?? null, 시연: demo, 긴급, 종류: r.kind, 코스: r.answers.map(x => card(x, segments)), 뺀코스: r.all.filter(c => c.drop && !c.extra).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
+  return { 조건: { ...i, ...a.cleanPlaces(r.조건 ?? i), 바람: a.cleanPrefs((r.조건 ?? i).바람) }, 안내: r.안내 ?? null, 시연: demo, 긴급, 종류: r.kind, 코스: r.answers.map(x => card(x, segments, demo)), 뺀코스: r.all.filter(c => c.drop && !c.extra).map(c => ({ name: c.name, mountain: c.mountain, why: c.drop })) };
 }
 // 자유 질문. 다른 코스를 바라면 말한 지역을 조건에 담아 돌려준다. 질문은 저장하지 않는다.
 export async function question(b, { ask = a.askClaude, alerts = alertsNow } = {}) {
@@ -84,6 +85,7 @@ export async function question(b, { ask = a.askClaude, alerts = alertsNow } = {}
   const r = await askSandeul(q, { data: { ...known, 통제: withTexts(known.통제, 긴급, a.areasOf) }, picks: b.코스들, rests: ON.쉬어갈곳 ? loadRests() : [], history: b.앞대화, demo: b.시연 === true, onTrail: b.산길 === true, ask });
   if (r.rejected) console.error("답변 검사에 걸림");
   const out = { 종류: r.kind, 답: r.text, 쓴쪽: r.by };
+  if (r.controlCourse) out.통제공지 = officesOf(a.parentOf(r.controlCourse));
   if (r.kind === "change") try {
     const names = (Array.isArray(b.코스들) ? b.코스들 : []).map(x => String(x?.코스 ?? "")), known = a.cleanConditions(b.조건 ?? {});
     const { 그만, ...c } = await a.understand(q, known, null, ask, { 다녀온산: b.다녀온산, 보이는코스: all.코스.filter(x => names.includes(x.id)).map(x => x.name), 앞대화: b.앞대화 });

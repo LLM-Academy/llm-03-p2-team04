@@ -6,6 +6,7 @@ import { createInterface } from "node:readline/promises";
 import { askClaude } from "../ai.mjs";
 import { MANNER, careless, echoable } from "../말조심.mjs";
 import { fresh } from "../통제확인_에이전트/주기.mjs";
+import { controlNotice } from "../통제확인_에이전트/주의.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const COURSE_CSV = join(HERE, "../../../hyeonjeong/5대산 코스정보/코스목록_261228_V0.1.csv");
@@ -265,7 +266,7 @@ export function render(result, assumed) {
   }
   for (const { course: c, reason, by, problem } of answers) o.push(`■ ${c.name} · ${c.grade}${c.steep ? "(경사 한도 넘음)" : ""} · ${c.km}km · 오르막 약 ${c.up}m · ${hours(c.minutes)}(추정)`,
     `  ${reason}`, `  조심할 곳: ${c.careful}`, `  ${c.from}에서 걸어서 ${c.fromM}m → ${c.to}까지 ${c.toM}m`, `  통제: ${assumed ? "확인하지 않음(가정)" : c.state === "확인됨" ? c.checked + " 확인. " + c.control : `확인 전(${c.control}). 가기 전에 구청에 확인해 줘`} · 이유 쓴 쪽: ${by}${problem ? ` (${problem})` : ""}`, "");
-  o.push("거리와 오르막은 추정값이야. 출발 전에 구청 공지를 꼭 확인해 줘.");
+  o.push("거리와 오르막은 추정값이야. " + controlNotice(assumed));
   return o.join("\n");
 }
 

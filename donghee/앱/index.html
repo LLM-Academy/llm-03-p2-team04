@@ -50,6 +50,7 @@ import { Watch } from "/watch.mjs";
 import { profile, vertical, heightAt, cut } from "/height.mjs";
 import { nearest } from "/near.mjs";
 import { recordStore, canSend, newId } from "/record.mjs";
+import { controlNotice } from "/control-notice.mjs";
 
 // ---------- 도구 ----------
 const app = document.getElementById("app"), nav = document.getElementById("nav");
@@ -121,7 +122,7 @@ function askBox(list = [], { trail = false, onStop = null } = {}) {
     const r = await wait(b, "생각하는 중…", () => api("/api/ask", { 질문: q, 코스들: list.map(shownAs), 앞대화: past.slice(-3), 조건: S.조건, 다녀온산: visited(), 시연: S.시연, 산길: trail }), box);
     if (!r) { if (r === undefined && trail && danger(q)) urgent(); return; }
     t.value = ""; past.push({ q, a: r.답 });
-    room.append(h("div.say.me", {}, h("div.bub", {}, q)), say(r.답)); if (r.종류 === "danger") room.append(call());
+    room.append(h("div.say.me", {}, h("div.bub", {}, q)), say(r.답)); if (r.종류 === "control" && r.통제공지?.length) room.append(offices({ offices: r.통제공지 })); if (r.종류 === "danger") room.append(call());
     if (r.종류 === "stop" && onStop) room.append(sub("그만하고 기록 남기기", onStop));
     if (r.종류 === "stop" && !trail) room.append(sub("더 짧은 길 찾아보기", () => mine().length ? next() : confirm()));
     if (r.종류 === "change" && !trail) room.append(sub("조건 보고 다시 찾기", () => { if (r.조건) S.조건 = r.조건; S.다시 = list.map(shownAs); save(); confirm(); }));
@@ -209,7 +210,7 @@ function courses() {
   const list = r.코스.map(c => h("section.card", {}, h("div.top", {}, h("img", { src: pic(c.mountain), alt: "" }), h("div", {}, h("h2", {}, c.name), c.areas?.length > 0 && h("p.small", {}, c.areas.join(" · "), NEAR?.some(x => x.산 === c.mountain) && ` · 지금 위치에서 직선 약 ${Math.max(1, Math.round(NEAR.find(x => x.산 === c.mountain).km))}km`), h("span.chip", {}, c.grade), c.steep && h("span.chip.apr", {}, "가파른 곳 있음"), c.extra === "갈림길" && h("span.chip.apr", {}, "지도로 만든 길 · 답사 전"))),
     c.change && h("p", { style: "margin-top:10px;font-weight:500" }, c.change), numbers(c), heights(c), link("높이 숫자 읽는 법", () => article("높이", courses)),
     say(c.reason), c.rests?.some(x => x.앉을곳) && h("p.small", { style: "margin-top:12px" }, "앉아 쉴 만한 곳: " + c.rests.filter(x => x.앉을곳).map(x => `약 ${x.km}km ${x.이름 ?? x.종류}`).join(", ") + " (지금도 있는지 확인 전)"), h("p.small", { style: "margin-top:12px" }, "조심할 곳: " + c.careful), S.조건.time_min && c.minutes > S.조건.time_min && h("p.small", {}, "말한 시간보다 길어. 여유 있는 날에 가자."), h("p.small", {}, `${c.from}에서 걸어서 ${c.fromM}m, 끝나고 ${c.to}까지 ${c.toM}m`),
-    h("p", { style: "margin-top:8px" }, r.시연 ? h("span.chip.apr", {}, "통제 확인 안 함 (시연)") : sure(c) ? h("span.chip.sea", {}, "통제 확인일 " + c.checked) : h("span.chip.apr", {}, "통제 확인 전")), !r.시연 && !sure(c) && [h("p.small", {}, "닫힌 길이 있을 수 있어. 가기 전에 구청 공지를 확인해 줘."), offices(c)], h("p", { style: "margin-top:8px" }, "“" + D.이야기[c.mountain].riddle + "”"),
+    h("p", { style: "margin-top:8px" }, r.시연 ? h("span.chip.apr", {}, "통제 확인 안 함 (시연)") : sure(c) ? h("span.chip.sea", {}, "통제 확인일 " + c.checked) : h("span.chip.apr", {}, "통제 확인 전")), h("p.small", {}, controlNotice(r.시연)), offices(c), h("p", { style: "margin-top:8px" }, "“" + D.이야기[c.mountain].riddle + "”"),
     sub("이 코스로 준비하기", () => { S.고름 = c; save(); prep(); })));
   const box = h("div");
   show([h("h1", {}, r.코스.length ? "이 코스 어때?" : "오늘은 추천할 코스가 없어"), r.안내 && say(r.안내), r.코스.length ? [h("p.small", {}, "거리와 오르막, 시간은 추정값이야. 이유는 산들(AI)이 쓰고, 숫자는 코드가 표와 맞춰 봤어."), list, askBox(r.코스)] : [
@@ -236,7 +237,7 @@ function prep() {
   const ok = h("input", { type: "checkbox", style: "width:24px;min-height:24px;flex:none", onchange: () => { start.disabled = stop || !ok.checked; } }), start = go("출발 전 이야기 듣기", () => { S.규칙봄 = true; save(); preview(c.mountain, true); }, { disabled: true }), alertBox = h("div", {}, h("p", {}, "특보와 산불위험을 불러오는 중…"));
   const rules = h("ul", {}, D.규칙.규칙.map(([a, b]) => h("li", {}, h("b", {}, a + ": "), b)));
   show([h("h1", {}, "떠나기 전에"), h("p", {}, c.name), h("section.card", {}, h("h2", {}, "날씨와 해 지는 시각"), w),
-    h("section.card", {}, h("h2", {}, "통제"), S.시연 ? h("p", {}, "확인하지 않았어. 시연이라 없다고 가정했어.") : sure(c) ? h("p", {}, `${c.checked} 확인. ${c.control ?? ""}`) : h("p", {}, "아직 확인하지 못했어. 닫힌 길이 있을 수 있어."), h("p.small", {}, "출발 전에 구청 공지를 꼭 다시 확인해 줘."), offices(c)),
+    h("section.card", {}, h("h2", {}, "통제"), S.시연 ? h("p", {}, "확인하지 않았어. 시연이라 없다고 가정했어.") : sure(c) ? h("p", {}, `${c.checked} 확인. ${c.control ?? ""}`) : h("p", {}, "아직 확인하지 못했어. 닫힌 길이 있을 수 있어."), h("p.small", {}, controlNotice(S.시연)), offices(c)),
     !S.시연 && h("section.card", {}, h("h2", {}, "갑작스러운 통제"), alertBox),
     h("section.card", {}, h("h2", {}, "챙길 것"), h("p", {}, D.규칙.준비물.join(", ")), h("p.small", {}, D.규칙.준비물출처)), warnings(c), rests(c),
     h("section.card", {}, h("h2", {}, "함께 쓰는 산길 규칙"), S.규칙봄 ? h("details", {}, h("summary", {}, "여섯 가지 다시 보기"), rules) : rules, h("label", { style: "display:flex;gap:10px;align-items:center" }, ok, "규칙을 읽었어")), askBox([c]), start, box, link("다른 코스 보기", courses)]);

@@ -51,6 +51,16 @@ test("통제 중이면 추천하지 않고, 확인 전이면 구청 링크와 �
   const d = await recommend({ 조건: me, 시연: true }, { ask: off, control: no }); assert.ok(d.코스.length); assert.equal(d.시연, true); assert.equal(d.코스[0].checked, null);
   assert.equal((await recommend({ 조건: me, 시연: "true" }, { ask: off, control: no })).코스.length, 0, "시연은 true일 때만");
 });
+test("모든 추천 카드의 통제 주의문구는 시연과 실제를 구별한다", async () => {
+  const alerts = async () => null;
+  for (const [state, day] of [["확인 전", null], ["확인됨", "2026-12-30"]]) {
+    const r = await recommend({ 조건: me }, { ask: off, alerts, control: () => ({ ok: true, state, day }) });
+    assert.ok(r.코스.length);
+    for (const c of r.코스) { assert.match(c.통제주의, /최신 구청 공지/); assert.match(c.통제주의, /안전이 확인됐다는 뜻이 아니야/); assert.ok(c.offices.length); }
+  }
+  const demo = await recommend({ 조건: me, 시연: true }, { ask: off, alerts });
+  assert.ok(demo.코스.length); assert.ok(demo.코스.every(c => /시연이야.*실제 통제는 확인하지 않았어/.test(c.통제주의)));
+});
 test("재난문자가 온 구의 코스만 뺀다", async () => {
   const 긴급 = { 준비: false, 문자준비: true, 특보: null, 산불: null, 멈춤: false, 재난문자: [{ 시각: "12-31 09:00", 구: ["기장군"], 종류: "산불", 내용: "산불 발생", 막음: true }] }, control = () => ({ ok: true, state: "확인 전", why: "까닭", day: null });
   const r = await recommend({ 조건: { experience: "some", run_km: 5 } }, { ask: off, control, alerts: async () => 긴급 });
@@ -83,7 +93,7 @@ test("날씨 값이 비면 지어내지 않고 실패한다", async () => {
 });
 const serve = async (key, f) => { const s = app(key).listen(0, "127.0.0.1"); await new Promise(r => s.once("listening", r)); try { await f(`http://127.0.0.1:${s.address().port}`); } finally { s.closeAllConnections(); s.close(); } };
 test("서버: 정해 둔 파일만 주고 이상한 요청을 막는다", () => serve(null, async u => {
-  for (const p of ["/", "/coach.mjs", "/guide.mjs", "/runner.mjs", "/place.mjs", "/detour.mjs", "/watch.mjs", "/height.mjs", "/record.mjs", "/그림/산들.webp", "/api/data", "/api/alert"]) assert.equal((await fetch(u + p)).status, 200, p);
+  for (const p of ["/", "/coach.mjs", "/guide.mjs", "/runner.mjs", "/place.mjs", "/detour.mjs", "/watch.mjs", "/height.mjs", "/record.mjs", "/control-notice.mjs", "/그림/산들.webp", "/api/data", "/api/alert"]) assert.equal((await fetch(u + p)).status, 200, p);
   for (const p of ["/server.mjs", "/..%2f..%2fCLAUDE.md", "/api/none", "/__proto__"]) assert.equal((await fetch(u + p)).status, 404, p);
   assert.equal((await fetch(u + "/api/recommend", { method: "POST", body: "{}" })).status, 415);
   assert.equal((await fetch(u + "/api/recommend", { method: "POST", headers: { "content-type": "application/json" }, body: "null" })).status, 400);
