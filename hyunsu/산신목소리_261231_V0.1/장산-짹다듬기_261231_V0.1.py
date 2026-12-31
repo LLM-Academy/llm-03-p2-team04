@@ -1,5 +1,5 @@
 # 원본 음성의 마지막 "짹"만 짧고 낮고 매끈하게 다시 합성한다. 시간 값은 이 원본에만 맞는다.
-# 사용: python 꾀꼬리-짹다듬기_261231_V0.1.py 원본.wav 결과.wav   (numpy 필요)
+# 사용: python 장산-짹다듬기_261231_V0.1.py 원본.wav 결과.wav   (numpy 필요)
 import sys
 import wave,numpy as np
 def load(f):
