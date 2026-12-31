@@ -40,7 +40,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 </head>
 <body><main id="app" aria-live="polite"></main><nav id="nav"></nav>
 <script type="module">
-import { Coach, makeLegs, danger, maybeDenied } from "/coach.mjs";
+import { Coach, makeLegs, danger, maybeDenied, selfHarm, SELF_HARM_MESSAGE } from "/coach.mjs";
 import { GuideCoach, makeLegs as guideLegs } from "/guide.mjs";
 const guideView = c => [h("b", {}, c.제목), h("br"), c.문구, h("br"), h("span.small", {}, c.숫자), c.표시 && h("span.chip.apr", { style: "margin-left:6px" }, c.표시)].filter(Boolean); // 현정의 구간 안내표 한 줄
 import { Runner, fakeLine, sunsetOf, SCENES } from "/runner.mjs";
@@ -116,6 +116,7 @@ function askBox(list = [], { trail = false, onStop = null } = {}) {
   const urgent = () => { room.append(say("움직이지 말고 119에 전화해. 가까운 이정표 번호를 같이 알려 줘."), call()); };
   const send = async () => {
     const q = t.value.trim(); if (!q || b.disabled) return t.focus();
+    if (selfHarm(q)) { t.value = ""; room.append(h("div.say.me", {}, h("div.bub", {}, q)), say(SELF_HARM_MESSAGE), call()); return; }
     if (trail && danger(q) && !maybeDenied(q)) { t.value = ""; room.append(h("div.say.me", {}, h("div.bub", {}, q))); return urgent(); }
     const r = await wait(b, "생각하는 중…", () => api("/api/ask", { 질문: q, 코스들: list.map(shownAs), 앞대화: past.slice(-3), 조건: S.조건, 다녀온산: visited(), 시연: S.시연, 산길: trail }), box);
     if (!r) { if (r === undefined && trail && danger(q)) urgent(); return; }
@@ -298,7 +299,7 @@ function coachView(coach, { real = false, heart = "가상 심박", endText = rea
     if (coach.mode === "묻는 중" || coach.mode === "도움 요청") {
       const t = h("input", { maxlength: 100, "aria-label": "대답", placeholder: "예: 숨차서 좀 더 쉴래" }), box = h("div");
       const answer = kind => { asked = ""; sure = kind === "check"; tell(coach.reply(kind)); mode.textContent = coach.mode; input(); if ((kind === "quit" || kind === "unsafe") && onStop) panel.append(sub("그만하고 기록 남기기", onStop)); };
-      const send = async e => { if (!t.value.trim()) return t.focus(); const risky = danger(t.value); if (risky && !maybeDenied(t.value)) return answer("hurt");
+      const send = async e => { if (!t.value.trim()) return t.focus(); if (selfHarm(t.value)) { panel.replaceChildren(h("p", { role: "status" }, SELF_HARM_MESSAGE), h("a.go", { href: "tel:119" }, "119에 전화하기")); return; } const risky = danger(t.value); if (risky && !maybeDenied(t.value)) return answer("hurt");
         // 위험한 말이 있으면 서버가 답하지 않을 때 아픔으로 본다. 기다리는 사이 다른 단추를 눌렀으면 늦은 답은 버린다.
         const heard = () => api("/api/answer", { 대답: t.value }), late = () => new Promise(f => setTimeout(() => f({ kind: "hurt" }), 18000));
         const a = await wait(e.target, "듣는 중…", () => risky ? Promise.race([heard().catch(() => ({ kind: "hurt" })), late()]) : heard(), box); if (a && t.isConnected) answer(a.kind); };

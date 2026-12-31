@@ -4,6 +4,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { askClaude } from "../ai.mjs";
+import { MANNER, careless, echoable } from "../말조심.mjs";
 import { fresh } from "../통제확인_에이전트/주기.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -63,7 +64,8 @@ export const PLACE_PROPS = { meaning: { type: "string" },
   places: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "role"], properties: { name: { type: "string", enum: PLACES }, role: { type: "string", enum: ROLES } } } },
   other: { type: ["string", "null"] }, new_only: { type: "boolean" }, anywhere: { type: "boolean" },
   prefs: { type: "array", items: { type: "string", enum: Object.keys(PREFS) } }, no_data: { type: "array", items: { type: "string", enum: NO_DATA } }, missed: { type: ["string", "null"] } };
-const short = s => typeof s === "string" && s.trim() ? s.trim().slice(0, 30) : null;
+// 이용자가 쓴 말을 화면에 되말하는 칸이라, 욕이나 연락처가 섞였으면 버린다
+const short = s => typeof s === "string" && s.trim() && echoable(s) ? s.trim().slice(0, 30) : null;
 const SCHEMA1 = {
   type: "object", additionalProperties: false, required: [...Object.keys(PLACE_PROPS), "stop", "experience", "run_km", "time_min"],
   properties: { ...PLACE_PROPS, stop: { type: "boolean" }, experience: { type: ["string", "null"], enum: ["first", "some", "often", null] }, run_km: nul("number"), time_min: nul("number") },
@@ -78,7 +80,7 @@ export const nextQuestion = c => QUESTIONS.find(([k]) => c[k] === null)?.[1] ?? 
 // 지역은 정해 둔 이름만 받는다. 가고 싶다고 분명히 말한 곳이 가 본 곳보다 먼저고, 싫다고 한 곳이 가장 먼저다.
 export function cleanPlaces(a) {
   const list = l => Array.isArray(l) ? [...new Set(l.filter(x => PLACES.includes(x)))] : [], avoid = list(a?.avoid), want = list(a?.want).filter(x => !avoid.includes(x));
-  return { want, avoid, been: list(a?.been).filter(x => !avoid.includes(x) && !want.includes(x)), other: typeof a?.other === "string" && a.other.trim() ? a.other.trim().slice(0, 20) : null };
+  return { want, avoid, been: list(a?.been).filter(x => !avoid.includes(x) && !want.includes(x)), other: typeof a?.other === "string" && a.other.trim() && echoable(a.other) ? a.other.trim().slice(0, 20) : null };
 }
 // AI가 정한 역할을 칸으로 옮긴다. go만 가고 싶은 곳이 되고, talk는 버린다. visited: 기록에 있는 다녀온 산
 export function readPlaces(r, visited = []) {
@@ -202,7 +204,7 @@ const SYS2 = `너는 부산 산을 잘 아는 친구 산들이다. [조건]과 [
 - 거리와 오르막(up_m)을 함께 말한다. steep이 true이면 가파른 곳이 있다고 말한다.
 - unknown에 있는 항목은 "아직 확인하지 못했어"라고 말한다.
 - 안전하다, 누구나 갈 수 있다, 길이 열려 있다고 쓰지 않는다. 통제 이야기는 화면이 따로 하니 쓰지 않는다.
-- 받은 값에 없는 풍경, 설화, 시설, 노면은 쓰지 않는다.`;
+- 받은 값에 없는 풍경, 설화, 시설, 노면은 쓰지 않는다.` + MANNER;
 const SCHEMA2 = {
   type: "object", additionalProperties: false, required: ["reasons"],
   properties: { reasons: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "reason"], properties: { name: { type: "string" }, reason: { type: "string" } } } } },
@@ -223,6 +225,7 @@ export const ACT = /걷|걸어|걸으|천천히|페이스|속도|서두르|무�
 // 숫자는 단위까지 맞아야 통과한다.
 export function checkAnswer(text, c, i, others = []) {
   if (!text || text.length > 300) return "답이 없거나 너무 김";
+  const rude = careless(text); if (rude) return rude;
   for (const o of others) if (o.name !== c.name && (text.includes(o.name) || text.includes(o.id))) return "다른 코스를 말함: " + o.name;
   const t = text.split(c.name).join("").split(c.id).join("");
   // 시간은 화면에 보이는 30분 단위 값과 사용자가 말한 값만 통과한다.
@@ -285,8 +288,8 @@ async function main(args) {
     const { loadData } = await import("../../데이터베이스/구간안내_261229_V0.2.mjs"), data = await loadData(), courses = data.코스, control = assumed ? () => ({ ok: true, day: null }) : data.통제;
     // 앱과 같은 흐름을 쓴다. 맞춤.mjs가 이 파일을 불러오므로 여기서 부른다.
     const { personal } = await import("./맞춤.mjs"), result = await personal(c, { courses, segments: data.구간, control });
-    // 막힌 답만 남긴다. 사용자가 쓴 문장은 저장하지 않는다.
-    for (const a of result.answers) if (a.rejected) appendFileSync(join(HERE, "막힌답.jsonl"), JSON.stringify({ 날짜: today(), 코스: a.course.name, 까닭: a.problem, 답: a.rejected }) + "\n");
+    // 막힌 답의 원문은 개인정보가 섞일 수 있어 저장하지 않는다.
+    for (const a of result.answers) if (a.rejected) appendFileSync(join(HERE, "막힌답.jsonl"), JSON.stringify({ 날짜: today(), 코스: a.course.name, 까닭: "답변 검사에 걸림" }) + "\n");
     console.log(render(result, assumed));
   } finally { if (tty) tty.close(); }
 }

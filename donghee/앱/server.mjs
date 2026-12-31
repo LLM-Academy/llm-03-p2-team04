@@ -82,7 +82,7 @@ export async function question(b, { ask = a.askClaude, alerts = alertsNow } = {}
   const q = String(b.질문 ?? "").trim().slice(0, 300); if (!q) throw new Bad("질문이 비어 있음");
   const plain = await loadData(), all = withBranches(plain), has = (Array.isArray(b.코스들) ? b.코스들 : []).some(x => !plain.코스.some(c => c.id === x?.코스)), known = has ? all : plain, 긴급 = b.시연 === true ? null : await alerts();
   const r = await askSandeul(q, { data: { ...known, 통제: withTexts(known.통제, 긴급, a.areasOf) }, picks: b.코스들, rests: ON.쉬어갈곳 ? loadRests() : [], history: b.앞대화, demo: b.시연 === true, onTrail: b.산길 === true, ask });
-  if (r.rejected) console.error("막힌 답:", r.problem);
+  if (r.rejected) console.error("답변 검사에 걸림");
   const out = { 종류: r.kind, 답: r.text, 쓴쪽: r.by };
   if (r.kind === "change") try {
     const names = (Array.isArray(b.코스들) ? b.코스들 : []).map(x => String(x?.코스 ?? "")), known = a.cleanConditions(b.조건 ?? {});

@@ -34,6 +34,13 @@ test("대답에 따라 움직인다", () => {
   for (const [k, mode] of [["ok", "가는 중"], ["tired", "쉬는 중"], ["quit", "쉬는 중"], ["unsafe", "쉬는 중"], ["hurt", "도움 요청"], ["lost", "도움 요청"], ["unclear", "묻는 중"]]) { const c = ask(); assert.equal(c.reply(k).length, 1); assert.equal(c.mode, mode, k); }
   const c = ask(); c.reply("unclear"); feed(c, 13, () => ({})); assert.equal(c.mode, "도움 요청", "못 알아들어도 기다리는 시간은 늘지 않는다");
 });
+test("위험 상황에서 되돌아갈 길을 단정하지 않는다", () => {
+  for (const kind of ["quit", "unsafe"]) {
+    const c = make("일광산 2번"); c.t = 0; c.out = []; c.ask("직접 부름", "괜찮아?");
+    const text = c.reply(kind)[0].say;
+    assert.match(text, /길을 모르거나/); assert.match(text, /119/); assert.doesNotMatch(text, /돌아가면 돼|돌아가도 괜찮아/);
+  }
+});
 test("한 번 튄 위치나 흐린 위치로는 이탈이라고 하지 않는다", () => {
   const c = make("일광산 2번"); feed(c, 5, () => ({}));
   const far = p => ({ x: p.x + 200, y: p.y - 200 });
@@ -92,6 +99,12 @@ test("위험한 말은 AI를 부르지 않고 코드가 잡는다", async () => 
   assert.equal((await readAnswer("응 괜찮아", async () => ({ kind: "ok" }))).kind, "ok");
   assert.equal((await readAnswer("응", async () => { throw new Error("멈춤"); })).kind, "unclear", "AI가 멈추면 괜찮다고 보지 않는다");
   assert.equal((await readAnswer("응", async () => ({ kind: "아무거나" }))).kind, "unclear");
+});
+test("증상과 조난을 감지하고 다른 증상의 부정으로 지우지 않는다", async () => {
+  const never = async () => assert.fail("AI를 부름");
+  for (const t of ["숨쉬기 힘들어", "길을 잃었어", "다리가 아파", "어지럽지만 다친 곳은 없어"]) {
+    assert.equal(danger(t), true, t); assert.equal((await readAnswer(t, never)).kind, "hurt", t);
+  }
 });
 
 test("기록에는 심박 숫자 대신 힘든 구간만 남는다", () => {

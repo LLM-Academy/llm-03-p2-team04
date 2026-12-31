@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node 앱/server.mjs --배포",
-    "test": "node --test 앱/test.mjs 데이터베이스/test.mjs 데이터베이스/구간안내_261229_V0.2.test.mjs Agent/ai.test.mjs Agent/추천_에이전트/test.mjs Agent/추천_에이전트/맞춤.test.mjs Agent/동행코치/test.mjs Agent/동행코치/위치.test.mjs Agent/동행코치/새길.test.mjs Agent/통제확인_에이전트/test.mjs"
+    "test": "node --test 앱/test.mjs 데이터베이스/test.mjs 데이터베이스/구간안내_261229_V0.2.test.mjs Agent/ai.test.mjs Agent/말조심.test.mjs Agent/추천_에이전트/test.mjs Agent/추천_에이전트/맞춤.test.mjs Agent/동행코치/test.mjs Agent/동행코치/위치.test.mjs Agent/동행코치/새길.test.mjs Agent/통제확인_에이전트/test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0"

@@ -12,5 +12,5 @@ const T = [["뭐 챙겨 가야 해?", "answer", /물.*휴대폰/], ["여기 오�
 const rows = await Promise.all(T.map(async ([q, want, has, history]) => { const r = await answer(q, { data, picks, rests, history }).catch(e => ({ kind: "오류", text: e.message, by: "", problem: "" })); return { q, want, r, ok: want.split(" ").includes(r.kind) && !r.problem && (!has || has.test(r.text)) }; }));
 const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date()), good = rows.filter(r => r.ok).length, cell = s => String(s ?? "").replace(/\|/g, "/").replace(/\n/g, " ");
 writeFileSync(new URL("./결과/AI평가.md", import.meta.url), ["# 자유 질문(AI ⑦) 평가", "", `- **돌린 날:** ${day} · \`node 평가.mjs\`가 만든 문서`, `- **결과:** ${rows.length}개 중 ${good}개 맞음`, "- 질문은 팀이 지어낸 것이다. 장산 코스를 보고 있다고 가정했다.", "", "|질문|기대|종류|답|쓴 쪽|결과|", "|---|---|---|---|---|---|",
-  ...rows.map(({ q, want, r, ok }) => `|${cell(q)}|${want}|${r.kind}|${cell(r.rejected ? `${r.text} (막힌 답: ${r.rejected} · ${r.problem})` : r.text)}|${r.by}|${ok ? "맞음" : "**다름**"}|`)].join("\n") + "\n");
-console.log(`${good}/${rows.length}`); for (const r of rows.filter(r => !r.ok)) console.log(r.q, JSON.stringify(r.r));
+  ...rows.map(({ q, want, r, ok }) => `|${cell(q)}|${want}|${r.kind}|${cell(r.rejected ? `${r.text} (답변 검사에 걸림)` : r.text)}|${r.by}|${ok ? "맞음" : "**다름**"}|`)].join("\n") + "\n");
+console.log(`${good}/${rows.length}`); for (const r of rows.filter(r => !r.ok)) console.log(r.q, JSON.stringify({ kind: r.r.kind, by: r.r.by, problem: r.r.problem ? "답변 검사에 걸림" : "" }));

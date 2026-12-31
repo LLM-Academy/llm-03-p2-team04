@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as a from "./agent.mjs";
+import { MANNER } from "../말조심.mjs";
 import { cut } from "../../앱/고도.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -228,7 +229,7 @@ const SYS = `너는 부산 산을 잘 아는 친구 산들이다. [자료]의 �
 - unknown에 있는 항목은 "아직 확인하지 못했어"라고 말한다.
 - 산길달리기경험은 등산 경험이 아니다. "첫 산행"이라고 쓰지 않는다.
 - 안전하다, 누구나 갈 수 있다, 길이 열려 있다고 쓰지 않는다. 통제와 건강 상태는 말하지 않는다.
-- 받은 값에 없는 풍경, 설화, 시설, 노면은 쓰지 않는다.`;
+- 받은 값에 없는 풍경, 설화, 시설, 노면은 쓰지 않는다.` + MANNER;
 const SCHEMA = { type: "object", additionalProperties: false, required: ["picks"], properties: { picks: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "reason"], properties: { id: { type: "string" }, reason: { type: "string" } } } } } };
 const unknownOf = v => ["노면", ...(v.loop ? ["갈림길의 이정표"] : v.back ? ["되돌아올 곳의 표시"] : ["중간에 내려올 길"]), ...(v.gap ? ["지도에서 끊긴 곳"] : [])];
 const EXP = { first: "산길 달리기는 처음", some: "산길을 몇 번 달려 봄", often: "산길을 자주 달림" };
