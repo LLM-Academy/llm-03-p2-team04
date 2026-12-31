@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>일광산 이야기 · 부싼 앱버전</title>
+<meta name="claude:search" content="부싼 앱의 이야기 화면 모양으로 보는 일광산 설화 네 장. 영상과 글이 저절로 넘어가고, 그림을 누르면 멈춘다. 흰 바탕에 밤 풍경 점토 영상이 나오는 세로 화면 이야기책이다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* 치수, 색, 글, 넘기는 시간은 부싼 앱 추천코스 이야기 화면(AyeonTale)에서 가져왔다. 기준 화면은 390x844
+   장마다의 글은 일광산-3컷표_261229_V0.1.md의 "카드 글"과 같게 둔다 */
+:root{color-scheme:light;--ink:#173844;--teal:#066c69;--mint:#e2f4f1;--night:#0a2430;--lift:0 6px 20px #1b4a5a14;--bar:max(8px,env(safe-area-inset-top));--foot:max(30px,calc(env(safe-area-inset-bottom) + 8px));--sheet:341px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#dfeaee;color:var(--ink);font:400 17px/27px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:-.02em;word-break:keep-all;display:grid;place-items:center;overflow:hidden}
+button{font:inherit;letter-spacing:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #11658d;outline-offset:2px}
+[hidden]{display:none!important}
+#phone{position:relative;width:100%;height:100dvh;max-width:440px;overflow:hidden;background:#fff}
+.status{display:none}
+@media (min-width:500px){
+  #phone{width:390px;height:min(844px,calc(100dvh - 24px));border-radius:40px;box-shadow:0 20px 60px #1b4a5a40;--bar:44px}
+  .status{display:flex;position:absolute;z-index:9;left:28px;right:24px;top:12px;height:22px;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;pointer-events:none}
+}
+
+/* 위: 돌아가기, 제목, 건너뛰기, 네 칸 진행선 */
+.round{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:var(--lift);display:grid;place-items:center;flex:none}
+.round svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+header{position:absolute;z-index:4;left:16px;right:16px;top:var(--bar);display:grid;grid-template-columns:44px 1fr 82px;gap:8px;align-items:center}
+header h1{font-size:16px;line-height:44px;font-weight:700;text-align:center;white-space:nowrap}
+#skip{height:44px;border-radius:22px;background:#fff;box-shadow:var(--lift);font-size:15px;font-weight:700}
+.line{position:absolute;z-index:4;left:18px;right:18px;top:calc(var(--bar) + 50px);display:flex;gap:6px;pointer-events:none}
+.line i{flex:1;height:5px;border-radius:3px;background:#0b2f3626;overflow:hidden}
+.line i::before{content:"";display:block;height:5px;background:var(--teal);transform:scaleX(0);transform-origin:left}
+.line .past::before{transform:none}
+.line .now::before{animation:fill var(--wait) linear both}
+.paused .line .now::before{animation-play-state:paused}
+
+/* 그림. 영상은 0.9 비율이고 앱처럼 꽉 채운다 */
+#pic{position:absolute;left:0;right:0;top:calc(var(--bar) + 48px);bottom:calc(var(--sheet) - 22px);overflow:hidden;background:#24365f}
+.film{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+.film.on{opacity:1;visibility:visible;transition:opacity .8s}
+.film>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.film .loop,.film .last{opacity:0}
+.film.looping .loop,.film.still .last{opacity:1}
+#pic::after{content:"";position:absolute;left:0;right:0;top:0;height:84px;background:linear-gradient(#fff,#ffffffd9 22%,#ffffff73 55%,#fff0);pointer-events:none}
+#hold{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center}
+#hold span{width:68px;height:68px;border-radius:50%;background:#0b2f36b8;color:#fff;display:none;place-items:center}
+.paused #hold span{display:grid}
+
+/* 글 */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:var(--sheet);background:#fff;border-radius:30px 30px 0 0;box-shadow:0 -8px 28px #1b4a5a1f;padding:18px 24px calc(var(--foot) + 60px);overflow-y:auto}
+.sheet h2{font-size:22px;line-height:32px;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.top b{font-size:15px;color:var(--teal);white-space:nowrap}
+
+/* 아래 단추 */
+.foot{position:absolute;z-index:4;left:16px;right:16px;bottom:var(--foot);height:54px;display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.foot .round{width:50px;height:50px;margin-right:auto}
+.main{min-width:136px;height:54px;padding:0 20px;border-radius:18px;background:var(--night);color:#fff;font-size:16px;font-weight:700;box-shadow:0 8px 18px #0a243033,inset 0 0 14px #1d6b7a80}
+.wide .main{flex:1}
+.soft{height:50px;padding:0 20px;border-radius:25px;background:var(--mint);color:var(--teal);font-size:15px;font-weight:700;white-space:nowrap}
+@media (max-width:380px){.soft{padding:0 12px}.main{min-width:112px}}
+
+/* 어디까지 전해지는 이야기야? */
+#src{position:absolute;inset:0;background:#fff;padding:calc(var(--bar) + 60px) 16px calc(var(--foot) + 70px);overflow-y:auto}
+#src div{padding:22px 20px 24px;border-radius:26px;box-shadow:var(--lift)}
+#src h2{font-size:19px;line-height:28px}
+#src h3{margin:16px 0 4px;font-size:14px;line-height:22px;color:var(--teal)}
+#src p{font-size:15px;line-height:25px}
+#src a{color:inherit}
+
+/* 처음 화면 */
+.sky{position:absolute;inset:0;z-index:6;background:linear-gradient(#d9eff5,#f4fafb 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:calc(var(--bar) + 12px) 30px calc(var(--foot) + 64px);animation:show .5s both}
+.sky h1{font-size:26px;line-height:36px;font-weight:700;text-align:center;letter-spacing:-.02em}
+.sky .tag{font-size:15px;font-weight:700;color:var(--teal);text-align:center}
+.sky .bolt{height:min(277px,38dvh)}
+
+.bolt{position:relative;aspect-ratio:815/1253;filter:drop-shadow(0 12px 16px #0b3a3659);animation:boing .9s both}
+.bolt img{width:100%;height:100%;display:block;transform-origin:50% 96%;animation:shock 2.8s ease-in-out infinite}
+.bolt svg{position:absolute;left:-46%;top:-8%;width:42%;height:60%;overflow:visible;transform-origin:50% 0;animation:strike 2.8s ease-out infinite both;filter:drop-shadow(0 0 6px #ffe98a)}
+.bolt span{position:absolute;left:106%;top:2%;width:34%;height:50%;transform:scaleX(-1)}.bolt span svg{left:0;top:0;width:100%;height:100%;animation-delay:.08s}
+
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes show{from{opacity:0}}
+@keyframes boing{0%{opacity:0;transform:translateY(120px) scale(.2)}45%{opacity:1;transform:translateY(-34px) scale(.92,1.14)}62%{transform:scale(1.14,.84)}78%{transform:translateY(-10px) scale(.96,1.06)}90%{transform:scale(1.03,.97)}100%{opacity:1;transform:none}}
+@keyframes shock{0%,58%{transform:none}61%{transform:scale(1.06,.9)}66%{transform:translateY(-9%) scale(.95,1.08) rotate(-3deg)}74%{transform:scale(1.05,.94)}80%{transform:rotate(2deg)}86%,100%{transform:none}}
+@keyframes strike{0%,61%{opacity:0;transform:translateY(-12%) scaleY(.5)}63%{opacity:1;transform:none}66%{opacity:.35}69%{opacity:1}80%,100%{opacity:0;transform:none}}
+/* 세로가 짧은 화면: 그림을 남기고 글 칸을 줄인다 */
+@media (max-height:760px){:root{--sheet:300px;--foot:max(16px,calc(env(safe-area-inset-bottom) + 4px))}}
+@media (max-height:600px){:root{--sheet:250px}.sheet{padding-top:14px}}
+/* 움직임을 줄인 사람: 저절로 넘기지 않고 끝난 모습을 보여 준다 */
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.line .now::before{transform:none}.bolt svg{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="back" viewBox="0 0 24 24"><path d="M15 5L8 12L15 19"/></symbol><symbol id="zap" viewBox="0 0 60 130" preserveAspectRatio="none"><path d="M38 0L8 62H28L14 130L54 48H32L50 0Z" fill="#ffe45c" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></symbol></svg>
+<main id="phone">
+  <div class="status" aria-hidden="true"><span>9:41</span><svg width="52" height="14" fill="#173844"><rect y="8" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="8" rx="1"/><rect x="10" y="2" width="3" height="11" rx="1"/><rect x="22" y="2" width="25" height="11" rx="3.5"/><rect x="48.5" y="5.5" width="2" height="4" rx="1"/></svg></div>
+
+  <section class="sky" id="start">
+    <div class="bolt"><svg aria-hidden="true"><use href="#zap"/></svg><span><svg aria-hidden="true"><use href="#zap"/></svg></span><img src="그림/일광산이야기/꼬마번개.webp" alt="일광산 꼬마 번개"></div>
+    <div><p class="tag">일광산 이야기</p><h1>벼락은 왜<br>옆으로 떨어졌을까</h1></div>
+    <div class="foot wide"><button class="main" id="open">이야기 듣기</button></div>
+  </section>
+
+  <section id="tale" hidden aria-label="일광산 이야기">
+    <header><button class="round" id="close" aria-label="처음 화면으로 돌아가기"><svg><use href="#back"/></svg></button><h1>벼락은 왜 옆으로 떨어졌을까</h1><button id="skip">건너뛰기</button></header>
+    <div class="line" id="line" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div id="pic"><div id="films"></div>
+      <button id="hold" aria-label="이야기 잠깐 멈추기"><span><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></span></button></div>
+    <div class="sheet" id="read" aria-live="polite"><div class="top"><h2 id="tt"></h2><b id="num"></b></div><p id="tx"></p></div>
+    <div id="src"><div><h2 tabindex="-1">어디까지 전해지는 이야기야?</h2>
+      <h3>우리가 지은 부분</h3><p>금옥을 별빛, 총각을 초롱 불빛, 옥황상제를 먹구름, 용왕을 물방울로 그린 것. 구름 위에 선 금옥과 초롱을 들고 별을 보는 총각, 바다 위에 뜬 물방울. 꼬마 번개와 꺾인 꼬리, 총각의 초가, 금옥이 고개를 숙인 모습, 둘이 바위에 나란히 앉은 모습, 달이 바뀌는 밤. 인물과 초가, 월명사의 생김새도 상상이다</p>
+      <h3>알려지지 않은 것</h3><p>총각과 금옥의 뒷이야기</p>
+      <h3>출처</h3><p><a href="https://busan.grandculture.net/Contents/Contents?contents_id=GC04206402" target="_blank" rel="noopener">부산역사문화대전, 일광산 월명사</a> (확인일 2026-12-28)</p></div></div>
+    <div class="foot" id="foot"><button class="round" id="prev" aria-label="앞 장"><svg><use href="#back"/></svg></button><button class="soft" id="more">어디까지 전해져?</button><button class="main" id="next">다음 장면</button></div>
+  </section>
+
+</main>
+<script>
+{
+const $=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+// 제목, 글, 그림 설명, 영상 길이(초)
+const P=[
+ ["금옥과 총각","옛날 옥황상제에게는 금옥이라는 딸이 있었어요. 금옥은 땅에 사는 일광산 총각을 사랑했어요. 옥황상제는 그런 금옥을 일광산 쪽으로 쫓아내 반성하게 했어요.","구름 위의 금옥과 초롱을 든 총각이 차례로 보인다. 먹구름이 별을 밀어내고, 별이 떨어진 솔숲에 금옥이 고개를 숙이고 서 있다",13.9],
+ ["밤마다 만난 둘","그래도 소용이 없자, 옥황상제는 금옥을 월음산 쪽으로 옮겼어요. 하지만 둘은 그 뒤에도 밤마다 만났어요. 크게 화가 난 옥황상제는 큰 재앙을 내리기로 했어요.","별빛이 산 너머로 옮겨지고, 총각과 금옥이 달빛 아래 바위에 나란히 앉아 있다. 산 위로 거대한 먹구름이 뭉친다",13.2],
+ ["꺾인 번개","그 재앙은 벼락이었어요. 그런데 벼락은 금옥이 있는 월음산이 아니라 일광산 쪽으로 떨어졌어요. 하나였던 산은 둘로 갈라졌고, 그 자리에는 꼬리가 꺾인 꼬마 번개가 남았어요.","먹구름에서 번개가 옆으로 꺾여 떨어지고, 둘로 갈라진 산에 꼬마 번개가 남아 있다",13],
+ ["용왕의 마음","벼락을 내리라는 명을 받은 건 용왕이었어요. 용왕이 금옥을 불쌍히 여겨 벼락을 다른 쪽으로 보낸 거예요. 산 아래에는 시내와 골짜기가 생겼고, 월명사는 이 일로 용왕제를 지낸다고 해요.","바다 위에 물방울이 떠 있다. 갈라진 산 사이로 시내가 흐르고, 골짜기 아래 작은 절에 등불이 켜져 있다",13.4]];
+$("#films").innerHTML=P.map((p,i)=>{const f=k=>`그림/일광산이야기/장면/${i+1}장-${k}`;return`<div class="film" role="img" aria-label="${p[2]}"><img src="${f("처음.webp")}" alt=""><video src="${f("앞.mp4")}" muted playsinline preload="auto"></video><video class="loop" src="${f("되풀이.mp4")}" muted playsinline loop preload="auto"></video><img class="last" src="${f("끝.webp")}" alt=""></div>`}).join("");
+const bars=[...document.querySelectorAll("#line i")];
+// 앞부분을 한 번 보여 준 뒤 마지막 컷을 되풀이한다. 영상을 못 트는 곳에서는 마지막 그림을 보여 준다
+const films=[...document.querySelectorAll(".film")].map(box=>{
+  const[first,loop]=box.querySelectorAll("video"),c=box.classList,still=()=>c.add("still"),run=v=>v.play().catch(e=>{if(e.name!=="AbortError")still()});
+  first.onended=()=>{loop.currentTime=0;loop.play().then(()=>c.add("looping"),e=>{if(e.name!=="AbortError")still()})};first.onerror=loop.onerror=still;
+  return{stop(){first.pause();loop.pause()},go(){if(!calm)run(first.ended?loop:first)},roll(){c.remove("looping","still");if(calm)return still();loop.pause();first.currentTime=0;run(first)},on:v=>c.toggle("on",v)}});
+// view: start 처음, tale 이야기(page 0~3), src 출처
+let view="start",page=0,held=false;
+const wait=i=>Math.max(11500,2500+P[i][1].length*95,P[i][3]*1000+2500); // 앱과 같은 규칙. 영상이 더 길면 영상이 끝나고 조금 뒤에 넘긴다
+function hold(v){held=v;$("#tale").classList.toggle("paused",v);$("#hold").ariaLabel=v?"이야기 이어 보기":"이야기 잠깐 멈추기";films[page][v?"stop":"go"]()}
+function show(v,i=page){
+  films.forEach(f=>f.stop());view=v;page=i;held=false;
+  const tale=v==="tale",src=v==="src",last=tale&&i===3;
+  $("#start").hidden=v!=="start";$("#tale").hidden=v==="start";
+  $("#tale").classList.remove("paused");
+  $("#hold").hidden=$("#read").hidden=!tale;$("#src").hidden=!src;$("#line").hidden=src;
+  $("#skip").style.visibility=tale&&i<3?"":"hidden";$("#prev").style.visibility=i||src?"":"hidden";$("#more").hidden=!last;
+  $("#next").textContent=last||src?"다 들었어":"다음 장면";
+  films.forEach((f,k)=>f.on(k===i));
+  bars.forEach((b,k)=>{b.className="";if(k<i)b.className="past"});
+  if(tale){[$("#tt").textContent,$("#tx").textContent]=P[i];$("#num").textContent=`${i+1} / 4`;$("#read").scrollTop=0;
+    bars[i].style.setProperty("--wait",wait(i)+"ms");void bars[i].offsetWidth;bars[i].className="now";films[i].roll()}
+  if(src){$("#src").scrollTop=0;$("#src h2").focus({preventScroll:true})}
+}
+const fwd=()=>{if(view==="src"||page===3)show("start",0);else show("tale",page+1)};
+const back=()=>{if(view==="src")show("tale",3);else if(page)show("tale",page-1)};
+// 진행선이 다 차면 다음 장으로 간다. 마지막 장은 머문다
+$("#line").addEventListener("animationend",()=>{if(view==="tale"&&page<3)fwd()});
+$("#open").onclick=()=>show("tale",0);$("#close").onclick=()=>show("start",0);$("#skip").onclick=()=>show("tale",3);
+$("#next").onclick=fwd;$("#prev").onclick=back;$("#more").onclick=()=>show("src",3);$("#hold").onclick=()=>hold(!held);
+addEventListener("keydown",e=>{if(view==="start")return;if(e.key==="ArrowRight"&&view==="tale"&&page<3)fwd();if(e.key==="ArrowLeft")back();if(e.key==="Escape")$("#close").click()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&view==="tale"&&!held)hold(true)});
+show("start",0);
+}
+</script>
+</body>
+</html>
