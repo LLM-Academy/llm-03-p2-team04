@@ -52,3 +52,17 @@ test("다른 날에는 에이전트를 돌리고, 결과를 이 앱 폴더에만
   await c.check(); for (let i = 0; i < 50 && c.run.상태 === "확인 중"; i++) await new Promise(r => setTimeout(r, 20));
   assert.equal(c.run.상태, "끝"); assert.equal(n, 1); assert.ok(existsSync(new URL(encodeURI("코스상태.json"), dir))); // 한 곳이 막히면 전체를 멈춘다
 });
+
+test("팀원에게 열 때: 열쇠가 있어야 들어오고, 관리자 화면은 막힌다", async t => {
+  const { request } = await import("node:http"), run = async (team, near) => { const s = app(undefined, team, () => near); await new Promise(r => s.listen(0, "127.0.0.1", r)); t.after(() => { s.closeAllConnections(); s.close(); }); return (path, headers = {}, method = "GET") => new Promise((ok, no) => { const q = request({ host: "127.0.0.1", port: s.address().port, path, method, headers: { host: "10.0.0.5:4174", ...headers } }, r => { r.resume(); ok(r); }); q.on("error", no); q.end(); }); };
+  const go = await run({ key: "abc", hosts: ["10.0.0.5"] }, false), cookie = "bussan=abc", code = async (...a) => (await go(...a)).statusCode;
+  assert.equal(await code("/AyeonHome.dc.html"), 403);
+  assert.equal(await code("/?k=x"), 403);
+  const r = await go("/?k=abc"); assert.equal(r.statusCode, 302); assert.match(r.headers["set-cookie"][0], /^bussan=abc; HttpOnly/);
+  assert.equal(await code("/AyeonHome.dc.html", { cookie }), 200);
+  for (const p of ["/admin", "/api/admin", "/%61dmin"]) assert.equal(await code(p, { cookie }), 403);
+  assert.equal(await code("/api/admin", { cookie }, "POST"), 403); assert.equal(await code("/api/check", { cookie }, "POST"), 403);
+  assert.equal(await code("/admin", { host: "localhost:4174" }), 403, "주소를 localhost라고 속여도 막는다");
+  assert.equal(await code("/AyeonHome.dc.html", { cookie, host: "evil.example" }), 403);
+  assert.equal((await (await run(null, false))("/AyeonHome.dc.html")).statusCode, 403, "평소에는 이 컴퓨터만");
+});

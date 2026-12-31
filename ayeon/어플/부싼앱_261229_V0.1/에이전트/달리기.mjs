@@ -81,7 +81,7 @@ export class Ride {
   // 화면에 보여 줄 값. dx · dy는 코스 선에서 떨어진 m
   view() {
     const c = this.coach, r = on(this.line, c.s), p = this.at;
-    return { s: this.free ? c.s / 1000 : c.s / c.total * this.km, total: this.km, t: this.t, hr: this.hr ?? null, mode: c.mode, off: c.off, left: c.off ? c.left : 0, dx: p && !this.free ? p.x - r.x : 0, dy: p && !this.free ? p.y - r.y : 0, ctl: this.ctl };
+    return { s: this.free ? c.s / 1000 : (c.mode === "끝" ? 1 : c.s / c.total) * this.km, total: this.km, t: this.t, hr: this.hr ?? null, mode: c.mode, off: c.off, left: c.off ? c.left : 0, dx: p && !this.free ? p.x - r.x : 0, dy: p && !this.free ? p.y - r.y : 0, ctl: this.ctl };
   }
   // 추천 에이전트가 읽는 기록. 심박 숫자와 위치는 남기지 않는다.
   record(id, cond) { if (this.jumped) return null; try { const r = this.coach.record(id, "적당", cond); return r.구간별.length && r.구간표 ? r : null; } catch { return null; } }
