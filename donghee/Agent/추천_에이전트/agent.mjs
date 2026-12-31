@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { askClaude } from "../ai.mjs";
 import { MANNER, careless, echoable } from "../말조심.mjs";
+import * as w from "./걷기.mjs";
 import { fresh } from "../통제확인_에이전트/주기.mjs";
 import { controlNotice } from "../통제확인_에이전트/주의.mjs";
 
@@ -80,7 +81,8 @@ const QUESTIONS = [
   ["experience", "산길은 달려 본 적 있어? 처음이어도 괜찮아."],
   ["run_km", "평소에 한 번 뛰면 몇 km쯤 뛰어? 안 뛰면 안 뛴다고 말해 줘."],
 ];
-export const nextQuestion = c => QUESTIONS.find(([k]) => c[k] === null)?.[1] ?? null;
+// 걷는 사람에게는 뛰는 거리를 묻지 않는다(걷기.mjs).
+export const nextQuestion = c => w.walking(c) ? w.walkQuestion(c) : QUESTIONS.find(([k]) => c[k] === null)?.[1] ?? null;
 // 지역은 정해 둔 이름만 받는다. 가고 싶다고 분명히 말한 곳이 가 본 곳보다 먼저고, 싫다고 한 곳이 가장 먼저다.
 export function cleanPlaces(a) {
   const list = l => Array.isArray(l) ? [...new Set(l.filter(x => PLACES.includes(x)))] : [], avoid = list(a?.avoid), want = list(a?.want).filter(x => !avoid.includes(x));
@@ -101,7 +103,7 @@ export function cleanConditions(a) {
   return {
     experience: ["first", "some", "often"].includes(a.experience) ? a.experience : null, ...(["yes", "no"].includes(a.hiking_experience) && { hiking_experience: a.hiking_experience }),
     run_km: within(a.run_km, 0, 100), time_min: within(a.time_min, 10, 1440), ...(within(a.time_min, 10, 1440) !== null && { time_kind: a.time_kind === "approximate" ? "approximate" : "maximum" }),
-    ...cleanPlaces(a), maybe: only(a.maybe, PLACES), 바람: cleanPrefs(a.바람), 없는자료: only(a.없는자료, NO_DATA), 못담음: short(a.못담음),
+    ...w.cleanWalk(a), ...cleanPlaces(a), maybe: only(a.maybe, PLACES), 바람: cleanPrefs(a.바람), 없는자료: only(a.없는자료, NO_DATA), 못담음: short(a.못담음),
     기준: a.기준?.effort > 0 && a.기준?.km > 0 ? { effort: +a.기준.effort, km: +a.기준.km } : null, start: GU.includes(a.start) ? a.start : null,
   };
 }
@@ -110,9 +112,9 @@ export const situation = s => JSON.stringify({ 다녀온산: (Array.isArray(s?.�
   앞대화: (Array.isArray(s?.앞대화) ? s.앞대화 : []).slice(-3).map(x => ({ 질문: String(x?.질문 ?? x?.q ?? "").slice(0, 300), 답: String(x?.답 ?? x?.a ?? "").slice(0, 300) })) });
 export async function understand(sentence, known = EMPTY, question = null, ask = askClaude, more = {}) {
   if (String(sentence ?? "").length > 500) throw new Error("조건은 500자까지 입력해 줘.");
-  const { experience, hiking_experience, run_km, time_min, time_kind } = known;
-  const r = await ask(SYS1, SCHEMA1, `[상황]\n${situation(more)}\n[이미 아는 조건]\n${JSON.stringify({ experience, hiking_experience, run_km, time_min, time_kind, want: known.want, avoid: known.avoid, been: known.been })}\n[방금 한 질문]\n${question ?? "없음"}\n[문장]\n${String(sentence).slice(0, 500)}\n[문장 끝]`);
-  return { ...cleanConditions({ ...r, hiking_experience: r.hiking_experience ?? hiking_experience, time_kind: r.time_kind ?? (r.time_min === time_min ? time_kind : null), ...mergePlaces(known, readPlaces(r, JSON.parse(situation(more)).다녀온산)) }), ...(r?.stop === true && { 그만: true }) };
+  const { experience, hiking_experience, run_km, time_min, time_kind } = known, mode = more.방식 === true, walk = mode ? w.cleanWalk(known) : {}; // 방식: 뛸지 걸을지도 알아듣기. 청한 화면에만
+  const r = await ask(mode ? SYS1 + w.MODE_RULE : SYS1, mode ? w.withMode(SCHEMA1) : SCHEMA1, `[상황]\n${situation(more)}\n[이미 아는 조건]\n${JSON.stringify({ experience, hiking_experience, run_km, time_min, time_kind, ...walk, want: known.want, avoid: known.avoid, been: known.been })}\n[방금 한 질문]\n${question ?? "없음"}\n[문장]\n${String(sentence).slice(0, 500)}\n[문장 끝]`);
+  return { ...cleanConditions({ ...r, mode: null, walk_level: null, walk_min: null, ...walk, ...(mode && w.cleanWalk(r)), hiking_experience: r.hiking_experience ?? hiking_experience, time_kind: r.time_kind ?? (r.time_min === time_min ? time_kind : null), ...mergePlaces(known, readPlaces(r, JSON.parse(situation(more)).다녀온산)) }), ...(r?.stop === true && { 그만: true }) };
 }
 
 // ---------- 지역 (코드) ----------
@@ -234,14 +236,15 @@ export function checkAnswer(text, c, i, others = []) {
   for (const o of others) if (o.name !== c.name && (text.includes(o.name) || text.includes(o.id))) return "다른 코스를 말함: " + o.name;
   const t = text.split(c.name).join("").split(c.id).join("");
   // 시간은 화면에 보이는 30분 단위 값과 사용자가 말한 값만 통과한다.
-  const times = [round30(c.minutes), i.time_min].filter(Boolean);
-  const allow = { km: [i.run_km, c.km], m: [c.up], 시간: times.flatMap(x => [x / 60, Math.floor(x / 60)]).filter(Boolean), 분: times.flatMap(x => [x, x % 60]).filter(Boolean) };
+  const walk = w.walking(i), times = [round30(c.minutes), i.time_min, walk && i.walk_min].filter(Boolean);
+  const allow = { km: [walk ? null : i.run_km, c.km], m: [c.up], 시간: times.flatMap(x => [x / 60, Math.floor(x / 60)]).filter(Boolean), 분: times.flatMap(x => [x, x % 60]).filter(Boolean) };
   for (const [all, n, unit] of t.matchAll(/(\d+(?:\.\d+)?)\s*(km|m|시간|분)?/g)) if (!allow[unit]?.includes(+n)) return "표에 없는 숫자: " + all.trim();
   const word = t.match(/안전|누구나|위험하지 않|열려|개방|통제|걱정 없/)?.[0];
   if (word) return "쓰지 않기로 한 말: " + word;
-  if (i.experience === "first" && /첫 (산행|등산)|(산행|등산)[이은]? 처음|산[은이] 처음/.test(t)) return "산길 달리기 경험을 등산 경험으로 바꿔 말함";
+  const off = walk && w.checkWalk(t); if (off) return off;
+  if (!walk && i.experience === "first" && /첫 (산행|등산)|(산행|등산)[이은]? 처음|산[은이] 처음/.test(t)) return "산길 달리기 경험을 등산 경험으로 바꿔 말함";
   if (!/확인하지 못|확인 못|확인 전/.test(t)) return "모르는 항목 안내가 빠짐";
-  const act = t.match(ACT)?.[0];
+  const act = (walk ? w.dropSaid(t) : t).match(ACT)?.[0];
   if (act) return "페이스를 제안함: " + act;
   return "";
 }
@@ -256,7 +259,7 @@ export async function explain(i, picks, ask = askClaude, courses = picks) {
 
 // ---------- 보여 주기 ----------
 const EXP = { first: "산길 달리기 처음", some: "산길 몇 번", often: "산길 자주" };
-export const showConditions = c => [c.experience && EXP[c.experience], c.hiking_experience === "yes" && "등산 경험 있음", c.hiking_experience === "no" && "등산 경험 없음", c.want?.length > 0 && `가고 싶은 곳 ${c.want.join(", ")}`, c.avoid?.length > 0 && `빼는 곳 ${c.avoid.join(", ")}`, c.been?.length > 0 && `가 봐서 빼는 곳 ${c.been.join(", ")}`, c.바람?.length > 0 && `바라는 점 ${c.바람.map(p => PREFS[p]).join(", ")}`, c.other && `${c.other}: 아직 추천하지 않는 곳`, c.run_km !== null && (c.run_km ? `평소 ${c.run_km}km` : "평소 달리지 않음"), c.time_min !== null && `말한 시간 ${c.time_min}분`].filter(Boolean).join(" · ") || "아직 없음";
+export const showConditions = c => [c.mode && `이번엔 ${w.MODE[c.mode]}`, w.walking(c) && c.walk_level && w.LEVEL[c.walk_level], w.walking(c) && c.walk_min && `평소 ${c.walk_min}분 걸음`, !w.walking(c) && c.experience && EXP[c.experience], c.hiking_experience === "yes" && "등산 경험 있음", c.hiking_experience === "no" && "등산 경험 없음", c.want?.length > 0 && `가고 싶은 곳 ${c.want.join(", ")}`, c.avoid?.length > 0 && `빼는 곳 ${c.avoid.join(", ")}`, c.been?.length > 0 && `가 봐서 빼는 곳 ${c.been.join(", ")}`, c.바람?.length > 0 && `바라는 점 ${c.바람.map(p => PREFS[p]).join(", ")}`, c.other && `${c.other}: 아직 추천하지 않는 곳`, !w.walking(c) && c.run_km !== null && (c.run_km ? `평소 ${c.run_km}km` : "평소 달리지 않음"), c.time_min !== null && `말한 시간 ${c.time_min}분`].filter(Boolean).join(" · ") || "아직 없음";
 export function render(result, assumed) {
   const { all, answers } = result, o = [];
   if (assumed) o.push("※ 시연용: 통제가 없다고 가정한 결과다. 실제로 가도 된다는 뜻이 아니다.", "");
@@ -264,7 +267,7 @@ export function render(result, assumed) {
   if (!answers.length) {
     if (result.kind === "지역 없음") return o.join("\n").trim();
     const open = all.filter(c => !c.blocked);
-    o.push(open.length ? "지금 몸에 맞는 코스를 찾지 못했어. 평소 거리를 다시 알려 줄래?" : "지금은 통제 중인 코스뿐이야. 풀린 뒤에 다시 골라 보자.", "", "뺀 까닭:");
+    o.push(open.length ? "지금 몸에 맞는 코스를 찾지 못했어. 평소 뛰는 거리나 걷는 시간을 다시 알려 줄래?" : "지금은 통제 중인 코스뿐이야. 풀린 뒤에 다시 골라 보자.", "", "뺀 까닭:");
     for (const c of all) o.push(`- ${c.name}: ${c.drop}`);
     return o.join("\n");
   }
@@ -277,15 +280,15 @@ export function render(result, assumed) {
 async function main(args) {
   const assumed = args.includes("--가정"), said = args.filter(a => a !== "--가정");
   const tty = process.stdin.isTTY && createInterface({ input: process.stdin, output: process.stdout });
-  let c = EMPTY, q = "산들: 어디로 갈지 같이 골라 보자. 산길 달려 본 적 있는지, 평소 얼마나 뛰는지 말해 줘.";
+  let c = EMPTY, q = "산들: 어디로 갈지 같이 골라 보자. " + w.MODE_Q;
   let first = true;
   try {
     for (;;) {
-      if (!first && !(q = nextQuestion(c))) break;
+      if (!first && !(q = c.mode ? nextQuestion(c) : w.MODE_Q)) break; // 뛸지 걸을지를 먼저 정한다
       const line = said.length ? said.shift() : tty ? await tty.question(`${q}\n> `) : null;
       if (line === null) { console.log("산들: " + q); return; }
       if (!line.trim()) continue;
-      c = await understand(line, c, first ? null : q);
+      c = await understand(line, c, first ? null : q, askClaude, { 방식: true });
       first = false;
       if (c.그만) return console.log("산들: 알겠어. 억지로 고르지 않을게. 다시 가고 싶을 때 불러 줘.");
       console.log(`이렇게 이해했어: ${showConditions(c)}\n`);

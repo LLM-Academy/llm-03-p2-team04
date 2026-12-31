@@ -7,8 +7,9 @@ export function newId() {
   const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
   return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + x.toString(16).padStart(2, "0")).join("");
 }
+// 걸은 기록은 DB에 걷기인지 적을 칸이 없어 휴대폰에만 둔다. 넣으면 다음에 뛴 기록으로 읽힌다
 // 시연, 어디까지 갔는지 모르는 기록, 예전 구간 번호 기록은 넣지 않는다
-export const canSend = r => !r.시연 && Boolean(r.맞춤?.마지막구간) && !r.맞춤.중단 && r.맞춤.구간표 === "V0.2";
+export const canSend = r => !r.시연 && Boolean(r.맞춤?.마지막구간) && !r.맞춤.중단 && r.맞춤.조건?.mode !== "walk" && r.맞춤.구간표 === "V0.2";
 export function toRow(r, ids) {
   const m = r.맞춤;
   return { 기록id: r.id, 코스id: ids[m.코스], 날짜: r.날짜, 완주: r.완주, 느낌: m.느낌, 마지막구간: m.마지막구간, 왕복: m.왕복, 분: m.분 > 0 ? within(m.분, 0, 1440) : null, 평소거리_km: within(m.조건?.run_km, 0, 100), 구간표: m.구간표 };

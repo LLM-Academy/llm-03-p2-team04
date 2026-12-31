@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as a from "../Agent/추천_에이전트/agent.mjs";
 import * as m from "../Agent/추천_에이전트/맞춤.mjs";
+import { cleanWalk, walking, MODE_Q } from "../Agent/추천_에이전트/걷기.mjs";
 import { readAnswer } from "../Agent/동행코치/answer.mjs";
 import { answer as askSandeul } from "../Agent/질문답변_에이전트/agent.mjs";
 import { loadRests, settings } from "../데이터베이스/db.mjs";
@@ -55,7 +56,7 @@ const card = (r, segments, demo) => {
 };
 export async function recommend(body, { ask = a.askClaude, control, alerts = alertsNow } = {}) {
   if (String(body.부탁 ?? "").length > 300) throw new Bad("바라는 점은 300자까지 입력해 줘.");
-  const i = a.cleanConditions(body.조건 ?? {}), q = a.nextQuestion(i);
+  const i = a.cleanConditions(body.조건 ?? {}), q = body.방식 === true && !i.mode ? MODE_Q : a.nextQuestion(i); // 방식: 뛸지 걸을지를 먼저 고르는 화면만 보낸다
   if (q) return { 질문: q, 조건: i };
   // 갈림길 코스는 그것을 그릴 수 있는 화면이 청할 때만 넣는다. 기록은 늘 읽을 수 있게 구간은 모두 둔다
   const known = await loadData(), full = withBranches(known), data = body.갈림길 === true && ON.갈림길 ? full : { ...full, 코스: known.코스 }, courses = data.코스, segments = data.구간, demo = body.시연 === true;
@@ -67,7 +68,7 @@ export async function recommend(body, { ask = a.askClaude, control, alerts = ale
     if (!Object.hasOwn(segments, b.코스 ?? "")) throw new Bad("모르는 코스");
     const said = { 좋았음: typeof b.좋았음 === "boolean" ? b.좋았음 : null, 중단: b.중단 === true, 까닭: m.WHY.filter(x => Array.isArray(b.까닭) && b.까닭.includes(x)), 돌아온_km: b.돌아온_km > 0 && b.돌아온_km < 100 ? +b.돌아온_km : null, 다음: ["less", "same", "more", "stop"].includes(b.다음) ? b.다음 : null, 다침: b.다침 === true };
     try { b = moveRecord(b, segments); } catch (e) { throw new Bad(e.message); } // 예전 구간 번호로 남은 기록을 새 번호로 바꾼다
-    const one = { 코스: b.코스, 느낌: b.느낌, ...said, 힘든구간: b.힘든구간 ?? null, 조건: { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
+    const one = { 코스: b.코스, 느낌: b.느낌, ...said, 힘든구간: b.힘든구간 ?? null, 조건: walking(b.조건) ? { mode: "walk", walk_min: cleanWalk(b.조건).walk_min ?? null } : { run_km: a.cleanConditions(b.조건 ?? {}).run_km ?? i.run_km }, 마지막구간: b.마지막구간, 왕복: b.왕복, 분: b.분, ...(Array.isArray(b.구간별) && b.구간별.length && { 구간별: b.구간별.slice(0, 40).map(l => ({ 구간: l?.구간, 방향: l?.방향, 분: l?.분 })) }) };
     try { m.readRecord(one, segments); } catch (e) { throw new Bad(e.message); }
     return one;
   };
@@ -89,13 +90,14 @@ export async function question(b, { ask = a.askClaude, alerts = alertsNow } = {}
   if (r.controlCourse) out.통제공지 = officesOf(a.parentOf(r.controlCourse));
   if (r.kind === "change") try {
     const names = (Array.isArray(b.코스들) ? b.코스들 : []).map(x => String(x?.코스 ?? "")), known = a.cleanConditions(b.조건 ?? {});
-    const { 그만, ...c } = await a.understand(q, known, null, ask, { 다녀온산: b.다녀온산, 보이는코스: all.코스.filter(x => names.includes(x.id)).map(x => x.name), 앞대화: b.앞대화 });
+    const { 그만, ...c } = await a.understand(q, known, null, ask, { 다녀온산: b.다녀온산, 보이는코스: all.코스.filter(x => names.includes(x.id)).map(x => x.name), 앞대화: b.앞대화, 방식: Boolean(known.mode) });
     // "더 쉬운 데"는 지금 보이는 코스와 견준다. 여럿이면 가장 쉬운(또는 가장 힘든) 것이 기준이다
     const d0 = all, shown = (Array.isArray(b.코스들) ? b.코스들 : []).slice(0, 3).flatMap(p => { const x = d0.코스.find(k => k.id === p?.코스); return x ? m.variants(x, d0.구간[x.id]).filter(v => v.last === p.마지막구간 && v.back === (p.왕복 === true)) : []; });
     const up = c.바람.some(p => p === "harder" || p === "longer"), edge = f => (up ? Math.max : Math.min)(...shown.map(f)); if (shown.length) c.기준 = { effort: edge(v => v.effort), km: edge(v => v.km) };
     const like = c.바람.map(p => a.PREFS[p]).join(", ");
     const out1 = [...c.been, ...c.avoid], where = [c.want.length && `${c.want.join(", ")} 쪽으로`, out1.length && `${out1.join(", ")}은 빼고`.replace(/([가-힣])은 빼고$/, (_, l) => l + ((l.charCodeAt(0) - 44032) % 28 ? "은" : "는") + " 빼고")].filter(Boolean).join(" ");
     out.조건 = c; if (where || like) out.답 = `알겠어. ${[where, like && `${like}로`].filter(Boolean).join(" ")} 다시 찾아볼까?`;
+    else if (c.mode !== known.mode) out.답 = `알겠어. 이번엔 ${walking(c) ? "걷는" : "뛰는"} 걸로 다시 찾아볼까?`;
     else if (c.maybe.length) out.답 = `${c.maybe.join(", ")}도 후보로 볼까? 조건 화면에서 고르면 그쪽으로 찾아볼게.`; // 알아들은 뜻을 코드가 다시 말해 준다
   } catch {}
   return out;
@@ -121,7 +123,7 @@ export const routes = {
   "GET /api/alert": () => alertsNow(),
   "GET /api/trail": (_, q) => trail(q.get("코스")),
   "GET /api/weather": (_, q) => weather(q.get("산")),
-  "POST /api/understand": async b => { const 문장 = String(b.문장 ?? ""); if (문장.length > 500) throw new Bad("조건은 500자까지 입력해 줘."); const c = await a.understand(문장, a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null, a.askClaude, { 다녀온산: b.다녀온산 }); if (c.그만) return { 그만: true, 답: "알겠어. 억지로 고르지 않을게. 다시 가고 싶을 때 불러 줘." }; return { 조건: c, 질문: a.nextQuestion(c) }; },
+  "POST /api/understand": async b => { const 문장 = String(b.문장 ?? ""); if (문장.length > 500) throw new Bad("조건은 500자까지 입력해 줘."); const c = await a.understand(문장, a.cleanConditions(b.조건 ?? {}), a.nextQuestion(a.cleanConditions(b.조건 ?? {})) && b.질문 ? String(b.질문).slice(0, 100) : null, a.askClaude, { 다녀온산: b.다녀온산, 방식: b.방식 === true }); if (c.그만) return { 그만: true, 답: "알겠어. 억지로 고르지 않을게. 다시 가고 싶을 때 불러 줘." }; return { 조건: c, 질문: b.방식 === true && !c.mode ? MODE_Q : a.nextQuestion(c) }; },
   "POST /api/recommend": b => recommend(b),
   "POST /api/answer": b => readAnswer(b.대답),
   "POST /api/ask": b => question(b),

@@ -6,10 +6,13 @@ import { Coach, makeLegs as baseLegs } from "./coach.mjs";
 export function makeLegs(segs, last = segs.length, back = false) {
   return baseLegs(segs, last, back).map(l => ({ ...l, guide: l.way === "가기" ? segs.find(s => s.no === l.no).guide ?? null : null }));
 }
+// 걷는 사람에게는 "가볍게 달리기"와 그 문구를 빼고 구간의 거리, 높이, 경사만 남긴다. 다른 행동을 새로 권하지 않는다(동희, 2026-12-31).
+const PLAIN = "이 구간의 높이와 경사야.";
+export const forWalk = segs => segs.map(s => s.guide?.추천행동 === "가볍게 달리기" ? { ...s, guide: { ...s.guide, 추천행동: null, 안내문구: PLAIN } } : s);
 // 화면에 나눠 보여 줄 네 조각. 문구는 표의 문장만 쓰고 말을 덧붙이지 않는다. "노면 확인 전"은 현정의 표대로 가볍게 달리기에만 붙인다.
 const km = v => v === 0 ? "0" : v.toFixed(2);
 export const guideCard = g => ({
-  제목: `${km(g.시작_km)}~${km(g.끝_km)}km · ${g.추천행동}`, 문구: g.안내문구,
+  제목: `${km(g.시작_km)}~${km(g.끝_km)}km${g.추천행동 ? ` · ${g.추천행동}` : ""}`, 문구: g.안내문구,
   숫자: `높이 ${g.시작높이_m}→${g.끝높이_m}m · 평균 경사 ${g.평균경사_퍼센트.toFixed(1)}% (추정값)`,
   표시: g.추천행동 === "가볍게 달리기" && g.노면확인전 ? "노면 확인 전" : null,
 });

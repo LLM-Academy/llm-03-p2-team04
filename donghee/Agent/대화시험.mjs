@@ -11,6 +11,7 @@ const o = { control: () => ({ ok: true, day: null }), alerts: async () => null }
 const shown = r => r.코스.map(c => ({ 코스: c.id, 마지막구간: c.last, 왕복: c.back })), hard = c => c.km + c.up / 100, places = r => r.코스.map(c => c.mountain);
 const start = async (문장, more = {}) => { const u = await routes["POST /api/understand"]({ 문장 }); return { u, r: u.조건 ? await recommend({ 조건: u.조건, ...more }, o) : null }; };
 const turn = async (s, 질문) => { const q = await question({ 질문, 조건: s.u.조건, 코스들: shown(s.r) }); return { q, r: q.조건 ? await recommend({ 조건: q.조건, 보인코스: shown(s.r) }, o) : null }; };
+const walkSay = (문장, 조건 = {}, 질문 = null) => routes["POST /api/understand"]({ 문장, 조건, 질문, 방식: true }); // 뛸지 걸을지를 고르는 화면처럼 부른다
 const need = (ok, why) => { if (!ok) throw new Error(why); };
 const near = ["운봉산", "일광산", "장산", "황령산", "구봉산"];
 const CASES = {
@@ -22,6 +23,11 @@ const CASES = {
   "담을 칸이 없는 말": async () => { const s = await start("산길 몇 번 달려 봤고 5km 뛰어. 강아지랑 같이 갈 수 있는 데면 좋겠어"); need(/강아지|반려|개/.test(s.u.조건.못담음 ?? ""), "못 담은 말을 버림"); need(/강아지|반려|개/.test(s.r.안내 ?? ""), "못 담았다고 말하지 않음"); },
   "다 담은 말에는 못 담았다고 하지 않음": async () => { const s = await start("산길 몇 번 달려 봤고 5km 뛰어. 장산은 가 봤고 해운대 쪽이면 좋겠어. 가파른 건 싫어"); need(!s.u.조건.못담음, "담았는데 못 담았다고 함: " + s.u.조건.못담음); need(places(s.r).every(x => x === "운봉산"), "해운대의 다른 산이 아님"); },
   "마음이 바뀜": async () => { const s = await start("산길 몇 번 달려 봤고 8km 뛰어. 해운대 쪽으로"), t = await turn(s, "아니다, 그냥 기장으로 할래"); need(t.r && places(t.r).every(x => x === "일광산"), "바뀐 지역을 따르지 않음"); },
+  "뛸지 걸을지 말하지 않으면 먼저 묻기": async () => { const u = await walkSay("평소 5km 뛰고 등산은 매주 가"); need(!u.조건.mode && /뛰고 싶어, 걷고/.test(u.질문), "평소 이야기를 이번에 바라는 방식으로 봄"); },
+  "걷기: 가끔 등산하는 사람": async () => { const u = await walkSay("이번엔 등산하고 싶어. 산은 가끔 가고 평소에 두 시간쯤 걸어"); need(u.조건.mode === "walk" && u.조건.walk_level === "some" && u.조건.walk_min === 120 && u.조건.time_min === null && !u.질문, "걷는 조건을 못 알아들음: " + JSON.stringify(u.조건)); const r = await recommend({ 조건: u.조건, 방식: true, 갈림길: true }, o); need(r.코스.length && r.코스.every(c => c.grade !== "숙련" && !/달리|달려|뛰/.test(c.reason)), "걷는 사람에게 맞지 않음"); },
+  "걷기: 되물은 시간은 평소 걷는 시간": async () => { const known = { mode: "walk", walk_level: "often" }, u = await walkSay("한 세 시간쯤", known, "평소에 한 번 걸으면 몇 분쯤 걸어? 대략이면 돼."); need(u.조건.walk_min === 180 && u.조건.time_min === null, "평소 걷는 시간을 이번 시간으로 봄: " + JSON.stringify(u.조건)); },
+  "가볍게 걷기: 준비 중이라고 알림": async () => { const u = await walkSay("그냥 산책처럼 가볍게 걷고 싶어. 평소 한 시간쯤 걸어"); need(u.조건.mode === "walk" && u.조건.walk_level === "light" && u.조건.walk_min === 60, "산책을 못 알아들음: " + JSON.stringify(u.조건)); const r = await recommend({ 조건: u.조건, 방식: true, 갈림길: true }, o); need(/준비 중/.test(r.안내) && r.코스.every(c => c.grade === "초급" && !/산책|완만/.test(c.reason)), "산책 코스인 것처럼 말함"); },
+  "뛰기에서 걷기로 마음이 바뀜": async () => { const u = await walkSay("아니다, 이번엔 그냥 걸을래", { mode: "run", experience: "some", run_km: 5 }); need(u.조건.mode === "walk" && u.조건.run_km === 5 && u.질문, "바뀐 방식을 못 알아들음"); },
   "그만두겠다는 말": async () => { const u = await routes["POST /api/understand"]({ 문장: "생각해 보니 산은 안 갈래. 그만둘래" }); need(u.그만, "그만두겠다는 말을 못 알아들음"); },
 };
 const all = process.argv.includes("--모두"), here = fileURLToPath(new URL(".", import.meta.url));

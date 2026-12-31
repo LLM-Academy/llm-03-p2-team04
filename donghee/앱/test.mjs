@@ -211,3 +211,14 @@ test("갈림길: 청한 화면에만 넣고, 길과 숫자가 표와 맞으며, 
   const shut = await recommend({ 조건: { experience: "some", run_km: 6 }, 갈림길: true }, { ...o, control: n => ({ ok: n !== "일광산 2번", why: "통제 중", day: null }) }); assert.ok(shut.코스.length);
   const alert = { 준비: false, 특보: null, 산불: null, 멈춤: false, 재난문자: [{ 시각: "", 구: ["기장군"], 종류: "산불", 내용: "", 막음: true }] }; assert.ok((await recommend({ 조건, 갈림길: true }, { ...o, alerts: async () => alert })).코스.every(c => c.mountain !== "일광산"));
 });
+test("뛰기와 걷기: 청한 화면에만 먼저 묻고, 걸은 기록은 DB에 보내지 않는다", async () => {
+  const o = { ask: async () => { throw new Error("멈춤"); }, control: () => ({ ok: true, day: null }), alerts: async () => null };
+  assert.match((await recommend({ 조건: { experience: "some", run_km: 8 }, 방식: true }, o)).질문, /뛰고 싶어, 걷고 싶어/);
+  assert.ok((await recommend({ 조건: { experience: "some", run_km: 8 } }, o)).코스.length, "이 단계를 모르는 화면은 그대로 쓴다");
+  assert.match((await recommend({ 조건: { mode: "walk", walk_level: "some" }, 방식: true }, o)).질문, /몇 분쯤 걸어/);
+  const 조건 = { mode: "walk", walk_level: "some", walk_min: 120 }, r = await recommend({ 조건, 방식: true, 갈림길: true }, o);
+  assert.ok(r.코스.length); assert.deepEqual([r.조건.mode, r.조건.walk_min], ["walk", 120]);
+  const 맞춤 = { 코스: "일광산 2번", 느낌: "적당", 조건: { mode: "walk", walk_min: 120 }, 마지막구간: 2, 왕복: true, 분: 90, 구간표: "V0.2" };
+  assert.equal((await recommend({ 조건, 방식: true, 기록: 맞춤 }, o)).종류, "기록에 맞춘 코스");
+  const { canSend } = await import("./기록저장.mjs"); assert.equal(canSend({ 맞춤 }), false); assert.equal(canSend({ 맞춤: { ...맞춤, 조건: { run_km: 5 } } }), true);
+});

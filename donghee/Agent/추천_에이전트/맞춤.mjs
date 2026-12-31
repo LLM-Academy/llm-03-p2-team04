@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import * as a from "./agent.mjs";
 import { MANNER } from "../말조심.mjs";
 import { cut } from "../../앱/고도.mjs";
+import * as w from "./걷기.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SEGMENT_CSV = join(HERE, "../../../hyeonjeong/5대산 코스정보/구간표_261228_V0.1.csv");
@@ -78,6 +79,9 @@ export async function readWords(text, ask = a.askClaude, more = {}) {
 }
 
 // ---------- 지난번 기록 읽기 (코드) ----------
+// 예상 시간. 걸은 기록은 걷는 식으로, 나머지는 예전처럼 평소 뛰는 거리로 본다
+const expected = (rec, effort, km) => w.walking(rec.조건) ? w.walkFromEffort(effort, km) : effort * 7 * (effort / rec.조건.run_km <= 1.3 ? 1.15 : 1.3);
+const paceOf = (minutes, expect) => Math.min(2, Math.max(0.7, minutes / expect));
 // 심박과 구간별 시간은 여기서만 쓴다. AI에는 줄인 결과만 보낸다.
 export function readRecord(rec, segments) {
   const p = readTrip(rec, segments), said = rec.다침 === true || typeof rec.좋았음 === "boolean" || ["less", "same", "more", "stop"].includes(rec.다음) || rec.까닭?.length > 0;
@@ -96,8 +100,7 @@ function readTrip(rec, segments) {
   });
   if (!legs.length) throw new Error("기록에 다녀온 구간이 없음");
   const effort = legs.reduce((t, l) => t + l.effort, 0), minutes = legs.reduce((t, l) => t + l.분, 0);
-  const slow = effort / rec.조건.run_km <= 1.3 ? 1.15 : 1.3;
-  const factor = Math.min(2, Math.max(0.7, minutes / (effort * 7 * slow)));
+  const factor = paceOf(minutes, expected(rec, effort, legs.reduce((t, l) => t + l.s.km, 0)));
   // 힘들었던 구간은 심박 수치가 아니라 "본인 평균보다 얼마나 높았나"로만 본다. 건강 판단이 아니다.
   const hr = legs.filter(l => l.심박 > 0), mean = hr.reduce((t, l) => t + l.심박 * l.분, 0) / (hr.reduce((t, l) => t + l.분, 0) || 1);
   // 동행 코치의 기록은 심박 없이 힘든구간만 온다. 심박이 든 기록은 시험자료뿐이다.
@@ -113,9 +116,9 @@ function readFeel(rec, segs) {
   const part = segs.slice(0, last);
   if (back && part.some(s => s.up === null)) throw new Error("이 구간은 되돌아온 오르막을 계산하지 못함");
   const effort = part.reduce((t, s) => t + s.km + (s.up ?? 0) / 100 + (back ? legEffort(s, true) : 0), 0);
-  const slow = effort / rec.조건.run_km <= 1.3 ? 1.15 : 1.3, minutes = rec.분 > 0 ? rec.분 : null;
-  return { course: rec.코스, last, back, effort, minutes, factor: minutes ? Math.min(2, Math.max(0.7, minutes / (effort * 7 * slow))) : 1, feel: rec.느낌,
-    km: +(part.reduce((t, s) => t + s.km, 0) * (back ? 2 : 1)).toFixed(2), hard: null };
+  const minutes = rec.분 > 0 ? rec.분 : null, far = part.reduce((t, s) => t + s.km, 0) * (back ? 2 : 1);
+  return { course: rec.코스, last, back, effort, minutes, factor: minutes ? paceOf(minutes, expected(rec, effort, far)) : 1, feel: rec.느낌,
+    km: +far.toFixed(2), hard: null };
 }
 // 중간에 돌아왔으면 코스 전체가 아니라 실제로 간 데까지만 센다. 구간 안에서 돌아왔으면 그 구간의 값을 거리에 맞춰 나눈다(추정).
 // 어디서 돌아왔는지 모르면 가려던 거리의 절반까지 간 것으로 본다(가설). 다 간 것으로 보면 다음에 더 힘든 길을 권하게 된다.
@@ -124,8 +127,7 @@ function readStopped(rec, segs) {
   // 날씨나 시간 때문에 돌아왔고 힘들지 않았으면, 간 데까지가 그 사람의 한계는 아니다. 가려던 거리로 본다(가설)
   if (rec.느낌 !== "힘듦" && !rec.다침 && outside(rec.까닭)) return { ...readTrip({ ...rec, 중단: false, 분: null, 구간별: null }, segs === null ? {} : { [rec.코스]: segs }), stopped: true, limit: 1, target: 0.95 };
   const part = cut(segs, turn), effort = part.reduce((t, s) => t + 2 * s.km + ((s.up ?? 0) + (s.up === null ? 0 : backUp(s))) / 100, 0), minutes = given && rec.분 > 0 ? rec.분 : null;
-  const slow = effort / rec.조건.run_km <= 1.3 ? 1.15 : 1.3;
-  return { course: rec.코스, last: part.length, back: true, stopped: true, effort, minutes, factor: minutes ? Math.min(2, Math.max(0.7, minutes / (effort * 7 * slow))) : 1, feel: rec.느낌, km: +(turn * 2).toFixed(2), hard: null };
+  return { course: rec.코스, last: part.length, back: true, stopped: true, effort, minutes, factor: minutes ? paceOf(minutes, expected(rec, effort, turn * 2)) : 1, feel: rec.느낌, km: +(turn * 2).toFixed(2), hard: null };
 }
 // 최근 기록을 5개까지 함께 본다. 맨 앞이 가장 최근이고, 하나 앞으로 갈수록 절반만 반영한다(가설).
 // 기준은 지난번 코스다. 그 전 기록은 지난번 코스를 어떻게 볼지에 도움이 될 때만 쓴다. 예: 훨씬 쉬운 코스가 여유로웠던 기록은 쓰지 않는다.
@@ -173,22 +175,24 @@ export function diverse(picks, n = 3, got = []) {
   return out;
 }
 export function candidates(i, courses, segments, control, past = null, rests = [], near = [], seen = new Set()) {
-  const cap = past ? past.effort * (past.limit ?? LIMIT[past.feel]) : i.run_km * 2.3, aim0 = past ? past.effort * (past.target ?? TARGET[past.feel]) : a.aimOf(i);
+  // 걷는 사람은 지난 기록이 없으면 힘든 정도가 아니라 산에서 걷는 시간으로 견준다. 기록이 있으면 뛰는 사람과 같이 지난번 힘든 정도로 견준다
+  const walk = w.walking(i), byTime = walk && !past, size = v => byTime ? w.walkMinutes(v.km, v.up) : v.effort, first = !walk && i.experience === "first";
+  const cap = past ? past.effort * (past.limit ?? LIMIT[past.feel]) : walk ? w.capOf(i) : i.run_km * 2.3, aim0 = past ? past.effort * (past.target ?? TARGET[past.feel]) : walk ? i.walk_min : a.aimOf(i);
   let aim = aim0;
   const all = courses.flatMap(c => variants(c, segments[c.id])).map(v => {
-    const pace = v.effort / i.run_km <= 1.3 ? "run" : "mix", g = control(v.base);
-    const minutes = Math.round(v.effort * 7 * (pace === "run" ? 1.15 : 1.3) * (past?.factor ?? 1) + (v.fromM + v.toM) / 1000 * 15);
-    const drop = !g.ok ? g.why : !(v.effort <= cap) ? "지금 몸에 많이 힘듦" : i.experience === "first" && (past ? v.grade === "숙련" : v.grade !== "초급") ? (past ? "처음에는 숙련 코스 제외" : "처음에는 초급만 추천") : "";
+    const pace = !walk && v.effort / i.run_km <= 1.3 ? "run" : "mix", g = control(v.base);
+    const minutes = Math.round((walk ? w.walkMinutes(v.km, v.up) : v.effort * 7 * (pace === "run" ? 1.15 : 1.3)) * (past?.factor ?? 1) + (v.fromM + v.toM) / 1000 * 15);
+    const drop = !g.ok ? g.why : walk && w.unfit(v, i, past) ? w.unfit(v, i, past) : !(size(v) <= cap) ? "지금 몸에 많이 힘듦" : first && (past ? v.grade === "숙련" : v.grade !== "초급") ? (past ? "처음에는 숙련 코스 제외" : "처음에는 초급만 추천") : "";
     return { ...v, rests: restsOn(v, rests), pace: past?.feel === "힘듦" ? "mix" : pace, minutes, drop, blocked: !g.ok, checked: g.day, control: g.why, state: g.state, change: change(v, past) };
   });
-  const easy = v => i.experience === "first" && v.grade !== "초급" ? 1 : 0, count = {};
-  const miss = v => Math.abs(v.effort - aim), seated = v => miss(v) - (v.rests.some(r => r.앉을곳) ? aim * REST.worth : 0);
+  const easy = v => (first || walk && i.walk_level === "first") && v.grade !== "초급" ? 1 : 0, count = {};
+  const miss = v => Math.abs(size(v) - aim), seated = v => miss(v) - (v.rests.some(r => r.앉을곳) ? aim * REST.worth : 0);
   // 바라는 점(코드): 맞는 후보가 있으면 그 안에서만 고르고, 없으면 못 지켰다고 알린다. 한도(cap)는 넘지 않는다.
-  const base = past ? { effort: past.effort, km: past.km } : i.기준, unmet = [];
+  const base = past ? { effort: past.effort, km: past.km } : i.기준, unmet = [], baseSize = base && byTime ? w.walkFromEffort(base.effort, base.km) : base?.effort;
   const FIT = { gentle: v => !v.steepAny, no_steep_down: v => !v.steepDown, seat: v => v.rests.some(r => r.앉을곳), loop: v => !v.back, easier: v => !base || v.effort < base.effort * 0.97, shorter: v => !base || v.km < base.km * 0.97, harder: v => !base || v.effort > base.effort * 1.03, longer: v => !base || v.km > base.km * 1.03 };
   const wanted = l => Object.keys(FIT).filter(p => i.바람?.includes(p)).reduce((l, p) => { const ok = l.filter(FIT[p]); if (!ok.length && l.length && !unmet.includes(p)) unmet.push(p); return ok.length ? ok : l; }, l);
-  if (i.바람?.some(p => p === "easier" || p === "shorter")) aim = Math.min(aim, (base?.effort ?? aim) * 0.75);
-  else if (i.바람?.some(p => p === "harder" || p === "longer")) aim = Math.min(cap, Math.max(aim, (base?.effort ?? aim) * 1.2));
+  if (i.바람?.some(p => p === "easier" || p === "shorter")) aim = Math.min(aim, (baseSize ?? aim) * 0.75);
+  else if (i.바람?.some(p => p === "harder" || p === "longer")) aim = Math.min(cap, Math.max(aim, (baseSize ?? aim) * 1.2));
   // 이미 보여 준 코스는 다른 것이 있으면 뺀다. 한 산에서 3개까지만 뽑아 여러 산이 섞이게 하고, 산이 하나뿐이면 6개까지 본다.
   const fresh = l => { const n = l.filter(v => !seen.has(seenKey(v))); return n.length ? n : l; }, only = new Set(courses.map(c => c.mountain)).size === 1 ? 6 : 3;
   const eligible = wanted(all.filter(v => !v.drop));
@@ -203,8 +207,11 @@ export function candidates(i, courses, segments, control, past = null, rests = [
     .filter(v => (count[v.mountain] = (count[v.mountain] ?? 0) + 1) <= only).slice(0, 9).map(v => ({ ...v, close: miss(v) <= Math.max(aim * 0.35, 1.5) }))
     .sort((x, y) => easy(x) - easy(y) || seated(x) - seated(y)); // 뽑은 후보 안에서만, 힘든 정도가 비슷하면 쉬어 갈 곳이 있는 쪽을 앞에 둔다
   // 평소 거의 달리지 않아 맞는 코스가 없으면, 가장 쉬운 초급 2개를 걷기 위주로 권한다.
+  // 걷는 사람도 같다. 평소 걷는 시간에 맞는 것이 없으면 그 사람이 갈 수 있는 급수에서 짧은 것을 보여 주고, 더 길다고 알린다(tooLong).
+  let tooLong = false;
   if (!picks.length && !past) {
-    let fallback = wanted(all.filter(v => !v.blocked && v.grade === "초급")).sort((x, y) => x.effort - y.effort);
+    let fallback = wanted(all.filter(v => !v.blocked && (walk ? !w.unfit(v, i) : v.grade === "초급"))).sort((x, y) => size(x) - size(y));
+    tooLong = walk && fallback.length > 0;
     if (i.time_min && fallback.length) {
       if (approx) { const closest = Math.min(...fallback.map(distance)); fallback = fallback.filter(v => distance(v) === closest); }
       else { const within = fallback.filter(v => a.round30(v.minutes) <= i.time_min); if (within.length) fallback = within; else { const shortest = Math.min(...fallback.map(v => a.round30(v.minutes))); fallback = fallback.filter(v => a.round30(v.minutes) === shortest); } }
@@ -212,8 +219,8 @@ export function candidates(i, courses, segments, control, past = null, rests = [
     picks.push(...fresh(fallback).slice(0, 4).map(v => ({ ...v, drop: "", close: true })));
   }
   // 위치를 켰고 말한 곳이 없으면, 비슷하게 맞는 후보 가운데 가장 가까운 산의 것만 남긴다. 다녀온 적이 있으면 늘 같은 산이 되므로 AI에 순서만 알려 준다.
-  if (near.length && !past && picks.length && !timeUnmet) { const l = a.byNear(picks, miss, aim, near), first = l[0].mountain; if (near.includes(first)) return { all, picks: l.filter(v => v.mountain === first), unmet, timeUnmet }; }
-  return { all, picks, unmet, timeUnmet };
+  if (near.length && !past && picks.length && !timeUnmet) { const l = a.byNear(picks, miss, aim, near), first = l[0].mountain; if (near.includes(first)) return { all, picks: l.filter(v => v.mountain === first), unmet, timeUnmet, tooLong }; }
+  return { all, picks, unmet, timeUnmet, tooLong };
 }
 
 // ---------- AI ④ 코스 맞추기 ----------
@@ -249,7 +256,7 @@ const SCHEMA = { type: "object", additionalProperties: false, required: ["picks"
 const unknownOf = v => ["노면", ...(v.loop ? ["갈림길의 이정표"] : v.back ? ["되돌아올 곳의 표시"] : ["중간에 내려올 길"]), ...(v.gap ? ["지도에서 끊긴 곳"] : [])];
 const EXP = { first: "산길 달리기는 처음", some: "산길을 몇 번 달려 봄", often: "산길을 자주 달림" };
 export const payload = (i, picks, past, wish) => ({
-  조건: { 산길달리기경험: EXP[i.experience], ...(i.hiking_experience === "yes" && { 등산경험: "산을 걸어서 다녀 본 적 있음. 산길 달리기 경험과 별개" }), run_km: i.run_km },
+  조건: w.walking(i) ? w.walkerPayload(i) : { 산길달리기경험: EXP[i.experience], ...(i.hiking_experience === "yes" && { 등산경험: "산을 걸어서 다녀 본 적 있음. 산길 달리기 경험과 별개" }), run_km: i.run_km },
   지난번: past && { 느낌: past.feel, ...(past.stopped && { 중간에돌아옴: true }), ...(typeof past.liked === "boolean" && { 마음에듦: past.liked }), 예상보다: past.factor > 1.1 ? "오래 걸림" : past.factor < 0.9 ? "빨리 다녀옴" : "비슷함", 힘들었던구간: past.hard && `${past.course} ${past.hard.no}구간 (${past.hard.way})` },
   ...(past?.trend && { 최근흐름: past.trend }),
   ...(i.want?.length && { 바란곳: i.want }),
@@ -258,7 +265,7 @@ export const payload = (i, picks, past, wish) => ({
   후보: picks.map(v => ({ id: v.key, name: v.name, 구: a.areasOf(v.base), ...(i.가까운순?.includes(v.mountain) && { 가까운순서: i.가까운순.indexOf(v.mountain) + 1 }), 길모양: v.loop ? "갈림길로 돌기" : v.back ? "되돌아오기" : "끝에서 끝까지", 바뀐점: v.change, 지난번과비교: versus(v, past), km: v.km, up_m: v.up, 예상시간: a.hours(v.minutes), grade: v.grade, 급한내리막: v.steepDown, 가파른곳: v.steepAny, 쉬어갈곳: v.rests?.filter(r => r.앉을곳 || r.종류 === "화장실").map(r => r.종류) ?? [], unknown: unknownOf(v) })),
 });
 export function fallback(v, i, past) {
-  return `${past ? `지난번이 ${{ 힘듦: "힘들었다고", 적당: "적당했다고", 여유: "여유 있었다고" }[past.feel]} 해서` : i.run_km ? `평소 ${i.run_km}km를 뛴다고 해서` : "평소에 달리지 않는다고 해서"} ${v.name} 코스를 골랐어. ${v.change.startsWith("지난번") ? v.change + ". " : ""}거리는 ${v.km}km, 오르막은 약 ${v.up}m야.` +
+  return `${past ? `지난번이 ${{ 힘듦: "힘들었다고", 적당: "적당했다고", 여유: "여유 있었다고" }[past.feel]} 해서` : w.walking(i) ? `평소 ${i.walk_min}분 걷는다고 해서` : i.run_km ? `평소 ${i.run_km}km를 뛴다고 해서` : "평소에 달리지 않는다고 해서"} ${v.name} 코스를 골랐어. ${v.change.startsWith("지난번") ? v.change + ". " : ""}거리는 ${v.km}km, 오르막은 약 ${v.up}m야.` +
     ` ${unknownOf(v).join(", ")}${v.back || v.loop ? "는" : "은"} 아직 확인하지 못했어.`;
 }
 export function check(text, v, i, past, picks) {
@@ -276,7 +283,7 @@ export function check(text, v, i, past, picks) {
 export async function fit(i, picks, past, wish, ask = a.askClaude, max = 3) {
   if (!picks.length) return [];
   let r = null, problem = "";
-  try { r = await ask(SYS, SCHEMA, "[자료]\n" + JSON.stringify(payload(i, picks, past, wish), null, 1)); } catch (e) { problem = e.message; }
+  try { r = await ask(w.walking(i) ? SYS + w.WALK_RULE : SYS, SCHEMA, "[자료]\n" + JSON.stringify(payload(i, picks, past, wish), null, 1)); } catch (e) { problem = e.message; }
   const out = [], add = (v, said, bad) => { const p = bad || check(said, v, i, past, picks); out.push({ course: v, reason: p ? fallback(v, i, past) : said, by: p ? "준비된 문장" : "AI", problem: p, rejected: p ? said ?? "" : "" }); };
   for (const x of (r?.picks ?? []).slice(0, max)) {
     const v = picks.find(p => p.key === x.id), used = out.map(o => o.course);
@@ -296,6 +303,7 @@ export function audit(r, segments) {
   const bad = v => {
     if (!a.inPlaces(i, [{ ...v, id: v.base ?? v.id }]).length) return "말한 곳과 다름";
     if (v.blocked) return "통제 중";
+    if (w.walking(i) && w.unfit(v, i, r.past)) return "걷는 사람의 기준과 다름";
     if (r.past && v.effort > r.past.effort * (r.past.limit ?? LIMIT[r.past.feel]) + 1e-6) return "지난번 한도를 넘음";
     const segs = segments[v.base ?? v.id].slice(0, v.last ?? undefined), kept = p => i.바람?.includes(p) && !i.못지킴?.includes(p), base = r.past ?? i.기준;
     if (kept("gentle") && segs.some(s => s.max > STEEP)) return "가파른 곳이 있음";
@@ -315,7 +323,7 @@ export async function personal(i, o) {
 }
 async function choose(i, { courses, segments, control, record = null, wish = "", rests = [], near = [], seen = new Set(), ask = a.askClaude }) {
   near = a.cleanNear(near);
-  const every = courses; let list = [record ?? []].flat();
+  const every = courses, walk = w.walking(i); let list = [record ?? []].flat().filter(r => w.walking(r.조건) === walk); // 뛴 기록으로 걷기를, 걸은 기록으로 뛰기를 맞추지 않는다
   // 부탁에 적은 지역과 느낌을 코드가 먼저 지킨다. AI가 멈추면 부탁은 AI ④에만 그대로 간다.
   if (String(wish ?? "").trim()) try {
     const w = await readWords(wish, ask, { 다녀온산: list.map(r => every.find(c => c.id === r.코스)?.mountain) });
@@ -330,16 +338,18 @@ async function choose(i, { courses, segments, control, record = null, wish = "",
   courses = a.inPlaces(i, courses);
   const placed = i.want?.length || i.avoid?.length || i.been?.length, none = all => ({ kind: "지역 없음", all, answers: [], 조건: i, 안내: a.noPlace(i, courses.length > 0) });
   if (!courses.length && placed) return none([]);
+  if (walk && i.walk_level === "light") note.unshift(w.LIGHT_NOTE);
   const past = list.length ? readRecords(list, segments) : null, basicOnly = courses.filter(c => !c.extra);
   // "더 힘들게"처럼 견주는 말인데 견줄 코스가 없으면, 아무 바람이 없을 때 권했을 코스를 기준으로 삼는다.
   if (!past && !i.기준 && i.바람?.some(p => ["easier", "shorter", "harder", "longer"].includes(p))) {
-    const plain = (i.experience !== "first" && a.recommend(i, basicOnly, control).picks[0]) || candidates({ ...i, 바람: [] }, courses, segments, control).picks[0];
+    const plain = (!walk && i.experience !== "first" && a.recommend(i, basicOnly, control).picks[0]) || candidates({ ...i, 바람: [] }, courses, segments, control).picks[0];
     if (plain) i = { ...i, 기준: { effort: plain.effort, km: plain.km } };
   }
   const made = candidates(i, courses, segments, control, past, rests, near, seen), { picks } = made;
   if (made.timeUnmet) note.push(`말한 ${i.time_min}분 안에 맞는 코스는 찾지 못했어. 아래는 예상 시간이 더 긴 대안이야. 시간은 추정값이야.`);
+  if (made.tooLong) note.push(w.LONG_NOTE(i));
   if (made.unmet.length) { i = { ...i, 못지킴: made.unmet }; note.push(`지금 맞는 것 중에 ${made.unmet.map(p => a.PREFS[p]).join(", ")}는 없어서, 가장 가까운 코스로 골랐어.`); }
-  if (!past && i.experience !== "first" && !i.바람?.length && !i.time_min) {
+  if (!past && !walk && i.experience !== "first" && !i.바람?.length && !i.time_min) {
     const { all, picks } = a.recommend(i, basicOnly, control, near), whole = v => `${v.id}#${segments[v.id].length}#false`, basic = picks.filter(v => !seen.has(whole(v)));
     if (near.length && basic[0]?.mountain === near[0]) note.push(`지금 위치에서 가장 가까운 ${near[0]}부터 봤어.`);
     if (basic.length) {
@@ -354,7 +364,7 @@ async function choose(i, { courses, segments, control, record = null, wish = "",
   if (past?.held) note.push(list[0].다침 ? "더 가고 싶다고 했지만, 다치거나 아팠다고 해서 줄인 코스로 골랐어." : "더 가고 싶다고 했지만, 지난번이 힘들었다고 해서 비슷한 데까지만 골랐어.");
   if (near.length && !past && picks[0]?.mountain === near[0]) note.push(`지금 위치에서 가장 가까운 ${near[0]}에서 골랐어.`);
   const r = await fit(i, picks, past, wish, ask);
-  return { kind: past ? "기록에 맞춘 코스" : "기본 코스를 줄인 코스", all: made.all.filter(v => !v.back), answers: r, picks, past, 조건: i, 안내: note.filter(Boolean).join(" ") || null };
+  return { kind: past ? "기록에 맞춘 코스" : walk ? "걷기에 맞춘 코스" : "기본 코스를 줄인 코스", all: made.all.filter(v => !v.back), answers: r, picks, past, 조건: i, 안내: note.filter(Boolean).join(" ") || null };
 }
 
 async function main(args) {
@@ -362,9 +372,9 @@ async function main(args) {
   const record = file ? [JSON.parse(readFileSync(file, "utf8"))].flat() : [];
   if (!words.length) throw new Error('쓰는 법: node 맞춤.mjs [--가정] [기록.json] "문장"');
   let i = record.length ? { ...a.EMPTY, ...record[0].조건 } : a.EMPTY;
-  for (const w of words) i = await a.understand(w, i);
+  for (const word of words) i = await a.understand(word, i, null, a.askClaude, { 방식: true });
   console.log(`이렇게 이해했어: ${a.showConditions(i)}`);
-  const q = a.nextQuestion(i);
+  const q = i.mode || record.length ? a.nextQuestion(i) : w.MODE_Q;
   if (q) return console.log("산들: " + q);
   const { loadData, moveRecord } = await import("../../데이터베이스/구간안내_261229_V0.2.mjs"), { loadRests } = await import("../../데이터베이스/db.mjs"), data = await loadData();
   const r = await personal(i, { courses: data.코스, segments: data.구간, control: assumed ? () => ({ ok: true }) : data.통제, record: record.map(x => moveRecord(x, data.구간)), wish: words.join(" "), rests: loadRests() });
