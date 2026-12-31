@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>부싼 관리자</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e6f1f3;color:#173844;font:16px/1.5 'Noto Sans KR','Malgun Gothic',sans-serif;letter-spacing:-.3px}
+main{display:grid;grid-template-columns:auto minmax(0,760px);gap:28px;justify-content:center;padding:20px;min-height:100vh}
+#phone{position:sticky;top:20px;width:calc(390px*var(--z));height:calc(844px*var(--z));border-radius:32px;overflow:hidden;box-shadow:0 14px 40px #0b3a3633;background:#fff}
+#phone iframe{width:390px;height:844px;border:0;transform:scale(var(--z));transform-origin:0 0}
+h1{margin:0 0 2px;font-size:26px}h2{margin:0 0 12px;font-size:18px}p{margin:0}
+.sub{color:#536875;font-size:15px}
+section{margin-top:16px;padding:20px 22px;background:#fff;border-radius:22px;box-shadow:0 6px 20px #1b4a5a14}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.row>b{width:92px;font-size:15px}
+button,select{min-height:42px;padding:0 15px;border:0;border-radius:14px;background:#e2f3f0;color:#066c69;font:inherit;font-size:15px;font-weight:700;letter-spacing:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#066c69;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid #0d7fb0;outline-offset:2px}
+.now{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.now div{padding:10px 14px;background:#f1f7fa;border-radius:14px}
+.now span{display:block;font-size:13px;color:#536875}.now b{font-size:19px;white-space:nowrap}
+.ag{display:grid;gap:10px}
+.ag>div{padding:14px 16px;background:#f1f7fa;border-radius:16px}
+.ag h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:5px;background:#a4b8bf;flex:none}.dot.on{background:#0a8f6b}.dot.bad{background:#b3261e}
+.ag p{font-size:15px;color:#3c5562;margin-top:4px}
+#keys kbd{display:inline-block;min-width:22px;margin-right:8px;border-radius:6px;background:#066c69;color:#fff;font:inherit;font-size:13px;text-align:center}
+#log{margin:12px 0 0;padding:0;list-style:none;max-height:230px;overflow:auto;font-size:15px}
+#log li{display:grid;grid-template-columns:56px 92px 1fr;gap:8px;padding:8px 0;border-top:1px solid #e3edf0}
+#log time{color:#536875}#log b{color:#066c69}#log .warn b{color:#b3261e}
+@media(max-width:1000px){main{grid-template-columns:1fr}#phone{position:static;margin:auto}}
+</style>
+</head>
+<body>
+<main>
+<div id="phone"><iframe src="/AyeonHome.dc.html" title="부싼 앱"></iframe></div>
+<div>
+<h1>관리자</h1>
+<p class="sub">위치, 심박, 통제와 특보를 가상으로 만들어요. 왼쪽 앱이나 다른 탭에서 연 앱이 바로 따라 해요.</p>
+
+<section><h2>시연 키</h2>
+<p id="note" class="sub" role="status">버튼이나 키보드 숫자를 누르면 앱이 스스로 움직여요.</p>
+<div id="keys" class="row"></div>
+</section>
+
+<section><h2 id="nm">달리는 중이 아니에요</h2>
+<div class="now"><div><span>달린 거리</span><b id="s">–</b></div><div><span>시간</span><b id="t">–</b></div><div><span>심박</span><b id="hr">–</b></div><div><span>코치</span><b id="mode">–</b></div></div>
+<div class="row"><b>움직임</b><span data-k="움직임"></span></div>
+<div class="row"><b>길</b><span data-k="이탈"></span></div>
+<div class="row"><b>심박</b><span data-k="심박"></span></div>
+<div class="row"><b>위치 신호</b><span data-k="흐림"></span></div>
+<div class="row"><b>빠르기</b><span data-k="배속"></span></div>
+<div class="row"><b>건너뛰기</b><button data-j="0.25">4분의 1</button><button data-j="0.5">절반</button><button data-j="0.93">거의 도착</button></div>
+<ul id="log"></ul>
+</section>
+
+<section><h2>출발하기 전에 정하기</h2>
+<div class="row" style="margin-top:0"><b>내 위치</b><select id="place"><option value="">부산진구 서면</option><option value="0">장산폭포</option><option value="1">물만골역</option><option value="2">해운대수목원</option><option value="3">안평역</option><option value="4">서대신역</option></select></div>
+<div class="row"><b>출발 시각</b><select id="from"><option value="10:00">오전 10시</option><option value="15:30">오후 3시 30분</option><option value="16:15">오후 4시 15분</option><option value="지금">지금 시각</option></select></div>
+<div class="row"><b>나이</b><select id="age"><option>20</option><option>30</option><option>40</option><option>50</option><option>60</option></select><span class="sub">심박 기준을 정할 때 써요</span></div>
+</section>
+
+<section><h2>에이전트 세 개</h2>
+<div class="ag">
+<div><h3><i class="dot" id="d1"></i>코스 추천</h3><p id="a1">아직 추천하지 않았어요.</p></div>
+<div><h3><i class="dot" id="d2"></i>통제 확인</h3><p id="a2">불러오는 중</p><div class="row"><button id="check">구청 고시 새로 읽기</button></div><p id="a2log"></p></div>
+<div><h3><i class="dot" id="d3"></i>동행 코치</h3><p id="a3">달리기를 시작하면 켜져요.</p></div>
+</div>
+</section>
+
+<section><h2>가상 통제와 특보</h2>
+<div id="ctl"></div>
+<div class="row"><b>특보</b><button data-w="">없음</button><button data-w="태풍">태풍</button><button data-w="호우">호우</button></div>
+</section>
+</div>
+</main>
+<script type="module">
+import { KEEP } from "/ride.mjs";
+import { pad } from "/keys.mjs";
+try { sessionStorage.setItem("bussan-gps", "off"); } catch {} // 이 화면에서는 가상 위치만 쓴다
+const $ = q => document.querySelector(q), wire = new BroadcastChannel("bussan-admin"), KEY = "bussan-admin";
+const read = () => { try { return { ...KEEP, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return { ...KEEP }; } };
+const OPT = { 움직임: [["달리기", "달리기"], ["걷기", "걷기"], ["멈춤", "멈추기"]], 이탈: [[false, "길 위"], [true, "길 벗어나기"]], 심박: [["보통", "보통"], ["높음", "높이기"]], 흐림: [[false, "또렷함"], [true, "흐리게"]], 배속: [[1, "1배"], [10, "10배"], [30, "30배"], [60, "60배"]] };
+pad($("#keys"), $("#note"), $("iframe"));
+let ctl = { 움직임: "달리기", 이탈: false, 심박: "보통", 흐림: false, ...read() }, live = false;
+const button = (text, go) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = go; return b; };
+const send = c => { ctl = { ...ctl, ...c }; const keep = read(); for (const k in KEEP) if (k in c) keep[k] = c[k]; localStorage.setItem(KEY, JSON.stringify(keep)); wire.postMessage({ type: "ctl", ctl: c }); draw(); };
+for (const [k, list] of Object.entries(OPT)) { const box = $(`[data-k="${k}"]`); box.style.cssText = "display:flex;gap:8px;flex-wrap:wrap"; for (const [v, t] of list) { const b = button(t, () => send({ [k]: v })); b.v = v; b.k = k; box.append(b); } }
+function draw() { for (const b of document.querySelectorAll("[data-k] button")) { b.setAttribute("aria-pressed", ctl[b.k] === b.v); b.disabled = !live && b.k !== "배속"; } for (const b of document.querySelectorAll("[data-j]")) b.disabled = !live; }
+for (const b of document.querySelectorAll("[data-j]")) b.onclick = () => wire.postMessage({ type: "jump", to: +b.dataset.j });
+for (const [id, k] of [["place", "곳"], ["from", "출발"], ["age", "나이"]]) { $("#" + id).value = String(read()[k]); $("#" + id).onchange = e => send({ [k]: k === "나이" ? +e.target.value : e.target.value }); }
+const two = n => String(Math.floor(n)).padStart(2, "0"), clock = t => (t >= 3600 ? Math.floor(t / 3600) + ":" + two(t / 60 % 60) : Math.floor(t / 60)) + ":" + two(t % 60);
+let count = -1, seen = 0;
+const over = text => { live = false; $("#nm").textContent = "달리는 중이 아니에요"; $("#a3").textContent = text; $("#d3").className = "dot"; draw(); };
+wire.onmessage = ({ data: m }) => {
+  if (m.type === "end") return over("달리기가 끝났어요.");
+  if (m.type !== "run") return;
+  const v = m.view; live = v.mode !== "끝"; seen = Date.now(); ctl = { ...ctl, ...v.ctl };
+  $("#nm").textContent = m.nm + (m.run ? "" : " · 앱에서 멈춤"); $("#s").textContent = v.s.toFixed(2) + (v.total ? " / " + v.total : "") + "km"; $("#t").textContent = clock(v.t); $("#hr").textContent = v.hr ?? "–"; $("#mode").textContent = v.off ? "길 이탈" : v.mode;
+  $("#d3").className = "dot " + (v.off || v.mode === "도움 요청" ? "bad" : "on");
+  $("#a3").textContent = (m.free ? "정해 둔 길이 없어서 멈춤과 심박만 봐요." : "길, 멈춤, 심박, 해 지는 시각을 보고 있어요.") + (v.mode === "묻는 중" ? " 지금 대답을 기다려요. 이때는 1배로 흘러요." : "");
+  if (m.log.length !== count) { count = m.log.length; $("#log").replaceChildren(...m.log.toReversed().map(e => { const li = document.createElement("li"), a = document.createElement("time"), b = document.createElement("b"), c = document.createElement("span"); a.textContent = clock(e.t); b.textContent = e.type; c.textContent = e.say; if (["행동", "확인", "위급"].includes(e.level)) li.className = "warn"; li.append(a, b, c); return li; })); }
+  draw();
+};
+setInterval(() => { if (live && Date.now() - seen > 4000) over("앱에서 달리기 화면을 닫았어요."); }, 1500);
+
+const api = async (path, body) => { const r = await fetch("/api/" + path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}); const d = await r.json(); if (!r.ok) throw new Error(d.오류); return d; };
+let st = null;
+function agents(d) {
+  st = d; const n = d.추천;
+  if (n) { $("#d1").className = "dot on"; $("#a1").textContent = `${new Date(n.시각).toLocaleTimeString("ko-KR")} · ${n.종류 === "멈춤" ? "특보가 있어서 고르지 않음" : `${n.코스[0] ?? "맞는 코스 없음"} (${n.고른쪽 ?? "코드"}가 고름)`}${n.뺀코스.length ? " · 뺀 코스: " + n.뺀코스.map(c => `${c.name}(${c.why})`).join(", ") : ""}`; }
+  const shut = d.코스.filter(c => c.상태 === "통제 중").length;
+  $("#d2").className = "dot " + (shut || d.멈춤 ? "bad" : "on");
+  $("#a2").textContent = `통제 중 ${shut}개 · 확인 전 ${d.코스.filter(c => c.상태 === "확인 전").length}개 · 확인됨 ${d.코스.filter(c => c.상태 === "확인됨").length}개. 확인할 때가 된 구: ${d.확인할구.join(", ") || "없음"}. ${d.특보준비 ? "" : "특보는 공공데이터 키가 없어서 읽지 못해요."}`;
+  $("#check").disabled = d.오늘막힘 || d.실행.상태 === "확인 중";
+  $("#a2log").textContent = d.오늘막힘 ? "오늘은 구청 접속이 막혀서 다시 읽지 않아요. 내일 할 수 있어요." : d.실행.기록.join(" / ");
+  $("#ctl").replaceChildren(...d.코스.map(c => {
+    const row = document.createElement("div"), b = document.createElement("b"), on = c.가상, x = button(on ? "통제 풀기" : "닫힌 것으로 하기", () => api("admin", { 통제: d.코스.filter(y => y.가상 !== (y.이름 === c.이름)).map(y => y.이름) }).then(agents)), p = document.createElement("span");
+    row.className = "row"; b.textContent = c.산; x.setAttribute("aria-pressed", on); p.className = "sub"; p.textContent = `${c.이름} · ${on ? "가상 통제" : c.상태}`; row.append(b, x, p); return row;
+  }));
+  for (const b of document.querySelectorAll("[data-w]")) b.setAttribute("aria-pressed", (d.가상특보 ?? "") === b.dataset.w);
+}
+for (const b of document.querySelectorAll("[data-w]")) b.onclick = () => api("admin", { 특보: b.dataset.w || null }).then(agents);
+$("#check").onclick = () => api("check", {}).then(agents);
+const poll = () => api("admin").then(agents, () => { $("#a2").textContent = "서버에 연결되지 않아요."; }); poll(); setInterval(poll, 3000);
+const fit = () => document.documentElement.style.setProperty("--z", Math.min(1, (innerHeight - 40) / 844)); fit(); addEventListener("resize", fit); draw();
+</script>
+</body>
+</html>
