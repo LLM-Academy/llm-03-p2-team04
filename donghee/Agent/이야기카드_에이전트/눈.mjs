@@ -5,6 +5,8 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { askApi, usesApi } from "../ai.mjs";
 
+// 이 프로그램이 켜진 동안 쓴 양. API로 부를 때는 번만 센다
+export const spent = { 번: 0, 읽음: 0, 씀: 0 };
 const MODEL = "claude-opus-5-6";
 // 답 형식의 이름은 영어만 되므로 한글 이름을 k0, k1...로 바꿔 보내고, 받은 답은 되돌린다
 export function english(schema) {
@@ -14,7 +16,7 @@ export function english(schema) {
   return { schema: go(schema), back };
 }
 export async function ask(system, schema, text, images = [], timeout = 900000) {
-  const e = english(schema), content = [...images.flatMap(([name, f]) => [{ type: "text", text: name }, { type: "image", source: { type: "base64", media_type: ({ ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" })[path.extname(f).toLowerCase()] ?? "image/jpeg", data: fs.readFileSync(f).toString("base64") } }]), { type: "text", text }];
+  spent.번++; const e = english(schema), content = [...images.flatMap(([name, f]) => [{ type: "text", text: name }, { type: "image", source: { type: "base64", media_type: ({ ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" })[path.extname(f).toLowerCase()] ?? "image/jpeg", data: fs.readFileSync(f).toString("base64") } }]), { type: "text", text }];
   return e.back(await (usesApi() ? askApi(system, e.schema, content, { timeout }) : askCode(system, e.schema, content, timeout)));
 }
 function askCode(system, schema, content, timeout) {
@@ -28,6 +30,7 @@ function askCode(system, schema, content, timeout) {
     p.on("close", () => {
       clearTimeout(timer); let r;
       for (const l of Buffer.concat(parts).toString().split("\n")) { try { const x = JSON.parse(l); if (x.type === "result") r = x; } catch {} }
+      if (r?.usage) { const u = r.usage; spent.읽음 += (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0); spent.씀 += u.output_tokens ?? 0; }
       if (r && !r.is_error && r.structured_output) return ok(r.structured_output);
       fail(new Error(late ? "AI가 시간 안에 답하지 않음" : "AI가 정해진 형식으로 답하지 않음: " + String(r?.result ?? r?.subtype ?? "답 없음").slice(0, 300)));
     });

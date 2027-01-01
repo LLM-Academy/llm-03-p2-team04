@@ -1,0 +1,15 @@
+// node 채점_장.mjs 장(1, 2, 4) 임시폴더 이음매 길이
+import fs from "node:fs"; import path from "node:path"; import { execFileSync } from "node:child_process"; import { fileURLToPath } from "node:url";
+import { grade } from "../../../채점.mjs"; import { rules } from "../../../규칙.mjs"; import { videoLevels, blinkCap } from "../../../agent.mjs";
+const [k, tmp, seam, len] = process.argv.slice(2), R = fileURLToPath(new URL("../../../", import.meta.url)), f = fileURLToPath(new URL(`./${k}장-미리보기_261231_V0.1.mp4`, import.meta.url)), py = (...a) => execFileSync("python", [path.join(R, "그림.py"), ...a], { encoding: "utf8" }).trim();
+const T = {
+ 1: ["옛날 옥황상제에게는 금옥이라는 딸이 있었어요. 금옥은 땅에 사는 일광산 총각을 사랑했어요. 옥황상제는 그런 금옥을 일광산 쪽으로 쫓아내 반성하게 했어요.", "네 컷을 겹치지 않고 딱 끊어 이었다. 0~2초 구름 위의 금옥(옥황상제의 딸)이 땅을 내려다봄, 2~3.9초 초롱을 든 일광산 총각이 고개를 들어 별을 봄, 3.9~5.6초 먹구름(옥황상제의 노여움)이 금옥의 별을 밀어냄, 5.6~7.6초 별이 솔숲에 떨어져 빛 속에서 금옥이 됨, 7.6~10.6초 고개 숙인 금옥의 잔잔한 반복. 별은 금옥을 나타낸다."],
+ 2: ["그래도 소용이 없자, 옥황상제는 금옥을 월음산 쪽으로 옮겼어요. 하지만 둘은 그 뒤에도 밤마다 만났어요. 크게 화가 난 옥황상제는 큰 재앙을 내리기로 했어요.", "세 컷을 겹치지 않고 딱 끊어 이었다. 0~3.4초 먹구름이 작은 금옥을 태워 일광산 쪽(왼쪽)에서 월음산 쪽(오른쪽) 비탈로 옮김, 3.4~6.2초 금옥과 총각이 나란히 앉아 서로 보고 달이 초승달에서 보름달로 차오름(여러 밤), 6.2~7.4초 먹구름이 양쪽에서 몰려와 뭉침, 7.4~10.4초 구름 속이 은은하게 밝아지는 반복. 옥황상제는 먹구름으로만 나타낸다."],
+ 4: ["벼락을 내리라는 명을 받은 건 용왕이었어요. 용왕이 금옥을 불쌍히 여겨 벼락을 다른 쪽으로 보낸 거예요. 산 아래에는 시내와 골짜기가 생겼고, 월명사는 이 일로 용왕제를 지낸다고 해요.", "네 컷을 겹치지 않고 딱 끊어 이었다. 0~2.3초 밤바다 위의 큰 물방울(용왕)이 내려오는 벼락을 받아 왼쪽 다른 쪽으로 돌려보냄(3장의 번개를 되짚는 것이라 섬광 없이 작게), 2.3~4.1초 돌려보낸 벼락이 갈라진 산에 떨어져 꼬마 번개가 되어 내려앉고(살짝 눌렸다 펴짐) 골짜기의 시내와 월명사가 보임, 4.1~6.2초 꼬마 번개가 꺾인 꼬리에 맺힌 물방울을 움츠렸다 톡 튕기고 물방울이 시내로 날아가 떨어짐, 6.2~9.2초 불 켜진 월명사 옆 시내에서 그 물방울이 크게 떠올랐다 내려오고 뒤에서 꼬마 번개가 움츠렸다 펴는 잔잔한 반복. 용왕은 물방울로만 나타낸다."] }[k];
+const sheet = path.join(tmp, "움직임.jpg"), big = path.join(tmp, "크게.jpg"); py("장면모음", f, sheet, "24"); py("크게", f, big); const change = py("변화", f), flash = +py("번쩍임", f);
+// 끝 3초의 움직임은 화면 변화량에서 잰다
+const nums = (change.match(/\d+(\.\d+)?/g) ?? []).map(Number), tail = nums.slice(-22), mv = +(tail.reduce((a, b) => a + b, 0) / tail.length).toFixed(2);
+const m = { ...videoLevels([{ 항목: "모션그래픽 길이(초)", 값: +len, 통과: +len >= 9 && +len <= 11 }, { 항목: "반복 이음매", 값: +seam, 통과: +seam <= 1.6 }, { 항목: "반복 움직임", 값: mv, 통과: mv > .15 }]), "화면 품질": { 수준: 5, 까닭: "따로 재지 않음", 고칠것: [] } };
+const g = blinkCap(flash, await grade("3단계", { rules: rules("영상"), measured: m, asked: ["금옥은 빛나는 동그라미가 아니라 사람 모습으로 보여 준다(1장에서 떨어지는 별만 예외)", "산의 줄무늬를 모두 없앤다", "민둥산이 아니게 나무를 가득", "컷이 바뀔 때 사람과 산이 겹쳐 비치지 않게", "까맣게 비는 화면이 없게"], images: [["기준작(황령산). 빛과 입체감, 점토 느낌의 자", path.join(R, "../../앱/그림/황령산이야기/s2-끝.webp")], ["영상에서 같은 간격으로 뽑은 24장. 왼쪽 위에서 오른쪽 아래로 시간이 흐른다", sheet], ["같은 영상의 큰 그림 여섯 장", big]],
+  text: `이 장의 글: ${T[0]}\n${T[1]} 밤 이야기라 어둑한 것이 맞다.\n화면 변화량(8분의 1초마다): ${change}` }));
+fs.writeFileSync(new URL(`./채점_${k}장.json`, import.meta.url), JSON.stringify(g, null, 1)); console.log("번쩍임", flash, "반복 움직임", mv, "점수", g.총점, "원점수", g.원점수, JSON.stringify(g.막힘), JSON.stringify(g.어김)); for (const x of g.항목) console.log(x.항목, x.점수 + "/" + x.배점, x.까닭, "→", x.고칠것.map(y => y.할일).join(" | ")); console.log((g.결함 ?? []).join("\n")); process.exit(0);

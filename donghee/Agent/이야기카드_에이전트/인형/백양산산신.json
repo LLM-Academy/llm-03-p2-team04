@@ -1,0 +1,19 @@
+{
+ "이름": "백양산산신",
+ "산": "백양산",
+ "기준": "donghee/Agent/이야기카드_에이전트/기준/백양산-두꺼비산신-부드러운질감_261230_V0.1.png",
+ "만든법": "원본 그림의 표면을 둥근 깊이에 입힘. 앞이나 살짝 비스듬한 모습만 쓴다(ry -.3~.3)",
+ "그림": "백양산두꺼비",
+ "동작": [
+  {
+   "이름": "눈감기",
+   "뜻": "뜬 눈이 천천히 감긴다"
+  },
+  {
+   "이름": "갸웃",
+   "뜻": "고개를 아주 조금 기울인다(-1~1)"
+  }
+ ],
+ "코드": "const X=TEXS[\"백양산산신\"],M=X.meta,e=Math.min(1,Math.max(0,o.눈감기??0)),k=Math.max(-1,Math.min(1,o.갸웃??0)),n=Math.round(12*e),br=o.wave(1,0);\nconst[l,u,r,d]=M.box,q=2.35/(r-l),hx=(X)=>(X-(l+r)/2)*q,hy=Y=>(d-Y)*q;\nconst depth=(x,y)=>{const a=Math.min(M.cols-1.001,Math.max(0,x/10-.5)),b=Math.min(M.rows-1.001,Math.max(0,y/10-.5)),i=Math.floor(a),j=Math.floor(b),p=a-i,s=b-j,z=X.z,c=M.cols;return(z[j*c+i]*(1-p)+z[j*c+i+1]*p)*(1-s)+(z[(j+1)*c+i]*(1-p)+z[(j+1)*c+i+1]*p)*s};\n// 얼굴 쪽만 아주 조금 기운다. 몸과 발은 바닥에 그대로 있다\nconst geo=new T.PlaneGeometry(1,1,140,110),v=geo.attributes.position;\nfor(let i=0;i<v.count;i++){const x=(v.getX(i)+.5)*M.w,y=(.5-v.getY(i))*M.h,w=(1-ss(230,560,y))*ss(260,520,x),a=.045*k*w,cx=620,cy=520,dx=x-cx,dy=y-cy,x1=cx+dx*Math.cos(a)-dy*Math.sin(a),y1=cy+dx*Math.sin(a)+dy*Math.cos(a),up=Math.max(0,740-y)/740;v.setXYZ(i,hx(x1)*(1+.004*br*up),hy(y1)*(1+.007*br*up),.62*depth(x,y))}\ngeo.computeVertexNormals();\nconst m=new T.Mesh(geo,X.mat(n));m.castShadow=true;m.receiveShadow=false;m.renderOrder=3;g.add(m);\nm.position.y=.045;\n// 발밑의 부드러운 그늘\nconst sh=new T.Mesh(new T.PlaneGeometry(3.0,1.5),X.shade());sh.rotation.x=-Math.PI/2;sh.position.set(0,.06,.42);sh.renderOrder=2;g.add(sh);",
+ "점수": 84
+}

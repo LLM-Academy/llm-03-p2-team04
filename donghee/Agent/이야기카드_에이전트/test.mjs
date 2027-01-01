@@ -1,5 +1,6 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
-import { checkMe, codeFaults, compose, cutFaults, cutsJs, dollLevel, faceLevel, lacking, lengthLevel, mascotFault, mascotRefs, mascotSource, placeOf, propsJs, stale, storyOf, textFaults, videoLevels } from "./agent.mjs";
+import { pictureSpecs, specCap, areaText, blinkCap, castFaults, darkCap, MOUNTAIN, mountainCap, planFaults, steps } from "./agent.mjs"; import { dex, overlaps, people } from "./도감.mjs"; import { cannot, designFaults, questions, stressText, WAYS } from "./설계.mjs"; import { actors, choose, lookLeft } from "./모습.mjs";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { lock, locks, rules, unlock, BIG, gates } from "./규칙.mjs";
+import { checkMe, codeFaults, compose, cutFaults, cutsJs, dollLevel, faceLevel, lacking, lengthLevel, mascotFault, mascotRefs, mascotSource, placeOf, skinCode, stuck, propsJs, stale, storyOf, textFaults, videoLevels } from "./agent.mjs";
 import { grade, readCard, todo, total } from "./채점.mjs";
 const at = f => new URL(f, import.meta.url), read = f => fs.readFileSync(at(f), "utf8");
 const cut = (o = {}) => ({ 준비: "ground();", 장면: 'who("uisang",[0,0,0],0);', 초: 2, 시간: "노을", 얼굴빛: 6, 흐림: .05, 안개: true, 달: false, 카메라: { 처음: { 자리: [0, 2.6, 11], 보는곳: [0, 2, 0], 화각: 29 }, 끝: { 자리: [0, 2.6, 10], 보는곳: [0, 2, 0], 화각: 29 }, 시작초: 0, 끝초: 2 }, ...o });
@@ -52,11 +53,11 @@ test("코드가 재는 항목은 모두 재는 법이 있다", () => {
 test("80점 셈: 모두 4면 80점, 필수가 3보다 낮으면 79점을 못 넘는다", () => {
   const card = readCard(CARD, "2단계"), all = n => Object.fromEntries(card.map(r => [r.항목, { 수준: n }]));
   assert.equal(total(card, all(4)).총점, 80); assert.equal(total(card, all(9)).총점, 100);
-  const g = total(card, { ...all(5), "이야기 전달": { 수준: 2.5 } }); assert.equal(g.원점수, 87.5); assert.equal(g.총점, 79); assert.throws(() => total(card, {}), /빠진/);
+  const g = total(card, { ...all(5), "이야기 전달": { 수준: 2.5 } }); assert.equal(total(card, { ...all(5), "이야기 전달": { 수준: 3.5, 낮음: 2 } }).총점, 79); assert.ok(total(card, { ...all(5), "이야기 전달": { 수준: 3, 낮음: 3 } }).총점 > 80); assert.equal(g.원점수, 87.5); assert.equal(g.총점, 79); assert.throws(() => total(card, {}), /빠진/);
 });
 test("채점 AI 둘의 평균을 쓰고, 빠뜨린 항목이 있으면 다시 묻는다", async () => {
-  let n = 0; const ask = async () => { n++; const v = n === 1 ? 3 : 5; return { 채점: readCard(CARD, "1단계").filter(r => !r.코드 && !(n === 2 && r.항목 === "문체")).map(r => ({ 항목: r.항목 + (r.필수 ? " (필수)" : ""), 수준: v, 까닭: "", 고칠것: v < 5 ? [{ 번호: 1, 할일: "고친다" }] : [] })) }; };
-  const g = await grade("1단계", { text: "", measured: { "글자 수": { 수준: 5 } }, ask }); assert.equal(n, 3); assert.equal(g.항목.find(x => x.항목 === "문체").수준, 4); assert.equal(g.총점, 84); assert.ok(todo(g).length);
+  let n = 0; const ask = async () => { n++; const low = n === 1; return { 채점: readCard(CARD, "1단계").filter(r => !r.코드 && !(n === 2 && r.항목 === "문체")).map(r => ({ 항목: r.항목 + (r.필수 ? " (필수)" : ""), 수준: low ? (r.필수 ? 4 : 3) : 5, 까닭: "", 고칠것: low ? [{ 번호: 1, 할일: "고친다" }] : [] })) }; };
+  const g = await grade("1단계", { text: "", measured: { "글자 수": { 수준: 5 } }, gates: [], ask }); assert.equal(n, 3); assert.equal(g.항목.find(x => x.항목 === "문체").수준, 4.5); assert.equal(g.총점, 87.5); assert.ok(todo(g).length);
 });
 test("글자 수가 어긋난 장이 있으면 통과할 수 없다", () => {
   const ok = { 본문: "가".repeat(50) + "했어요. " + "나".repeat(40) + "했어요." }; assert.equal(lengthLevel([ok, ok, ok, ok]).수준, 5); assert.ok(lengthLevel([ok, ok, ok, { 본문: "짧아요." }]).수준 < 3);
@@ -88,3 +89,96 @@ test("확인하는 사람의 폴더에 저장한다", () => {
   assert.match(first.작업.replaceAll("\\", "/"), /이야기카드_에이전트\/작업$/); assert.match(first.그림.replaceAll("\\", "/"), /donghee\/앱\/그림$/);
 });
 test("소품 코드는 문법에 맞게 붙는다", () => new Function("T", propsJs([{ 이름: "돛배", 실제높이: 4, 코드: "box(g,0,0,0,1,1,1,'#8a5638',.1);" }])));
+test("공통 규칙은 단계에 맞는 것만 읽는다", () => {
+  assert.match(rules("영상"), /빛이 오는 쪽/); assert.doesNotMatch(rules("이야기"), /빛이 오는 쪽/); assert.match(rules("이야기"), /주어/); assert.equal(rules("없는단계"), "");
+});
+test("확정한 것을 적고, 장에 맞게 읽고, 푼다", () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "card-")); lock(d, 1, "일곱 빛", "동희"); lock(d, 0, "3D 장면", "동희"); lock(d, 2, "1컷: 춤", "동희", true);
+  assert.deepEqual(locks(d, 1).map(x => x.번호), [1, 2]); assert.deepEqual(locks(d).length, 3); unlock(d, 1, "바꿈"); assert.deepEqual(locks(d, 1).map(x => x.번호), [2]); assert.equal(lock(d, 1, "새것", "동희").번호, 4);
+  assert.throws(() => unlock(d, 1)); assert.throws(() => lock(d, NaN, "x", "동희")); assert.throws(() => lock(d, 1, " ", "동희")); fs.rmSync(d, { recursive: true });
+});
+const say = (...v) => { let n = 0; const ask = async () => { const 판단 = v[n++]; return { 결함: [], 확정확인: [{ 번호: 1, 판단, 본것: "선녀가 보임", 어디: 2 }], 채점: readCard(CARD, "1단계").filter(r => !r.코드).map(r => ({ 항목: r.항목, 수준: 5, 까닭: "", 고칠것: [] })) }; }; return grade("1단계", { text: "", measured: { "글자 수": { 수준: 5 } }, locks: [{ 번호: 1, 내용: "일곱 빛" }], gates: [], ask }).then(g => ({ g, n })); };
+test("확정한 것을 어기면 만점이어도 불합격이고, 채점이 갈리면 세 번째에게 묻는다", async () => {
+  let r = await say("어김", "어김"); assert.equal(r.g.총점, 79); assert.equal(r.g.원점수, 100); assert.equal(todo(r.g)[0].항목, "확정한 것"); assert.equal(todo(r.g)[0].번호, 2); assert.equal(r.n, 2);
+  r = await say("어김", "지킴", "지킴"); assert.equal(r.g.총점, 100); assert.equal(r.n, 3); r = await say("지킴", "어김", "어김"); assert.equal(r.g.총점, 79); r = await say("지킴", "보이지 않음"); assert.equal(r.g.총점, 100);
+});
+test("점수가 오르지 않으면 되풀이를 멈춘다", () => { assert.ok(!stuck([56, 73])); assert.ok(!stuck([56, 73.5, 73.5])); assert.ok(stuck([56, 73.5, 73.5, 76])); assert.ok(!stuck([60, 64, 70])); });
+test("원본 표면 인형의 코드는 문법에 맞고 금지한 말이 없다", () => assert.equal(codeFaults(skinCode("일광산산신")), null));
+// ---------- 다른 산의 이야기도 만드는 흐름 ----------
+const all6 = ["윤곽", "얼굴", "머리", "옷", "색", "소품"], reg = dex(new URL("./도감", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1").split("/").map(decodeURIComponent).join("/"));
+const page4 = (o = {}) => Array.from({ length: 4 }, (_, i) => ({ 장번호: i + 1, 사건: "일", 장소: "들", 시간: "아침", 색: "연두", 산신: "나오지 않음", 산신까닭: "", ...o }));
+const book = (o = {}) => ({ 종류: "설화", 출처: ["부산역사문화대전"], 틀: "이름의 까닭", 줄거리: "", 시대: "", 사건: [1, 2, 3].map(() => ({ 무엇: "말", 자료속말: "쇠로 만든 말" })), 사람: [], 산신: { 이름: "쇠말", 종류: "말", 모습: "" }, 장: page4(), 그리지않을것: [], 닮은이야기: [], ...o });
+test("도감에는 그림이 있고, 부를 수 있는 사람은 그림자도 있다", () => {
+  assert.ok(people(reg).length >= 16); assert.equal(new Set(people(reg).map(p => p.id)).size, people(reg).length);
+  for (const x of reg) for (const k of ["그림", "그림자"]) if (x[k]) assert.ok(fs.existsSync(at("./" + x[k])), x[k]);
+  for (const p of people(reg)) assert.deepEqual(Object.keys(p.특징), all6);
+});
+test("네 가지 이상과 윤곽이 다르고, 머리나 옷까지 닮으면 얼굴도 달라야 한다", () => {
+  const r = (다른것, o = {}) => ({ 견줌: [{ 이름: "원효", 다른것, 같은사람같음: false, 까닭: "" }], 그림자로구별: true, 그림자닮은이름: "", ...o });
+  assert.deepEqual(overlaps(["원효"], r(["윤곽", "얼굴", "머리", "옷"])), []);
+  assert.equal(overlaps(["원효"], r(["윤곽", "얼굴", "머리"])).length, 1); assert.deepEqual(overlaps(["원효"], r(["윤곽", "머리", "옷", "색"])), []); assert.equal(overlaps(["원효"], r(["윤곽", "머리", "색", "소품"])).length, 1); assert.equal(overlaps(["원효"], r(["얼굴", "머리", "옷", "색", "소품"])).length, 1);
+  assert.equal(overlaps(["원효", "의상"], r(all6)).length, 1, "빠뜨린 사람이 있으면 불합격"); assert.equal(overlaps(["원효"], r(all6, { 그림자로구별: false })).length, 1);
+});
+test("설계서의 출처와 사건은 자료에 있는 말이어야 한다", () => {
+  const src = "- 출처: 부산역사문화대전. 쇠로 만든 말을 묻었다."; assert.deepEqual(designFaults(book(), src, 4, reg), []);
+  assert.equal(designFaults(book({ 출처: ["없는 책 이름"] }), src, 4, reg).length, 1); assert.equal(designFaults(book({ 장: page4().slice(1) }), src, 4, reg).length, 1);
+  assert.equal(cannot(book({ 출처: [], 사건: [] })).length, 2); assert.deepEqual(cannot(book()), []);
+});
+test("산신의 종류가 같으면 묻고, 답하면 다시 묻지 않는다", () => {
+  const horse = [...reg, { 분류: "산신", 이름: "망아지", 산: ["봉래산"], 종류: "말", 색: "흰색" }], s = { 산: "철마산", 흐름: 2, 설계: book({ 장: page4({ 산신: "한 컷" }) }) };
+  const q = questions(s, horse); assert.equal(q.length, 1); assert.match(q[0].물음, /망아지/); assert.deepEqual(questions(s, reg), []);
+  assert.deepEqual(questions({ ...s, 답: { [q[0].열쇠]: "작고 쇠로" } }, horse), []); assert.deepEqual(questions({ ...s, 산: "봉래산" }, horse), []);
+});
+test("80점을 넘고 겹치지 않은 시안만 셋 모여야 고를 수 있다", () => {
+  const x = (번호, 총점 = 85, 겹침 = []) => ({ 번호, 점수: { 총점 }, 겹침 }), s = { 산: "철마산", 설계: book({ 사람: [{ 이름: "대장장이", 도감이름: "" }, { 이름: "원효", 도감이름: "원효" }] }), 모습: { 대장장이: { 시안: [x(1), x(2, 79), x(3, 90, ["원효와 닮음"])] } } };
+  assert.equal(lookLeft(s).length, 1); assert.throws(() => choose(s, "대장장이", 2)); assert.throws(() => choose(s, "대장장이", 3)); assert.throws(() => choose(s, "원효", 1));
+  s.모습.대장장이.시안 = [x(1), x(2), x(3)]; assert.deepEqual(lookLeft(s), []); choose(s, "대장장이", 2); assert.equal(s.모습.대장장이.고름, 2);
+  assert.deepEqual(actors(s, reg).map(p => p.id), ["wonhyo"], "같은 인물은 도감의 디자인을 그대로 쓴다");
+});
+test("산신의 몫과 배우를 어긴 코드는 막고, 옛 이야기는 그대로 둔다", () => {
+  const god = cut({ 장면: `puppet("철마산산신",[0,0,0],0);` }); assert.equal(mascotFault([cut()], "철마산", "나오지 않음"), null); assert.ok(mascotFault([god], "철마산", "나오지 않음")); assert.equal(mascotFault([god, god], "철마산", "여러 컷"), null);
+  const c = { 산: "철마산", 장번호: 1, 설계: book(), 배우: [{ id: "wonhyo", 이름: "원효" }] }; assert.equal(castFaults(cut(), c).length, 1); assert.equal(castFaults(god, c).length, 1); assert.deepEqual(castFaults(cut(), {}), []);
+  assert.deepEqual(steps({ 단계: "2단계 그림" }), ["1단계 이야기", "2단계 그림", "3단계 영상"]); assert.equal(steps({ 흐름: 2 }).length, 4);
+});
+test("강조는 이야기마다 고르되 강하게는 한 번, 되풀이되는 번쩍임은 불합격", () => {
+  assert.equal(WAYS.length, 8); const g = 세기 => ({ 순간: "말이 욺", 세기, 방식: WAYS[0], 어떻게: "빛이 닿음", 속도: "느리게", 까닭: "" }), src = "부산역사문화대전 쇠로 만든 말";
+  assert.deepEqual(designFaults(book({ 장: page4({ 강조: g("약하게") }) }), src, 4, reg), []); assert.equal(designFaults(book({ 장: page4({ 강조: g("강하게") }) }), src, 4, reg).length, 1);
+  assert.equal(stressText(g("없음")), "없음"); assert.equal(stressText(undefined), "없음"); assert.match(stressText(g("약하게")), /말이 욺/);
+  const ok = { 총점: 90, 막힘: [], 어김: [] }; assert.equal(blinkCap(3, ok).총점, 90); assert.equal(blinkCap(5, ok).총점, 79); assert.ok(blinkCap(5, ok).막힘.includes("번쩍임"));
+});
+test("검은 화면이 있으면 만점이어도 불합격이고, 어느 컷인지 짚는다", () => {
+  const ok = { 총점: 95, 막힘: [], 어김: [] }; assert.equal(darkCap([0, 0], [3, 4], ok), ok);
+  const g = darkCap([.5, 3.2], [3, 4], ok); assert.equal(g.총점, 79); assert.equal(g.어김[0].어디, 2); assert.equal(darkCap([1, 9], [3, 4], ok).어김[0].어디, 2); assert.equal(darkCap([.2, 0], [3, 4], ok).어김[0].어디, 1);
+});
+test("충격은 눌리고 멈췄다가 터지고, 튕긴 뒤 꼭 1에서 멈춘다", () => {
+  const src = read("도구상자.js"), body = src.match(/const burst=(\(a,d=\.2\)=>\{.+\});?\r?\n/)[1], at = t => new Function("t", "TAU", "E", `return (${body.replace(/;$/, "")})(1)`)(t, Math.PI * 2, x => x * x * x * (x * (6 * x - 15) + 10));
+  assert.ok(Math.abs(at(.5)) < 1e-9); assert.ok(Math.abs(at(1.1) + .06) < 1e-9 && Math.abs(at(1.2) + .06) < 1e-9); assert.ok(at(1.32) > .7); assert.ok(at(1.5) > 1.02); assert.equal(at(1.93), 1); assert.equal(at(5), 1);
+});
+test("산의 표현은 컷마다 고르고, 채점할 때도 규칙으로 읽는다", () => {
+  assert.equal(MOUNTAIN.length, 4); const guide = read("장면쓰는법.md"); for (const x of MOUNTAIN.slice(1)) assert.ok(guide.includes(`"${x}"`), x);
+  for (const k of ["그림", "영상"]) assert.match(rules(k), /카메라와의 거리/); assert.match(rules("영상"), /튕기며 멈춘다/); assert.doesNotMatch(rules("그림"), /튕기며 멈춘다/);
+});
+test("관문은 단계마다 있고, 하나라도 걸리면 만점이어도 불합격이며 둘째 AI를 부르지 않는다", async () => {
+  for (const k of ["계획", "이야기", "그림", "영상", "소품", "산신", "인물"]) assert.ok(gates(k).length >= 2, k);
+  assert.ok(gates("그림").some(x => x.대상 === "산")); assert.ok(!gates("이야기").some(x => x.대상 === "산"));
+  const run = async (...v) => { let n = 0; const ask = async () => { const 판단 = v[n++]; return { 결함: [], 확정확인: [], 관문확인: [{ 번호: 1, 본것: "공을 쌓은 모양", 판단, 어디: 2, 할일: "소나무로 바꾼다" }], 채점: readCard(CARD, "1단계").filter(r => !r.코드).map(r => ({ 항목: r.항목, 수준: 5, 까닭: "", 고칠것: [] })) }; }; return { g: await grade("1단계", { text: "", measured: { "글자 수": { 수준: 5 } }, gates: [{ 번호: 1, 대상: "산", 조건: "산으로 보임", 탈락: "덤불" }], ask }), n }; };
+  let r = await run("탈락"); assert.equal(r.n, 1); assert.equal(r.g.총점, 79); assert.equal(todo(r.g)[0].항목, "관문 산"); assert.equal(todo(r.g)[0].번호, 2);
+  r = await run("통과", "탈락"); assert.equal(r.n, 2); assert.equal(r.g.총점, 79); r = await run("통과", "해당 없음"); assert.equal(r.g.총점, 100);
+});
+test("계획서의 자리, 시간표, 빈 배경, 그릴 수 없는 말은 AI 없이 거른다", () => {
+  const ok = { 크기: "멀리", 초: 3, 인물: ["novice", "haengja"], 움직임: "고개를 든다", 처음자세: "고개를 숙임", 끝자세: "산을 올려다봄", 자리: [{ 누구: "novice", 처음x: -1.3, 끝x: -1.3 }, { 누구: "haengja", 처음x: 1.3, 끝x: 1.3 }], 배경: { 앞: "낮은 풀과 돌", 가운데: "황토 산길", 뒤: "봉우리 하나와 소나무" }, 시간표: [{ 부터: .5, 까지: 1.5, 무엇: "고개를 든다" }] };
+  assert.deepEqual(planFaults([ok]), []);
+  for (const [o, m] of [[{ 자리: [ok.자리[0], { 누구: "haengja", 처음x: 0, 끝x: 0 }] }, /겹친다/], [{ 자리: [ok.자리[0]] }, /빠졌다/], [{ 시간표: [{ 부터: 2, 까지: 4, 무엇: "걷기" }] }, /안에 끝나지/], [{ 배경: { ...ok.배경, 뒤: "산" } }, /뒤에/], [{ 끝자세: "자연스럽게 선다" }, /그릴 수 없는/], [{ 자리: [ok.자리[0], { 누구: "haengja", 처음x: 3, 끝x: 3 }] }, /화면 밖/]]) assert.match(planFaults([ok, { ...ok, ...o }]).map(x => x.컷 + x.할일).join(), m);
+});
+test("덩어리 숲은 산이 화면의 15% 이하일 때만 쓴다", () => {
+  assert.match(gates("그림").find(x => x.대상 === "산").조건, new RegExp(BIG + "% 초과")); const c = [cut({ 준비: "hills([],0,{woods:.5});" })], ok = { 총점: 90, 막힘: [] };
+  assert.deepEqual(cutFaults(c[0]), []); assert.equal(mountainCap([BIG], c, ok), ok); const g = mountainCap([22], c, ok); assert.equal(g.총점, 79); assert.equal(g.관문[0].어디, 1); assert.equal(mountainCap([22], [cut()], ok), ok);
+  assert.match(areaText([22, 9, 0]), /1컷 22%\(큰 산\), 2컷 9%\(배경 산\), 3컷 0%\(산 없음\)/);
+});
+test("숫자 규격은 표에서 읽고, 탈락은 막고 참고는 알리기만 한다", () => {
+  assert.equal(BIG, 15); const ok = { 총점: 90, 막힘: [], 항목: [] };
+  let g = specCap([{ 이름: "빈 땅", 값: 20.8, 컷: 2 }, { 이름: "명암", 값: 45, 컷: 1 }], ok); assert.equal(g.총점, 79); assert.equal(todo(g)[0].번호, 2);
+  g = specCap([{ 이름: "빈 땅", 값: 16.7, 컷: 1 }, { 이름: "명암", 값: 31, 컷: 1 }], ok); assert.equal(g.총점, 90); assert.match(todo(g)[0].항목, /명암/);
+  const f = (이름, x, 폭) => ({ 이름, 폭, 위: 10, 칸: [x, .1, x + 폭 / 100, .4] }), l = pictureSpecs([["z1.jpg"]], { z1: [f("a", .1, 20), f("b", .15, 20)] }, { z1: { "빈 땅": 5, 명암: 60 } }, [40], [5], [{ 주인공: "a" }], ["중간"]), v = Object.fromEntries(l.map(x => [x.이름, x.값]));
+  assert.equal(v["큰 산 나무"], 8); assert.equal(v["중간 얼굴"], 20); assert.equal(v["얼굴 겹침"], 75); assert.ok(!("큰 산 나무" in Object.fromEntries(pictureSpecs([["z1.jpg"]], {}, {}, [9], [Infinity], [{}], ["멀리"]).map(x => [x.이름, 1]))));
+});
